@@ -1,0 +1,15 @@
+{
+  "name": "百層浮城",
+  "short_name": "百層浮城",
+  "description": "原創俯視角動作 RPG：攀登百層浮城的第一層。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c1222",
+  "theme_color": "#0c1222",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
