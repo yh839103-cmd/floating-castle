@@ -1,12 +1,42 @@
-/* 百層浮城：遊戲資料。新增樓層、怪物、道具時主要改這個檔案。 */
+/* 百層浮城：遊戲資料。新增樓層、怪物、道具、劇情時主要改這個檔案和 story.js。 */
 const TAU=Math.PI*2,FONT='"Noto Sans TC",system-ui,sans-serif';
 
+/* ---------- 職業 ---------- */
+const CLASSES={
+ sword:{n:'劍士',w:'單手劍',d:'攻守平衡。翻滾換成格擋，剛好在被打中前按下會彈反，讓敵人僵住。',start:'sword0',base:{str:5,agi:5,vit:5},hp:0,
+  sk:{atk:{n:'三段連斬',d:'三下一組，第三下最重並擊退敵人。'},s1:{n:'流光突刺',cd:5,d:'往前高速衝刺，貫穿路線上所有敵人。'},s2:{n:'迴旋斬',cd:8,d:'原地轉三圈，打中身邊一整圈。'},dg:{n:'格擋',cd:.7,d:'擋下攻擊只受三成傷害；剛按下就被打中會彈反，不受傷並讓附近敵人僵住。'}}},
+ great:{n:'狂戰士',w:'雙手劍',d:'動作慢，但一下很重、範圍很大，HP 也比較高。',start:'great0',base:{str:7,agi:3,vit:6},hp:30,
+  sk:{atk:{n:'重斬',d:'兩段大範圍重擊，第二下特別重。'},s1:{n:'裂地斬',cd:6,d:'往前躍起重砸地面，打中落點周圍一圈。'},s2:{n:'狂怒',cd:14,d:'6 秒內攻擊 +40%、移動變快，打中敵人會吸血。'},dg:{n:'翻滾',cd:.9,d:'翻滾閃避，期間無敵。'}}},
+ dagger:{n:'刺客',w:'雙短刀',d:'出手快、暴擊高，閃避冷卻很短。HP 偏低。',start:'dag0',base:{str:4,agi:8,vit:4},hp:0,
+  sk:{atk:{n:'四連刺',d:'很快的四段攻擊，最後一下最重。'},s1:{n:'影步',cd:5,d:'瞬間移動到最近敵人背後刺一刀，必定暴擊。'},s2:{n:'淬毒',cd:12,d:'8 秒內攻擊會讓敵人中毒，持續掉血。'},dg:{n:'疾閃',cd:.45,d:'冷卻很短的翻滾，可以連續閃。'}}},
+ bow:{n:'弓手',w:'長弓',d:'遠距離射箭，自動瞄準最近的敵人。HP 比較低，要保持距離。',start:'bow0',base:{str:5,agi:6,vit:4},hp:-10,
+  sk:{atk:{n:'速射',d:'射出一支箭，自動瞄準最近的敵人。'},s1:{n:'貫穿箭',cd:5,d:'一支會穿透所有敵人的重箭。'},s2:{n:'箭雨',cd:9,d:'在目標附近降下三波箭雨。'},dg:{n:'後跳',cd:.8,d:'往後跳開拉開距離，期間無敵。'}}}};
+const HAIRSTYLES=['短髮','長髮','馬尾','刺蝟頭'];
+const HAIRCOLORS=['#2a2224','#6a3a2a','#c98a5a','#e9d9b0','#d8d8e0','#c0392b','#3a6ad0','#7a4ac0'];
+const CLOAKS=['#14706e','#a8324a','#3b5fb0','#2f7a3a','#6b4a8f','#b07a2a','#2a2a33','#d8d2c4'];
+
+/* ---------- 道具 ---------- */
 const ITEMS={
- sword0:{n:'見習單手劍',slot:'weapon',r:0,atk:3},
- fang:{n:'狼牙短劍',slot:'weapon',r:1,atk:6,crit:.04},
- sword1:{n:'灰鋼長劍',slot:'weapon',r:1,atk:9},
- sword_s:{n:'鍛鐵單手劍',slot:'weapon',r:0,atk:7,price:320},
- reed:{n:'沼蘆細劍',slot:'weapon',r:1,atk:13,crit:.05},
+ sword0:{n:'見習單手劍',slot:'weapon',wt:'sword',r:0,atk:3},
+ fang:{n:'狼牙短劍',slot:'weapon',wt:'sword',r:1,atk:6,crit:.04},
+ sword1:{n:'灰鋼長劍',slot:'weapon',wt:'sword',r:1,atk:9},
+ sword_s:{n:'鍛鐵單手劍',slot:'weapon',wt:'sword',r:0,atk:7,price:320},
+ reed:{n:'沼蘆細劍',slot:'weapon',wt:'sword',r:1,atk:13,crit:.05},
+ great0:{n:'練習雙手劍',slot:'weapon',wt:'great',r:0,atk:5},
+ g_fang:{n:'狼骨大劍',slot:'weapon',wt:'great',r:1,atk:10},
+ g_steel:{n:'灰鋼巨劍',slot:'weapon',wt:'great',r:1,atk:14},
+ great_s:{n:'鍛鐵雙手劍',slot:'weapon',wt:'great',r:0,atk:10,price:340},
+ g_reed:{n:'沼木重劍',slot:'weapon',wt:'great',r:1,atk:19},
+ dag0:{n:'見習雙短刀',slot:'weapon',wt:'dagger',r:0,atk:2,crit:.05},
+ d_fang:{n:'狼牙雙刃',slot:'weapon',wt:'dagger',r:1,atk:5,crit:.08},
+ d_steel:{n:'灰鋼短刀',slot:'weapon',wt:'dagger',r:1,atk:7,crit:.05},
+ dag_s:{n:'鍛鐵雙短刀',slot:'weapon',wt:'dagger',r:0,atk:5,crit:.05,price:320},
+ d_reed:{n:'沼蘆刺刃',slot:'weapon',wt:'dagger',r:1,atk:10,crit:.1},
+ bow0:{n:'獵人短弓',slot:'weapon',wt:'bow',r:0,atk:3},
+ b_fang:{n:'狼筋長弓',slot:'weapon',wt:'bow',r:1,atk:6,crit:.04},
+ b_steel:{n:'灰鋼複合弓',slot:'weapon',wt:'bow',r:1,atk:9},
+ bow_s:{n:'鍛鐵長弓',slot:'weapon',wt:'bow',r:0,atk:7,price:320},
+ b_reed:{n:'沼蘆獵弓',slot:'weapon',wt:'bow',r:1,atk:13,crit:.05},
  armor0:{n:'旅人布衣',slot:'armor',r:0,def:2},
  armor_s:{n:'鎖子甲',slot:'armor',r:0,def:6,hp:10,price:300},
  hide:{n:'灰狼皮甲',slot:'armor',r:1,def:5,hp:15},
@@ -15,46 +45,62 @@ const ITEMS={
  charm:{n:'疾風護符',slot:'acc',r:1,agi:3},
  ring:{n:'力之指環',slot:'acc',r:1,str:3},
  toxring:{n:'淨沼指環',slot:'acc',r:1,vit:3,res:1},
+ earring:{n:'兔王角飾',slot:'acc',r:2,agi:2,vit:2,hp:20},
  core:{n:'守門者之核',slot:'acc',r:2,str:4,vit:4,hp:40},
- crown:{n:'藤后之冠',slot:'acc',r:2,str:6,agi:4,hp:60,res:1}
-};
+ crown:{n:'藤后之冠',slot:'acc',r:2,str:6,agi:4,hp:60,res:1}};
+const EQUIV={sword0:{great:'great0',dagger:'dag0',bow:'bow0'},fang:{great:'g_fang',dagger:'d_fang',bow:'b_fang'},sword1:{great:'g_steel',dagger:'d_steel',bow:'b_steel'},
+ sword_s:{great:'great_s',dagger:'dag_s',bow:'bow_s'},reed:{great:'g_reed',dagger:'d_reed',bow:'b_reed'}};
 const SHOP=['sword_s','armor_s','ring_s'];
 const POTION={n:'回復藥水',price:30,heal:70};
+const GIFTS={flower:{n:'野花束',price:40},sweet:{n:'蜂蜜點心',price:25},tea:{n:'高山茶葉',price:35}};
 const RAR=['#dfe6f2','#6fd3ff','#ffb347'],RN=['普通','稀有','傳說'];
 const itemValue=it=>it.price||[60,180,500][it.r];
 const UPRATE=[1,1,1,.85,.75,.65,.5,.4,.3,.2];
 
-const SK={
- atk:{n:'三段連斬',key:'J',cd:'無',d:'普通攻擊。三下一組，第三下傷害最高，還會擊退敵人。'},
- s1:{n:'流光突刺',key:'K',cd:'5 秒',d:'往前高速衝刺，路線上的敵人全部會被貫穿。'},
- s2:{n:'迴旋斬',key:'L',cd:'8 秒',d:'原地轉三圈，打中身邊一整圈的敵人。'}};
-
+/* ---------- 怪物與 BOSS ---------- */
 const FOES={
+ rabbit:{n:'蹦蹦兔',hp:32,r:13,spd:165,dmg:5,xp:14,gold:[3,6],drops:['charm','fang']},
+ slime:{n:'綠史萊姆',hp:48,r:15,spd:70,dmg:6,xp:16,gold:[3,7],drops:['ring_s','hide']},
  wolf:{n:'灰風狼',hp:60,r:16,spd:150,dmg:9,xp:26,gold:[6,12],drops:['fang','sword1','hide','charm','ring']},
  frog:{n:'毒沼蛙',hp:95,r:15,spd:95,dmg:12,xp:38,gold:[10,18],ranged:true,drops:['reed','toxring','charm']},
- crab:{n:'泥甲蟹',hp:170,r:20,spd:72,dmg:19,xp:50,gold:[14,24],armor:.35,drops:['shell','reed','ring']}};
-
+ crab:{n:'泥甲蟹',hp:170,r:20,spd:72,dmg:19,xp:50,gold:[14,24],armor:.35,drops:['shell','reed','ring']},
+ kaz:{n:'銀狐 Kaz',hp:300,r:14,spd:190,dmg:16,xp:140,gold:[90,130],drops:['ring','charm']}};
 const BOSSES={
- golem:{n:'守門者 · 石冠巨像',hp:900,r:40,xp:220,gold:300,drop:'core'},
- vine:{n:'霧沼之主 · 千觸藤后',hp:1700,r:48,xp:480,gold:650,drop:'crown'}};
+ hornking:{n:'原野之主 · 角兔王',hp:380,r:30,xp:90,gold:120,drop:'earring',ai:'golem',dm:.5},
+ golem:{n:'守門者 · 石冠巨像',hp:900,r:40,xp:220,gold:300,drop:'core',ai:'golem',dm:1},
+ vine:{n:'霧沼之主 · 千觸藤后',hp:1700,r:48,xp:480,gold:650,drop:'crown',ai:'vine',dm:1}};
 
+/* ---------- 地圖 ---------- */
+const GRASS={g:'#3c5a33',d:['#466a3b','#34502d','#527645','#2e4729'],fl:['rgba(240,220,150,.6)','rgba(220,170,200,.5)'],tree:['#1f381c','#2b5225','#3f7034'],path:'rgba(150,124,84,.55)',rock:'#77746c'};
+const MEADOW={n:'新手原野',need:6,foes:['rabbit','rabbit','slime'],boss:'hornking',lv:1,
+ pal:{g:'#4a6a38',d:['#56783f','#40602f','#62844b','#3a5630'],fl:['rgba(255,240,160,.7)','rgba(255,190,210,.6)'],tree:['#2a4a22','#386a2c','#4f8a3c'],path:'rgba(170,140,95,.55)',rock:'#86827a'}};
 const FLOORS=[
  {n:'起始之鎮',town:true},
- {n:'灰風原野',need:8,foes:['wolf'],boss:'golem',lv:1,
-  pal:{g:'#3c5a33',d:['#466a3b','#34502d','#527645','#2e4729'],fl:['rgba(240,220,150,.6)','rgba(220,170,200,.5)'],tree:['#1f381c','#2b5225','#3f7034'],path:'rgba(150,124,84,.55)',rock:'#77746c'}},
- {n:'霧沼濕地',need:10,foes:['frog','frog','crab'],boss:'vine',lv:5,fog:true,
+ {n:'灰風原野',need:8,foes:['wolf'],boss:'golem',lv:3,pal:GRASS},
+ {n:'霧沼濕地',need:10,foes:['frog','frog','crab'],boss:'vine',lv:6,fog:true,
   pal:{g:'#38452f',d:['#435036','#303a28','#4b583a','#2a3324'],fl:['rgba(180,150,230,.5)','rgba(200,225,150,.4)'],tree:['#2a3023','#38412d','#525c3c'],path:'rgba(105,92,68,.6)',rock:'#66685e'}}];
 const MAXFLOOR=FLOORS.length-1;
+const getFloor=id=>id===-2?MEADOW:FLOORS[id];
 
+/* ---------- 人物 ---------- */
 const COMP={
- rin:{n:'凜',cls:'sword',role:'劍士',d:'站在前排擋怪，血量最高。',cloak:'#a8324a',hair:'#2a2224'},
- mika:{n:'Mika',cls:'bow',role:'弓手',d:'保持距離射箭，傷害穩定。',cloak:'#4a6fd1',hair:'#e8b04a'},
- dou:{n:'豆花',cls:'heal',role:'治癒師',d:'幫血量最低的隊友補血。',cloak:'#e8e2d6',hair:'#c98a5a'}};
+ rin:{n:'凜',cls:'sword',role:'劍士',d:'站在前排擋怪，血量最高。',cloak:'#a8324a',hair:'#2a2224',hs:2},
+ mika:{n:'Mika',cls:'bow',role:'弓手',d:'保持距離射箭，傷害穩定。',cloak:'#4a6fd1',hair:'#e8b04a',hs:1},
+ dou:{n:'豆花',cls:'heal',role:'治癒師',d:'幫血量最低的隊友補血。',cloak:'#e8e2d6',hair:'#c98a5a',hs:0}};
 const MAXPARTY=2;
+const NPCS={
+ rin:{n:'凜',role:'劍士 · 隊友',c:'#a8324a',comp:true,like:'sweet'},
+ mika:{n:'Mika',role:'弓手 · 隊友',c:'#4a6fd1',comp:true,like:'flower'},
+ dou:{n:'豆花',role:'治癒師 · 隊友',c:'#e8e2d6',comp:true,like:'tea'},
+ elder:{n:'艾德村長',role:'晨霧村村長',c:'#8a6a4a',like:'tea'},
+ lia:{n:'莉亞',role:'冒險者公會櫃台',c:'#6b4a8f',like:'flower'},
+ kaz:{n:'銀狐 Kaz',role:'獨行劍客',c:'#9aa3b5',like:'none'}};
+const REL0={rin:0,mika:0,dou:0,elder:10,lia:0,kaz:0};
 
 const BOTNAMES=['阿哲','KaiTW','夜鴉','白麻糬','小海','Yuna_7','鐵蛋','Lumi','老王不在','星屑','Nori','綠茶','阿布','Sora99','蘿蔔糕','黑貓'];
 const BOTCLOAK=['#8a5a2b','#3b6e8f','#6b4a8f','#2f7a4a','#9a3d3d','#5a5f6e','#b07a2a'];
 const BOTHAIR=['#2a2224','#e8b04a','#c98a5a','#f0f0f0','#6a3a2a','#3a4a8a'];
-const TOWNCHAT=['有人要組隊打第二層嗎？','鐵匠今天手氣不錯，+5 一次過','藥水記得多帶幾瓶','第一層 BOSS 衝過來要往旁邊滾','求帶 Q_Q','霧沼的青蛙會吐毒，超煩','剛剛 +6 爆了…','旅店休息會存檔喔','有人看到狼牙短劍掉落嗎？','今天也要往上爬！','藤后的紅圈一定要躲','收灰狼皮甲，私訊','第三層到底什麼時候開'];
+const TOWNCHAT=['有人要組隊打第二層嗎？','糧倉又少了一半…','藥水記得多帶幾瓶','第一層 BOSS 衝過來要往旁邊滾','昨天那隊還沒回來','霧沼的青蛙會吐毒，超煩','剛剛 +6 爆了…','旅店休息會存檔喔','你也是被光拉上來的嗎？','今天也要活著回來','藤后的紅圈一定要躲','收灰狼皮甲，私訊','好想念地面的雨'];
+const VILLAGECHAT=['原野的兔子其實滿兇的','村長人很好','我也是剛醒來…','北邊就是起始之鎮','先練到 3 級再出村吧','角兔王的衝撞要翻滾躲'];
 const FIELDCHAT=['這邊有一群','小心紅色區域！','補一下血','這隻好硬','有金幣～','衝啊！','我先回城補給','幫我拉一下怪','好險'];
-const WORLDCHAT=['徵第二層隊友，缺補','鐵匠 +7 成功了！！','有人在霧沼嗎','新手請問突刺怎麼放','藤后打了三次都倒…','剛升到 10 級','起始之鎮噴水池集合','狼牙短劍賣 150'];
+const WORLDCHAT=['徵第二層隊友，缺補','鐵匠 +7 成功了！！','有人在霧沼嗎','新手請問突刺怎麼放','藤后打了三次都倒…','剛升到 10 級','起始之鎮噴水池集合','狼牙短劍賣 150','糧食配給明天開始減半','有人看到我隊友嗎…'];

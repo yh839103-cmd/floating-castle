@@ -1,6 +1,6 @@
 /* 百層浮城：畫布、工具函式、音效、輸入 */
 const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
+const cv=$('cv');let ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
  const sc=Math.min(1,Math.max(.55,(H-185)/232));$('pad').style.transform=`scale(${sc})`}

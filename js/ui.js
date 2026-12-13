@@ -27,14 +27,20 @@ function drawBoard(a){ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(a.x-24,a.y-6,5
  ctx.fillStyle='#efe4c8';ctx.fillRect(a.x-22,a.y-53,20,14);ctx.fillRect(a.x+2,a.y-50,18,18)}
 
 /* ---------- 角色 ---------- */
-function drawHuman(o,cloak,hair,weapon){
+function drawHuman(o,cloak,hair,weapon,hs){
  ctx.save();ctx.translate(o.x,o.y);ctx.fillStyle='rgba(0,0,0,.3)';ell(0,11,15,6);
  const f=o.face,wob=o.moving?Math.sin(S.t*14+o.x)*3:Math.sin(S.t*3);
  if(o.act==='roll'){ctx.rotate(S.t*20);circ(0,0,12,cloak);circ(0,0,7,'#e6e9ee');ctx.restore();return}
  ctx.save();ctx.rotate(f);ctx.fillStyle=cloak;ctx.beginPath();ctx.moveTo(4,-12);ctx.lineTo(-22,-9+wob);ctx.lineTo(-25,9-wob);ctx.lineTo(4,12);ctx.closePath();ctx.fill();
  ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(-20,-2,14,4);ctx.restore();
  const hx=Math.cos(f+1.2)*10,hy=Math.sin(f+1.2)*10;ctx.lineCap='round';
- if(weapon==='sword'){const sa=o.swing!=null?o.swing:f+.95,len=o.act?40:32;
+ if(weapon==='great'){const sa=o.swing!=null?o.swing:f+1.1,len=o.act?54:46;
+  if(o.act){ctx.strokeStyle='rgba(255,190,140,.45)';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+Math.cos(sa)*len,hy+Math.sin(sa)*len);ctx.stroke()}
+  ctx.strokeStyle='#cfd8e2';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(hx+Math.cos(sa)*8,hy+Math.sin(sa)*8);ctx.lineTo(hx+Math.cos(sa)*len,hy+Math.sin(sa)*len);ctx.stroke();
+  ctx.strokeStyle='#7a5a3a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(hx+Math.cos(sa+1.57)*8,hy+Math.sin(sa+1.57)*8);ctx.lineTo(hx-Math.cos(sa+1.57)*8,hy-Math.sin(sa+1.57)*8);ctx.stroke()}
+ else if(weapon==='dagger'){for(const sd of [1.2,-1.2]){const bx=Math.cos(f+sd)*10,by=Math.sin(f+sd)*10,sa=o.act?(o.swing!=null?o.swing:f)+sd*.3:f+sd*.6;
+   ctx.strokeStyle='#e9f6ff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(sa)*20,by+Math.sin(sa)*20);ctx.stroke()}}
+ else if(weapon==='sword'){const sa=o.swing!=null?o.swing:f+.95,len=o.act?40:32;
   if(o.act){ctx.strokeStyle='rgba(143,247,234,.5)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+Math.cos(sa)*len,hy+Math.sin(sa)*len);ctx.stroke()}
   ctx.strokeStyle='#e9f6ff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(hx+Math.cos(sa)*6,hy+Math.sin(sa)*6);ctx.lineTo(hx+Math.cos(sa)*len,hy+Math.sin(sa)*len);ctx.stroke();
   ctx.strokeStyle='#c9a24a';ctx.beginPath();ctx.moveTo(hx+Math.cos(sa+1.57)*6,hy+Math.sin(sa+1.57)*6);ctx.lineTo(hx-Math.cos(sa+1.57)*6,hy-Math.sin(sa+1.57)*6);ctx.stroke()}
@@ -44,14 +50,21 @@ function drawHuman(o,cloak,hair,weapon){
  circ(0,0,11.5,o.flash>0?'#ffffff':'#d9dee6');ctx.strokeStyle='#1b2733';ctx.lineWidth=2;ctx.stroke();
  ctx.fillStyle=cloak;ctx.save();ctx.rotate(f);ctx.fillRect(-2,-9,5,18);ctx.restore();
  const hx2=Math.cos(f)*3,hy2=Math.sin(f)*3-3;circ(hx2,hy2,8,'#e8c4a0');
- ctx.save();ctx.translate(hx2,hy2);ctx.rotate(f);ctx.fillStyle=hair;ctx.beginPath();ctx.arc(0,0,8.6,Math.PI*.35,Math.PI*1.65);ctx.fill();ctx.restore();
+ ctx.save();ctx.translate(hx2,hy2);ctx.rotate(f);ctx.fillStyle=hair;
+ if(hs===1){ctx.beginPath();ctx.ellipse(-8,0,9,9.5,0,0,TAU);ctx.fill()}
+ else if(hs===2){circ(-11,0,4.5,hair);ctx.beginPath();ctx.moveTo(-13,-2);ctx.lineTo(-22+Math.sin(S.t*6)*2,0);ctx.lineTo(-13,2);ctx.fill();ctx.fillStyle=hair}
+ else if(hs===3){for(let i=0;i<5;i++){const a=Math.PI*.55+i*Math.PI*.22;ctx.beginPath();ctx.moveTo(Math.cos(a-.25)*7,Math.sin(a-.25)*7);ctx.lineTo(Math.cos(a)*13,Math.sin(a)*13);ctx.lineTo(Math.cos(a+.25)*7,Math.sin(a+.25)*7);ctx.fill()}}
+ ctx.beginPath();ctx.arc(0,0,8.6,Math.PI*.35,Math.PI*1.65);ctx.fill();ctx.restore();
  ctx.restore()}
 function drawPlayer(){if(S.mode==='dead')return;
- if(p.inv>0&&p.act!=='roll'&&Math.floor(S.t*20)%2)ctx.globalAlpha=.45;
- drawHuman(p,'#14706e','#e9d9b0','sword');ctx.globalAlpha=1;
+ if(p.rage>0){ctx.globalAlpha=.35+Math.sin(S.t*12)*.15;circ(p.x,p.y,24,'#ff6a3a');ctx.globalAlpha=1}
+ if(p.act==='block'){ctx.strokeStyle=p.actD-p.actT<.22?'#ffe27a':'rgba(200,230,255,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,22,p.face-1,p.face+1);ctx.stroke()}
+ if(p.inv>0&&p.act!=='roll'&&p.act!=='block'&&Math.floor(S.t*20)%2)ctx.globalAlpha=.45;
+ drawHuman(p,p.look.cloak,p.look.hc,p.cls,p.look.hs);ctx.globalAlpha=1;
+ if(p.venom>0)for(let i=0;i<2;i++)circ(p.x+Math.cos(p.face+(i?1.2:-1.2))*22,p.y+Math.sin(p.face+(i?1.2:-1.2))*22,3,'#b46cff');
  if(p.poison>0){ctx.fillStyle='rgba(197,140,255,.8)';for(let i=0;i<3;i++)circ(p.x-8+i*8,p.y-26-((S.t*30+i*7)%14),2.5,'rgba(197,140,255,.8)')}}
 function drawBot(b){
- drawHuman(b,b.cloak,b.hair,b.cls);
+ drawHuman(b,b.cloak,b.hair,b.cls,b.hs);
  ctx.textAlign='center';ctx.font=`700 12px ${FONT}`;const tag=(b.party?'':'Lv'+b.lv+' ')+b.name;
  ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(tag,b.x,b.y-30);ctx.fillStyle=b.party?'#7dffb0':'#cfe0ff';ctx.fillText(tag,b.x,b.y-30);
  if(WD.kind==='field'&&b.hp<b.max)bar(b.x-16,b.y-26,32,3,b.hp/b.max,b.party?'#58e07a':'#7db8ff');
@@ -84,6 +97,26 @@ function drawCrab(e){ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle='rgba(0,0,0
  circ(16,-5,2.5,'#111');circ(16,5,2.5,'#111');
  if(e.st==='wind'){ctx.strokeStyle='rgba(255,70,70,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,26,24,0,0,TAU);ctx.stroke()}
  ctx.restore();foeMark(e)}
+function drawRabbit(e){ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle='rgba(0,0,0,.25)';ell(0,8,14,5);ctx.rotate(e.face);const fl=e.flash>0,hop=Math.abs(Math.sin(S.t*10+e.x))*3;
+ ctx.fillStyle=fl?'#fff':'#e8dccb';ell(-2,0,13+hop,10);circ(-14,0,5,'#fff');circ(9,0,8,fl?'#fff':'#f0e6d6');
+ ctx.fillStyle=fl?'#fff':'#e8dccb';ctx.beginPath();ctx.ellipse(4,-8,11,3.5,-.5,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(4,8,11,3.5,.5,0,TAU);ctx.fill();
+ ctx.fillStyle='#e89aa8';ctx.beginPath();ctx.ellipse(4,-8,7,1.6,-.5,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(4,8,7,1.6,.5,0,TAU);ctx.fill();
+ circ(13,-3,1.8,'#c0303a');circ(13,3,1.8,'#c0303a');
+ if(e.st==='wind'){ctx.strokeStyle='rgba(255,70,70,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,19,15,0,0,TAU);ctx.stroke()}ctx.restore();foeMark(e)}
+function drawSlime(e){ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle='rgba(0,0,0,.25)';ell(0,9,17,6);const fl=e.flash>0,sq=Math.sin(S.t*5+e.x)*2;
+ ctx.fillStyle=fl?'#fff':'rgba(110,200,90,.9)';ctx.beginPath();ctx.ellipse(0,0,16+sq,13-sq,0,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.45)';ell(-5,-5,5,3);
+ const ex=Math.cos(e.face)*4,ey=Math.sin(e.face)*3;circ(ex-4,ey,2.2,'#1a3a14');circ(ex+4,ey,2.2,'#1a3a14');
+ if(e.st==='wind'){ctx.strokeStyle='rgba(255,70,70,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,21,18,0,0,TAU);ctx.stroke()}ctx.restore();foeMark(e)}
+function drawKaz(e){drawHuman(e,'#9aa3b5','#d8d8e0','sword',3);if(e.st==='wind'){ctx.strokeStyle='rgba(255,70,70,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,20,0,TAU);ctx.stroke()}
+ ctx.textAlign='center';ctx.font=`700 12px ${FONT}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText('銀狐 Kaz',e.x,e.y-30);ctx.fillStyle='#ff6b6b';ctx.fillText('銀狐 Kaz',e.x,e.y-30);
+ if(e.hp<e.max)bar(e.x-18,e.y-26,36,4,e.hp/e.max,hpCol(e.hp/e.max))}
+const FOEDRAW={wolf:drawWolf,frog:drawFrog,crab:drawCrab,rabbit:drawRabbit,slime:drawSlime,kaz:drawKaz};
+function drawHorn(b){ctx.save();ctx.translate(b.x,b.y);ctx.fillStyle='rgba(0,0,0,.3)';ell(0,16,40,13);
+ const sh=b.st.endsWith('W')?Math.sin(S.t*60)*2:0;ctx.translate(sh,0);ctx.rotate(b.face);const fl=b.flash>0,fur=fl?'#fff':b.ph===2?'#e8c0a8':'#e8dccb';
+ ctx.fillStyle=fur;ell(-6,0,32,26);circ(-34,0,9,'#fff');circ(18,0,18,fur);
+ ctx.beginPath();ctx.ellipse(10,-18,22,7,-.6,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(10,18,22,7,.6,0,TAU);ctx.fill();
+ ctx.fillStyle='#d8b070';ctx.beginPath();ctx.moveTo(30,-5);ctx.lineTo(56,0);ctx.lineTo(30,5);ctx.fill();
+ circ(26,-7,3,b.ph===2?'#ff3030':'#c0303a');circ(26,7,3,b.ph===2?'#ff3030':'#c0303a');ctx.restore()}
 function drawGolem(b){ctx.save();ctx.translate(b.x,b.y);ctx.fillStyle='rgba(0,0,0,.35)';ell(0,22,54,18);
  const sh=b.st.endsWith('W')?Math.sin(S.t*60)*2:0;ctx.translate(sh,0);ctx.rotate(b.face);
  const fl=b.flash>0,stone=fl?'#fff':'#7f786b',dark=fl?'#eee':'#5d574d',core=b.ph===2?'#ff9a3c':'#5fe0d0';
@@ -122,7 +155,8 @@ function draw(){
  const Z=WD.size;
  ctx.fillStyle='rgba(230,170,140,.12)';for(let i=0;i<8;i++){ell(-300+i*380,Z+120+(i%3)*60,180,26);ell(-200,i*300,120,22);ell(Z+200,i*280+100,130,22)}
  ctx.fillStyle='#3a2f3c';ctx.fillRect(-10,Z-6,Z+20,46);ctx.fillStyle='#2a2230';ctx.fillRect(10,Z+40,Z-20,30);
- if(WD.kind==='town'){ctx.fillStyle=WD.grass||(WD.grass=makePattern(FLOORS[1].pal));ctx.fillRect(0,0,Z,Z);ctx.fillStyle=WD.pat;ctx.fillRect(110,90,Z-220,Z-160)}
+ if(WD.village){ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z);ctx.strokeStyle=GRASS.path;ctx.lineCap='round';ctx.lineWidth=64;ctx.beginPath();ctx.moveTo(550,0);ctx.lineTo(550,Z);ctx.moveTo(235,330);ctx.lineTo(550,470);ctx.lineTo(865,310);ctx.moveTo(230,800);ctx.lineTo(550,560);ctx.stroke()}
+ else if(WD.kind==='town'){ctx.fillStyle=WD.grass;ctx.fillRect(0,0,Z,Z);ctx.fillStyle=WD.pat;ctx.fillRect(110,90,Z-220,Z-160);ctx.fillRect(600,Z-80,100,80)}
  else{ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z)}
  ctx.strokeStyle='#5b4a4e';ctx.lineWidth=12;ctx.strokeRect(0,0,Z,Z);
  const list=[],dr=(y,f)=>list.push([y,f]);
@@ -137,9 +171,15 @@ function draw(){
   if(S.portal){const P=S.portal,g=ctx.createRadialGradient(P.x,P.y,2,P.x,P.y,40);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'rgba(95,224,208,.8)');g.addColorStop(1,'rgba(95,224,208,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(P.x,P.y,40+Math.sin(S.t*4)*4,0,TAU);ctx.fill()}
   for(const t of WD.rocks)dr(t.y,()=>drawRock(t));for(const t of WD.pillars)dr(t.y,()=>drawPillar(t));
  }else{
-  drawFountain(WD.fountain);
-  for(const b of WD.bld)dr(b.y+b.h,()=>drawBuilding(b));dr(WD.gate.y+40,()=>drawGate(WD.gate));
-  const bd=WD.acts.find(a=>a.k==='board');dr(bd.y,()=>drawBoard(bd));
+  if(WD.fountain)drawFountain(WD.fountain);
+  if(WD.well){const w=WD.well;dr(w.y,()=>{ctx.fillStyle='rgba(0,0,0,.3)';ell(w.x+5,w.y+8,w.r+6,w.r*.5);circ(w.x,w.y,w.r,'#8a857c');circ(w.x,w.y,w.r-9,'#1f3a4a');ctx.fillStyle='#5a3d26';ctx.fillRect(w.x-w.r,w.y-46,6,46);ctx.fillRect(w.x+w.r-6,w.y-46,6,46);ctx.fillStyle='#8a4a2a';ctx.fillRect(w.x-w.r-8,w.y-56,w.r*2+16,12)})}
+  for(const b of WD.bld)dr(b.y+b.h,()=>drawBuilding(b));if(WD.gate)dr(WD.gate.y+40,()=>drawGate(WD.gate));
+  for(const a of WD.acts){if(a.k==='board')dr(a.y,()=>drawBoard(a));
+   else if(a.npc)dr(a.y-18,()=>{const N=NPCS[a.npc],o={x:a.x,y:a.y-18,face:angTo({x:a.x,y:a.y},p),moving:false,act:null,swing:null,flash:0,swT:0};
+    drawHuman(o,N.c,a.npc==='elder'?'#d8d8e0':a.npc==='lia'?'#6a3a2a':'#d8d8e0',a.npc==='kaz'?'sword':'heal',a.npc==='lia'?1:a.npc==='kaz'?3:0);
+    ctx.textAlign='center';ctx.font=`700 12px ${FONT}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(N.n,o.x,o.y-30);ctx.fillStyle='#ffe9a8';ctx.fillText(N.n,o.x,o.y-30);
+    if((a.npc==='elder'&&(p.story===0||p.story===3))||(a.npc==='lia'&&p.story===4)){ctx.font=`900 22px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('!',o.x,o.y-46+Math.sin(S.t*5)*3)}})
+   else if(a.k.startsWith('road'))dr(a.y,()=>{ctx.fillStyle='rgba(10,15,30,.7)';ctx.font=`700 13px ${FONT}`;const tw=ctx.measureText(a.n).width+16;ctx.fillRect(a.x-tw/2,a.y-38,tw,22);ctx.fillStyle='#f2c66d';ctx.textAlign='center';ctx.fillText(a.n,a.x,a.y-22)})}
   if(S.near){ctx.strokeStyle=`rgba(242,198,109,${.6+Math.sin(S.t*5)*.3})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(S.near.x,S.near.y,26,0,TAU);ctx.stroke()}}
  for(const c of S.clouds){const a=Math.min(1,(c.d-c.t))*.5,g=ctx.createRadialGradient(c.x,c.y,4,c.x,c.y,c.r);g.addColorStop(0,`rgba(170,110,220,${a})`);g.addColorStop(1,'rgba(120,200,90,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,TAU);ctx.fill()}
  const b=S.boss;if(b&&b.hp>0&&b.st.endsWith('W'))drawTele(b);
@@ -147,11 +187,13 @@ function draw(){
  for(const o of S.orbs){const y=o.y-6+Math.sin(S.t*4+o.x)*3;ctx.globalAlpha=o.t>22?.4:1;
   if(o.k==='gold'){circ(o.x,y,8,'rgba(242,198,109,.3)');circ(o.x,y,5,'#f2c66d');circ(o.x-1.5,y-1.5,1.6,'#fff6d0')}else{circ(o.x,y,9,'rgba(125,255,155,.3)');circ(o.x,y,5,'#7dff9b')}ctx.globalAlpha=1}
  for(const t of WD.trees)dr(t.y,()=>drawTree(t));
- for(const e of S.foes)dr(e.y,()=>e.k==='wolf'?drawWolf(e):e.k==='frog'?drawFrog(e):drawCrab(e));
+ for(const e of S.foes)dr(e.y,()=>(FOEDRAW[e.k]||drawWolf)(e));
  for(const x of S.bots)dr(x.y,()=>drawBot(x));
- if(b&&b.hp>0)dr(b.y,()=>b.type==='vine'?drawVine(b):drawGolem(b));
+ if(b&&b.hp>0)dr(b.y,()=>b.type==='vine'?drawVine(b):b.type==='hornking'?drawHorn(b):drawGolem(b));
  dr(p.y,drawPlayer);
  list.sort((a,c)=>a[0]-c[0]);for(const it of list){const y=it[0]+oy;if(y>-160&&y<H+200)it[1]()}
+ for(const r of S.rains){ctx.strokeStyle='rgba(143,247,234,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,TAU);ctx.stroke();
+  ctx.strokeStyle='#fff3c8';for(let i=0;i<10;i++){const a=i*2.4+r.t*9,rr=(i*37)%r.r,yy=((r.t*900+i*40)%60);ctx.beginPath();ctx.moveTo(r.x+Math.cos(a)*rr,r.y+Math.sin(a)*rr-60+yy);ctx.lineTo(r.x+Math.cos(a)*rr,r.y+Math.sin(a)*rr-46+yy);ctx.stroke()}}
  for(const s of S.shots){if(s.k==='arrow'){ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-Math.cos(s.a)*16,s.y-Math.sin(s.a)*16);ctx.stroke()}
   else{circ(s.x,s.y,s.r+4,s.team==='e'?'rgba(180,108,255,.3)':'rgba(190,255,215,.3)');circ(s.x,s.y,s.r,s.c)}}
  for(const f of S.fx){const pr=f.t/f.d;
@@ -176,15 +218,16 @@ function draw(){
 function drawHUD(){
  const x=14,y=14,w=Math.min(200,W*.3);
  ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(x,y,w+20,76);ctx.fillStyle='#5fe0d0';ctx.fillRect(x,y,3,76);
- ctx.textAlign='left';ctx.font=`700 14px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText('旅人',x+12,y+19);ctx.fillStyle='#f2c66d';ctx.fillText('Lv '+p.lv,x+50,y+19);
- if(p.poison>0){ctx.fillStyle='#c58cff';ctx.fillText('中毒',x+96,y+19)}
+ ctx.textAlign='left';ctx.font=`700 14px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText(p.name,x+12,y+19);const nw=ctx.measureText(p.name).width;ctx.fillStyle='#f2c66d';ctx.fillText('Lv '+p.lv,x+20+nw,y+19);
+ const tags=[];if(p.poison>0)tags.push(['中毒','#c58cff']);if(p.rage>0)tags.push(['狂怒','#ff8a5a']);if(p.venom>0)tags.push(['淬毒','#b46cff']);
+ tags.forEach((t,i)=>{ctx.fillStyle=t[1];ctx.fillText(t[0],x+66+nw+i*38,y+19)});
  ctx.textAlign='right';ctx.font=`700 13px ${FONT}`;ctx.fillStyle='#dfe6f2';ctx.fillText(Math.ceil(p.hp)+' / '+p.max,x+w+12,y+19);
  bar(x+12,y+26,w,12,p.hp/p.max,p.poison>0?'#b46cff':hpCol(p.hp/p.max));bar(x+12,y+43,w,4,p.xp/xpNeed(),'#7db8ff');
  ctx.textAlign='left';ctx.font=`700 13px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('金幣 '+p.gold,x+12,y+66);ctx.fillStyle='#7dff9b';ctx.fillText('藥水 ×'+p.pot,x+100,y+66);
  const pb=S.bots.filter(b=>b.party),px=x+w+32;
  pb.forEach((b,i)=>{const yy=y+i*34;ctx.fillStyle='rgba(10,15,30,.65)';ctx.fillRect(px,yy,130,30);ctx.font=`700 12px ${FONT}`;ctx.fillStyle=b.down?'#7a8396':'#7dffb0';ctx.textAlign='left';ctx.fillText(b.name+' · '+COMP[b.cid].role,px+8,yy+13);
   if(b.down){ctx.fillStyle='#ff8a8a';ctx.fillText('倒下',px+92,yy+13)}bar(px+8,yy+19,114,5,b.down?0:b.hp/b.max,'#58e07a')});
- let q;if(WD.kind==='town')q='起始之鎮：整備好就去北邊迷宮之門';
+ let q;if(WD.kind==='town')q='主線：'+QUESTS[p.story];
  else if(S.portal)q='走進傳送門回城';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
  ctx.textAlign='right';ctx.font=`700 14px ${FONT}`;const tw=ctx.measureText(q).width;ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(W-14-tw-20,14,tw+20,30);ctx.fillStyle='#f2c66d';ctx.fillText(q,W-24,34);
  const ms=92,mx=W-14-ms,my=52,k=ms/WD.size;
@@ -207,13 +250,13 @@ function drawHUD(){
  const shown=CHAT.filter(c=>c.t<14).slice(-3);shown.forEach((c,i)=>{const yy=H-16-(shown.length-1-i)*19;ctx.globalAlpha=clamp((14-c.t)/2,0,1)*.95;const s=KC[c.kind][0]+(c.who==='系統'?'':c.who+'：')+c.msg;
   const tw=Math.min(W*.42,ctx.measureText(s).width);ctx.fillStyle='rgba(10,15,30,.5)';ctx.fillRect(10,yy-14,tw+10,18);ctx.fillStyle=KC[c.kind][1];ctx.fillText(s,15,yy,W*.42)});ctx.globalAlpha=1;
  ptsDot.style.display=p.pts?'block':'none';
- btns.s1.style.setProperty('--cd',p.cd.s1/5);btns.s2.style.setProperty('--cd',p.cd.s2/8);btns.dg.style.setProperty('--cd',p.cd.dg/.9);btns.pot.style.setProperty('--cd',p.cd.pot);
+ const CS=CLASSES[p.cls].sk;btns.s1.style.setProperty('--cd',p.cd.s1/CS.s1.cd);btns.s2.style.setProperty('--cd',p.cd.s2/CS.s2.cd);btns.dg.style.setProperty('--cd',p.cd.dg/CS.dg.cd);btns.pot.style.setProperty('--cd',p.cd.pot);
  const pl='藥水 '+p.pot;if(potLabel.textContent!==pl)potLabel.textContent=pl;
  const on=!!S.near;btns.act.classList.toggle('on',on);if(on&&actLabel.textContent!==S.near.n)actLabel.textContent=S.near.n}
 
 /* ---------- 選單 ---------- */
 let menuOpen=false,mTab='stat',mSet=[];
-const TABN={stat:'狀態',eq:'裝備',sk:'技能',party:'隊伍',shop:'道具店',smith:'鐵匠鋪',inn:'旅店',gate:'迷宮之門',board:'公會告示板'};
+const TABN={rel:'關係',stat:'狀態',eq:'裝備',sk:'技能',party:'隊伍',shop:'道具店',smith:'鐵匠鋪',inn:'旅店',gate:'迷宮之門',board:'公會告示板'};
 const nm=id=>ITEMS[id].n+(p.plus[id]?' +'+p.plus[id]:'');
 function desc(it,id){const a=[],pl=id?p.plus[id]||0:0;
  if(it.atk||(it.slot==='weapon'&&pl))a.push('攻擊 +'+((it.atk||0)+(it.slot==='weapon'?pl*2:0)));
@@ -227,25 +270,36 @@ function renderMenu(){
  const G=`<p class="pts">金幣 <span class="gold">${p.gold}</span>　藥水 <b>${p.pot}</b></p>`;let h='';
  if(mTab==='stat'){
   const AT=[['str','力量','每點攻擊力 +1.2'],['agi','敏捷','每點暴擊 +1%、移動變快'],['vit','體質','每點 HP +10、防禦 +1']];
-  h=`<div class="cols"><div><div class="lvl">Lv ${p.lv}<small>經驗 ${p.xp} / ${xpNeed()}</small></div><div class="xb"><i style="width:${p.xp/xpNeed()*100}%"></i></div>
+  h=`<div class="cols"><div><div class="lvl">Lv ${p.lv}<small>${p.name} · ${CLASSES[p.cls].n}（${CLASSES[p.cls].w}）· 經驗 ${p.xp} / ${xpNeed()}</small></div><div class="xb"><i style="width:${p.xp/xpNeed()*100}%"></i></div>
   <p class="pts">可分配屬性點：<b>${p.pts}</b>（每升一級 +3）</p>
   ${AT.map(([k,n,d])=>`<div class="attr"><div><strong>${n}</strong><small>${d}</small></div><span>${p.st[k]}</span><button data-add="${k}" ${p.pts?'':'disabled'} aria-label="加一點${n}">＋</button></div>`).join('')}</div>
   <div><h3>能力值</h3>${[['攻擊力',p.atk],['防禦力',p.def+'（受傷 −'+Math.round(Math.min(.6,p.def*.015)*100)+'%）'],['HP',Math.ceil(p.hp)+' / '+p.max],['暴擊率',Math.round(p.crit*100)+'%'],['移動速度',p.spd],['金幣',p.gold],['已突破樓層',p.cleared.length?p.cleared.map(f=>'第 '+f+' 層').join('、'):'還沒有']].map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}
-  ${WD.kind==='field'&&!S.sealed?'<button class="wide" data-town="1">使用回城水晶，回到起始之鎮</button>':''}</div></div>`}
+  ${WD.kind==='field'&&!S.sealed?`<button class="wide" data-town="1">使用回城水晶，回到${WD.home===-1?'晨霧村':'起始之鎮'}</button>`:''}</div></div>`}
  else if(mTab==='eq'){
   const SL=[['weapon','武器'],['armor','防具'],['acc','飾品']];
   h=`<div class="cols"><div><h3>目前裝備</h3>${SL.map(([s,n])=>{const id=p.eq[s],it=ITEMS[id];return `<div class="slot"><small>${n}</small>${it?`<strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>${desc(it,id)}</span>`:'<span>（空）</span>'}</div>`}).join('')}</div>
-  <div><h3>背包</h3>${p.bag.map(id=>{const it=ITEMS[id],on=p.eq[it.slot]===id;return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>${RN[it.r]} · ${desc(it,id)}</span></div><button data-eq="${id}" ${on?'disabled':''}>${on?'已裝備':'裝備'}</button></div>`}).join('')}
+  <div><h3>背包</h3>${p.bag.map(id=>{const it=ITEMS[id],on=p.eq[it.slot]===id;return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>${RN[it.r]} · ${desc(it,id)}</span></div><button data-eq="${id}" ${on||!canEquip(id)?'disabled':''}>${on?'已裝備':canEquip(id)?'裝備':'職業不符'}</button></div>`}).join('')}
   <p class="hint">打怪有機會掉落稀有裝備，BOSS 一定掉傳說飾品。裝備可以到鐵匠鋪強化。</p></div></div>`}
  else if(mTab==='sk'){
-  h=`<div class="skl">${Object.keys(SK).map(k=>{const s=SK[k],m=p.mast[k],need=m.lv*12;return `<div class="sk"><div class="skh"><strong>${s.n}</strong><span>按鍵 ${s.key} · 冷卻 ${s.cd}</span></div><p>${s.d}</p><div class="row"><span>熟練度 ${m.lv}${m.lv>=10?'（最高）':' / 10'}</span><b>傷害 +${Math.round((mm(k)-1)*100)}%</b></div><div class="xb"><i style="width:${m.lv>=10?100:m.xp/need*100}%"></i></div></div>`}).join('')}</div><p class="hint">技能每打中一次就會累積熟練度，熟練度越高傷害越高。</p>`}
+  const CS=CLASSES[p.cls].sk,KEY={atk:'J',s1:'K',s2:'L',dg:'空白'};
+  h=`<div class="skl">${['atk','s1','s2','dg'].map(k=>{const s=CS[k],m=p.mast[k];return `<div class="sk"><div class="skh"><strong>${s.n}</strong><span>按鍵 ${KEY[k]} · 冷卻 ${s.cd?s.cd+' 秒':'無'}</span></div><p>${s.d}</p>${m?`<div class="row"><span>熟練度 ${m.lv}${m.lv>=10?'（最高）':' / 10'}</span><b>傷害 +${Math.round((mm(k)-1)*100)}%</b></div><div class="xb"><i style="width:${m.lv>=10?100:m.xp/(m.lv*12)*100}%"></i></div>`:''}</div>`}).join('')}</div><p class="hint">技能每打中一次就會累積熟練度，熟練度越高傷害越高。</p>`}
+ else if(mTab==='rel'){
+  const met={elder:true,rin:p.story>=4,mika:p.story>=4,dou:p.story>=4,lia:p.story>=5,kaz:p.story>=5},here=WD.kind==='town';
+  const TC={enemy:'#ff6b6b',cold:'#c9a07a',known:'#cfd6e4',friend:'#7dffb0',good:'#6fd3ff',best:'#ffd36b'};
+  h=`<div class="skl">${Object.keys(NPCS).filter(id=>met[id]).map(id=>{const N=NPCS[id],v=p.rel[id],t=tierOf(v),lab=relLabel(id),col=p.partner===id?'#ff9ac8':TC[t];
+   const gifts=Object.keys(GIFTS).filter(g=>p.gifts[g]>0).map(g=>`<button class="wide" data-give="${id}:${g}">送${GIFTS[g].n}</button>`).join(' ');
+   return `<div class="sk"><div class="skh"><strong style="color:${N.c==='#e8e2d6'?'#fff':N.c}">${N.n}</strong><span>${N.role}</span></div>
+    <div class="row"><span>關係</span><b style="color:${col}">${lab}</b></div><div class="xb"><i style="width:${(v+100)/2}%;background:${col}"></i></div><div class="row"><span>好感度</span><b>${v}</b></div>
+    ${here?`<button class="wide" data-talk="${id}">聊天</button> ${gifts} ${N.comp&&v>=70&&!p.partner?`<button class="wide" data-conf="${id}">告白</button>`:''}`:''}</div>`}).join('')}</div>
+   <p class="hint">${here?'':'在村莊或城鎮才能聊天、送禮。'}好感來源：每次回村鎮第一次聊天、送禮（送對喜歡的東西加更多）、對話選擇、一起戰鬥。好感 70 以上可以告白，80 以上才會答應。好感太低會變成敵人。${p.partner?'伴侶在隊伍裡時，你的防禦 +3、暴擊 +3%，伴侶本身也會變強。':''}</p>`}
  else if(mTab==='party'){
   h=p.party.length?`<div class="skl">${p.party.map(cid=>{const c=COMP[cid],b=S.bots.find(x=>x.cid===cid);return `<div class="sk"><div class="skh"><strong>${c.n}</strong><span>${c.role} · Lv ${p.lv}</span></div><p>${c.d}</p>${b?`<div class="row"><span>HP</span><b>${b.down?'倒下':Math.ceil(b.hp)+' / '+b.max}</b></div>`:''}</div>`}).join('')}</div><p class="hint">隊友等級跟你一樣。倒下的隊友回到起始之鎮會自動復活。招募和離隊請到旅店。</p>`
    :'<p>目前沒有隊友。到起始之鎮的旅店可以招募機器人隊友。</p>'}
  else if(mTab==='shop'){
   h=G+`<div class="cols"><div><h3>購買</h3>
   <div class="item"><div><strong>${POTION.n}</strong><span>回復 ${POTION.heal} HP 並解毒 · ${POTION.price} 金幣</span></div><div style="display:flex;gap:6px;flex:none"><button data-pot="1" ${p.gold<POTION.price?'disabled':''}>買 1</button><button data-pot="5" ${p.gold<POTION.price*5?'disabled':''}>買 5</button></div></div>
-  ${SHOP.map(id=>{const it=ITEMS[id],own=p.bag.includes(id);return `<div class="item"><div><strong>${it.n}</strong><span>${desc(it)} · ${it.price} 金幣</span></div><button data-buy="${id}" ${own||p.gold<it.price?'disabled':''}>${own?'已擁有':'購買'}</button></div>`}).join('')}</div>
+  ${Object.keys(GIFTS).map(g=>`<div class="item"><div><strong>${GIFTS[g].n}</strong><span>送人的禮物 · ${GIFTS[g].price} 金幣 · 持有 ${p.gifts[g]}</span></div><button data-gift="${g}" ${p.gold<GIFTS[g].price?'disabled':''}>買 1</button></div>`).join('')}
+  ${SHOP.map(classItem).map(id=>{const it=ITEMS[id],own=p.bag.includes(id);return `<div class="item"><div><strong>${it.n}</strong><span>${desc(it)} · ${it.price} 金幣</span></div><button data-buy="${id}" ${own||p.gold<it.price?'disabled':''}>${own?'已擁有':'購買'}</button></div>`}).join('')}</div>
   <div><h3>賣出</h3>${p.bag.filter(id=>!Object.values(p.eq).includes(id)).map(id=>{const it=ITEMS[id],v=Math.round(itemValue(it)*.4);return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>可賣 ${v} 金幣</span></div><button data-sell="${id}">賣出</button></div>`}).join('')||'<p class="hint">沒有可以賣的東西（裝備中的不能賣）。</p>'}</div></div>`}
  else if(mTab==='smith'){
   h=G+`<div class="skl">${['weapon','armor','acc'].map(s=>{const id=p.eq[s];if(!id)return '';const it=ITEMS[id],pl=p.plus[id]||0,cost=Math.round(itemValue(it)*.5*(pl+1));
@@ -253,7 +307,7 @@ function renderMenu(){
    return `<div class="sk"><div class="skh"><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>${desc(it,id)}</span></div>${pl>=10?'<p>已經強化到最高 +10。</p>':`<p>強化到 +${pl+1}：${gain}</p><div class="row"><span>成功率</span><b>${Math.round(UPRATE[pl]*100)}%</b></div><div class="row"><span>費用</span><b class="gold">${cost} 金幣</b></div><button class="wide" data-up="${id}" ${p.gold<cost?'disabled':''}>強化</button>`}</div>`}).join('')}</div><p class="hint">+3 以前一定成功，之後越來越難。失敗只會損失金幣，裝備不會壞。</p>`}
  else if(mTab==='inn'){
   h=`<div class="cols"><div><h3>休息</h3><p>在旅店休息會回滿 HP、解除中毒，並且存檔。</p><button class="wide" data-rest="1">休息一晚（免費）</button></div>
-  <div><h3>招募隊友（最多 ${MAXPARTY} 人）</h3>${Object.keys(COMP).map(cid=>{const c=COMP[cid],inP=p.party.includes(cid);return `<div class="item"><div><strong>${c.n} · ${c.role}</strong><span>${c.d}</span></div><button data-rec="${cid}" ${!inP&&p.party.length>=MAXPARTY?'disabled':''}>${inP?'離隊':'招募'}</button></div>`}).join('')}
+  <div><h3>招募隊友（最多 ${MAXPARTY} 人）</h3>${Object.keys(COMP).map(cid=>{const c=COMP[cid],inP=p.party.includes(cid);return `<div class="item"><div><strong>${c.n} · ${c.role}</strong><span>${c.d}</span></div><button data-rec="${cid}" ${!inP&&(p.party.length>=MAXPARTY||p.rel[cid]<-15)?'disabled':''}>${inP?'離隊':p.rel[cid]<-15?'不願意':'招募'}</button></div>`}).join('')}
   <p class="hint">隊友是機器人，會跟著你、自己打怪。隊友擊倒的怪物也算進任務，經驗值給你七成。</p></div></div>`}
  else if(mTab==='gate'){
   h=`<p>選擇要挑戰的樓層。每一層都要先擊倒足夠的怪物，祭壇才會打開。</p>${FLOORS.slice(1).map((F,i)=>{const fi=i+1,ok=fi<=p.unlocked,done=p.cleared.includes(fi);
@@ -266,15 +320,19 @@ function renderMenu(){
 
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
  if(d.add&&p.pts>0){p.base[d.add]++;p.pts--;recalc();sfx(700,.08,'sine',.04)}
- else if(d.eq){const it=ITEMS[d.eq];p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}
- else if(d.town){closeMenu();toast('使用了回城水晶');goTown();return}
+ else if(d.eq){const it=ITEMS[d.eq];if(!canEquip(d.eq))return;p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}
+ else if(d.town){closeMenu();toast('使用了回城水晶');goHome();return}
+ else if(d.talk){closeMenu();chatWith(d.talk);return}
+ else if(d.give){const [id,g]=d.give.split(':');closeMenu();giveGift(id,g);return}
+ else if(d.conf){closeMenu();confess(d.conf);return}
+ else if(d.gift){const g=GIFTS[d.gift];if(p.gold>=g.price){p.gold-=g.price;p.gifts[d.gift]++;sfx(880,.1,'sine',.04)}}
  else if(d.pot){const n=+d.pot;if(p.gold>=POTION.price*n){p.gold-=POTION.price*n;p.pot+=n;sfx(880,.1,'sine',.04)}}
  else if(d.buy){const it=ITEMS[d.buy];if(p.gold>=it.price&&!p.bag.includes(d.buy)){p.gold-=it.price;p.bag.push(d.buy);toast('買了 '+it.n);sfx(880,.1,'sine',.04)}}
  else if(d.sell){const it=ITEMS[d.sell];p.gold+=Math.round(itemValue(it)*.4);p.bag=p.bag.filter(x=>x!==d.sell);delete p.plus[d.sell];sfx(660,.1,'sine',.04)}
  else if(d.up){const id=d.up,it=ITEMS[id],pl=p.plus[id]||0,cost=Math.round(itemValue(it)*.5*(pl+1));if(p.gold<cost||pl>=10)return;p.gold-=cost;
-  if(R()<UPRATE[pl]){p.plus[id]=pl+1;toast(it.n+' 強化成功！+'+(pl+1),'#7dffe0');sfx(990,.3,'triangle',.06);if(pl+1>=5)chat('系統','旅人 把 '+it.n+' 強化到 +'+(pl+1),'sys')}
+  if(R()<UPRATE[pl]){p.plus[id]=pl+1;toast(it.n+' 強化成功！+'+(pl+1),'#7dffe0');sfx(990,.3,'triangle',.06);if(pl+1>=5)chat('系統',p.name+' 把 '+it.n+' 強化到 +'+(pl+1),'sys')}
   else{toast('強化失敗…','#ff8a8a');sfx(120,.3,'sawtooth',.05)}recalc()}
- else if(d.rest){p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
+ else if(d.rest){p.talked={};p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
  else if(d.rec){const cid=d.rec;if(p.party.includes(cid)){p.party=p.party.filter(x=>x!==cid);S.bots=S.bots.filter(x=>x.cid!==cid);toast(COMP[cid].n+' 離開了隊伍')}
   else if(p.party.length<MAXPARTY){p.party.push(cid);const nb=partyBot(cid,p.party.length-1,p.x+20,p.y+30);S.bots.push(nb);say(nb,'請多指教！');toast(COMP[cid].n+' 加入了隊伍','#7dffb0')}
   S.bots.filter(x=>x.party).forEach(x=>{x.slot=[2.3,3.95][p.party.indexOf(x.cid)]||3})}

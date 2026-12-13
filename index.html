@@ -16,7 +16,7 @@
 :root{color-scheme:dark;--ink:#f3efe6;--acc:#5fe0d0;--warn:#ff5d5d;--gold:#f2c66d;--deep:#0c1222}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--deep);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font-family:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -152,11 +152,54 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
   <button class="big" id="rotSkip">仍要直向玩</button>
 </div>
 
+<style>
+#create{z-index:10;background:linear-gradient(#141d38,#2b3560 70%,#5a4a6a);padding:12px;justify-content:flex-start}
+.cpanel{width:min(960px,100%);height:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px;text-align:left}
+@media (max-width:620px){.cpanel{grid-template-columns:1fr;height:auto}}
+.cprev{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(10,15,30,.5);border-radius:14px;padding:10px}
+.cprev canvas{position:static;inset:auto;display:block;margin:0 auto;width:min(220px,46vh);height:min(220px,46vh)}
+#cInfo{font-size:14px;color:#cfd6e4;text-align:center;max-width:24em}
+#cInfo b{display:block;font-size:22px;color:#fff;font-family:"Noto Serif TC",serif}
+.copts{overflow:auto;touch-action:pan-y;padding-right:4px}
+.copts h4{margin:10px 0 6px;font-size:14px;color:var(--gold)}
+.copts input{width:100%;min-height:44px;font:16px "Noto Sans TC",sans-serif;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(10,15,30,.6);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(10,15,30,.5);color:#dfe6f2;font-size:15px;font-weight:700}
+.chips button.on{background:var(--acc);color:#0c1222;border-color:var(--acc)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+#dlg{position:fixed;left:0;right:0;bottom:0;z-index:9;display:none;justify-content:center;padding:10px;background:linear-gradient(transparent,rgba(6,10,22,.75) 30%)}
+#dlg.on{display:flex}
+.dbox{width:min(820px,100%);background:rgba(16,22,42,.96);border:1px solid rgba(242,198,109,.5);border-radius:14px;padding:12px 18px 10px;cursor:pointer}
+#dName{font-weight:900;font-size:16px;min-height:1.2em}
+#dText{margin:4px 0 6px;font-size:17px;line-height:1.6;color:#f3efe6}
+#dCh{display:flex;flex-wrap:wrap;gap:8px}
+#dCh button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);background:rgba(242,198,109,.15);color:#fff;font-size:15px;font-weight:700}
+#dHint{font-size:12px;color:#9aa6bd;text-align:right}
+</style>
+<section id="create" class="ov">
+  <div class="cpanel">
+    <div class="cprev"><canvas id="pv" width="240" height="240"></canvas><div id="cInfo"></div></div>
+    <div class="copts">
+      <h4>名字</h4><input id="cName" maxlength="8" value="旅人" autocomplete="off">
+      <h4>職業</h4><div id="cClass" class="chips"></div>
+      <h4>髮型</h4><div id="cHair" class="chips"></div>
+      <h4>髮色</h4><div id="cHc" class="sw"></div>
+      <h4>斗篷顏色</h4><div id="cCloak" class="sw"></div>
+      <div class="btns" style="justify-content:flex-start"><button class="big" id="cGo">開始冒險</button><button class="big alt" id="cBack">返回</button></div>
+    </div>
+  </div>
+</section>
+<section id="dlg"><div class="dbox"><div id="dName"></div><p id="dText"></p><div id="dCh"></div><div id="dHint">點一下繼續</div></div></section>
+
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/world.js"></script>
 <script src="js/actors.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/story.js"></script>
+<script src="js/create.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
