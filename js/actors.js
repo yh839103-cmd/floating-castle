@@ -221,7 +221,8 @@ function foeUpdate(e,dt){
     if(R()<dt*.5){const n=nearAlly(e,400);if(n)e.tgt=n}
     if(e.ranged){if(d>250)moveC(e,Math.cos(a)*e.spd*dt,Math.sin(a)*e.spd*dt);else if(d<120)moveC(e,-Math.cos(a)*e.spd*1.4*dt,-Math.sin(a)*e.spd*1.4*dt);
      if(d<330&&e.cd<=0){e.st='wind';e.t=.55}}
-    else{if(d>t.r+e.r+18)moveC(e,Math.cos(a)*e.spd*dt,Math.sin(a)*e.spd*dt);if(d<e.r+t.r+60&&e.cd<=0){e.st='wind';e.t=e.k==='crab'?.6:.42}}
+    else{if(e.k==='ink'&&d>170&&e.cd<=0&&R()<dt*1.5){const ba=angTo(t,e)+Math.PI*.8;burst(e.x,e.y,'#2a2040',10,120);e.x=t.x+Math.cos(ba)*70;e.y=t.y+Math.sin(ba)*70;burst(e.x,e.y,'#5a4a8a',10,120)}
+     if(d>t.r+e.r+18)moveC(e,Math.cos(a)*e.spd*dt,Math.sin(a)*e.spd*dt);if(d<e.r+t.r+60&&e.cd<=0){e.st='wind';e.t=e.k==='crab'?.6:.42}}
     if(d>650&&!e.add){e.st='roam';e.tgt=null}
    }else if(e.st==='wind'){e.t-=dt;e.face=a;if(e.t<=0){
      if(e.ranged){const FF=FOES[e.k];shoot(e.x+Math.cos(a)*14,e.y+Math.sin(a)*14,a,FF.shot?340:300,'e',e.dmg,{poison:e.k==='frog'?3.5:0,slow:FF.slow?2:0,c:FF.shot||'#b46cff',r:FF.shot?6:7,life:1.4,k:e.k==='archer'?'arrow':'orb'});e.st='chase';e.cd=1.8+R()*.8;sfx(500,.1,'sine',.02)}
@@ -275,7 +276,7 @@ function startBoss(){
  S.sealed=true;S.foes=S.foes.filter(e=>dist(e,A)>A.r+200);S.respawn=[];
  S.boss={k:'boss',type:WD.F.boss,ai:B.ai,dm:B.dm,sp:B.sp||1,psn:B.psn||0,addk:B.add||'frog',n:B.n,x:A.x,y:A.y-70,r:B.r,hp:B.hp,max:B.hp,st:'intro',t:1.6,wind:1,face:Math.PI/2,flash:0,kx:0,ky:0,ph:1,cdir:0,hitset:new Set(),tgt:p,spots:[]};
  for(const b of S.bots)if(b.party&&!b.down){b.x=p.x+(R()-.5)*60;b.y=p.y+20}
- banner(B.n,'地面亮紅光時就翻滾閃開');S.shake=14;sfx(90,.8,'sawtooth',.07);
+ banner(B.n,'地面亮紅光時就翻滾閃開');music('boss');S.shake=14;sfx(90,.8,'sawtooth',.07);
  const pb=S.bots.find(b=>b.party&&!b.down);if(pb)say(pb,'BOSS 來了，小心紅圈！')}
 
 function bossTarget(b){const bs=S.bots.filter(x=>x.party&&!x.down);b.tgt=(bs.length&&R()<.3)?pick(bs):p}
@@ -312,7 +313,7 @@ function vineUpdate(b,dt){
  b.kx=b.ky=0;
  if(!b.tgt||b.tgt.down||(b.tgt===p&&S.mode!=='play'))bossTarget(b);
  const sp=b.ph===2?1.3:1,t=b.tgt;b.face+=clamp(adiff(b.face,angTo(b,t)),-dt*1.5,dt*1.5);
- if(b.ph===1&&b.hp<b.max*.5){b.ph=2;banner(b.n.split(' · ')[1]+' 覺醒','攻擊變快，還會灑下'+(b.type==='statue'?'石塵':'毒霧'));S.shake=16;sfx(70,1,'sawtooth',.08)}
+ if(b.ph===1&&b.hp<b.max*.5){b.ph=2;banner(b.n.split(' · ')[1]+' 覺醒','攻擊變快，還會灑下'+(b.type==='statue'?'石塵':b.type==='librarian'?'墨霧':'毒霧'));S.shake=16;sfx(70,1,'sawtooth',.08)}
  const go=(st,tt)=>{b.st=st;b.t=b.wind=tt};
  const A=WD.arena;
  switch(b.st){
@@ -341,7 +342,7 @@ function bossDefeated(b){
  gainXP(B.xp);for(let i=0;i<6;i++)S.orbs.push({k:'gold',x:b.x+(R()-.5)*120,y:b.y+(R()-.5)*120,v:Math.round(B.gold/6),t:0});
  loot(B.drop);
  if(fi>0){if(!p.cleared.includes(fi))p.cleared.push(fi);p.unlocked=Math.max(p.unlocked,Math.min(MAXFLOOR,fi+1))}
- S.sealed=false;S.portal={x:A.x,y:A.y+40};
+ S.sealed=false;S.portal={x:A.x,y:A.y+40};sceneMusic();
  if(fi<0)banner('新手原野 突破！','走進傳送門回晨霧村，向村長報告');
  else banner('第 '+fi+' 層 突破！',fi<MAXFLOOR?'第 '+(fi+1)+' 層已開放，走進傳送門回城':'目前最高層！更多樓層製作中，走進傳送門回城');
  chat('系統',p.name+' 的隊伍擊倒了 '+B.n,'sys');if(p.party.length){partyBond(4);toast('隊友好感 +4','#ff9ac8')}

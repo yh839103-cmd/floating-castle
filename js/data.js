@@ -70,6 +70,9 @@ const ITEMS={
  rin_charm:{n:'凜的麵包香囊',slot:'acc',r:2,str:5,vit:5,hp:60},
  mika_string:{n:'Mika 的弓弦手環',slot:'acc',r:2,agi:7,crit:.06},
  dou_leaf:{n:'豆花的藥草護符',slot:'acc',r:2,vit:7,hp:90,res:1},
+ inkrobe:{n:'墨紋法袍',slot:'armor',r:1,def:28,hp:95,agi:2},
+ quill:{n:'銀羽筆墜',slot:'acc',r:1,str:4,agi:4},
+ tome:{n:'無名者之書',slot:'acc',r:2,str:10,agi:8,vit:8,hp:150,res:1},
  earring:{n:'兔王角飾',slot:'acc',r:2,agi:2,vit:2,hp:20},
  core:{n:'守門者之核',slot:'acc',r:2,str:4,vit:4,hp:40},
  crown:{n:'藤后之冠',slot:'acc',r:2,str:6,agi:4,hp:60,res:1}};
@@ -96,6 +99,8 @@ const FOES={
  archer:{n:'白骨弓兵',hp:300,r:14,spd:100,dmg:34,xp:140,gold:[38,56],ranged:true,shot:'#efe4c8',drops:['rune','runeplate','ring']},
  scorp:{n:'赤砂蠍',hp:480,r:18,spd:120,dmg:44,xp:210,gold:[60,90],psn:3,drops:['sun','sandscale']},
  vulture:{n:'斷崖禿鷹',hp:360,r:16,spd:210,dmg:40,xp:190,gold:[55,85],drops:['sun','charm']},
+ page:{n:'書頁怪',hp:420,r:15,spd:90,dmg:46,xp:260,gold:[70,100],ranged:true,shot:'#f4ecd8',drops:['sting','inkrobe','quill']},
+ ink:{n:'墨影',hp:560,r:16,spd:200,dmg:54,xp:290,gold:[75,110],drops:['inkrobe','quill']},
  kaz:{n:'銀狐 Kaz',hp:300,r:14,spd:190,dmg:16,xp:140,gold:[90,130],drops:['ring','charm']}};
 const BOSSES={
  hornking:{n:'原野之主 · 角兔王',hp:380,r:30,xp:90,gold:120,drop:'earring',ai:'golem',dm:.5},
@@ -103,6 +108,7 @@ const BOSSES={
  vine:{n:'霧沼之主 · 千觸藤后',hp:1700,r:48,xp:480,gold:650,drop:'crown',ai:'vine',dm:1,add:'frog'},
  whitewolf:{n:'雪原之主 · 白鬃巨狼',hp:2600,r:42,xp:900,gold:900,drop:'whitefang',ai:'golem',dm:1.5,sp:1.3},
  statue:{n:'遺跡之主 · 雙面石像',hp:3600,r:46,xp:1300,gold:1200,drop:'twinface',ai:'vine',dm:1.8,add:'golemling'},
+ librarian:{n:'書庫之主 · 無面司書',hp:6500,r:46,xp:2600,gold:2200,drop:'tome',ai:'vine',dm:2.3,add:'ink'},
  scorpq:{n:'赤砂之主 · 沙蠍女王',hp:4800,r:44,xp:1800,gold:1600,drop:'sting',ai:'golem',dm:2,sp:1.15,psn:3}};
 
 /* ---------- 地圖 ---------- */
@@ -119,7 +125,9 @@ const FLOORS=[
  {n:'沉眠遺跡',need:10,foes:['golemling','archer','archer'],boss:'statue',lv:14,rocky:true,
   pal:{g:'#5a6055',d:['#646a5e','#50564c','#6e7466','#484e44'],fl:['rgba(140,200,170,.5)','rgba(200,190,150,.4)'],tree:['#2e4030','#3e5640','#567a58'],path:'rgba(150,150,140,.5)',rock:'#7e7a70'}},
  {n:'赤砂斷崖',need:10,foes:['scorp','vulture','scorp'],boss:'scorpq',lv:18,sand:true,
-  pal:{g:'#d2a86a',d:['#c89a5c','#dcb47a','#be9050','#e4c08a'],fl:['rgba(170,90,50,.5)','rgba(240,220,170,.6)'],tree:['#6a7a3a','#8a9a4a','#a8b860'],path:'rgba(160,110,60,.45)',rock:'#9a6a48'}}];
+  pal:{g:'#d2a86a',d:['#c89a5c','#dcb47a','#be9050','#e4c08a'],fl:['rgba(170,90,50,.5)','rgba(240,220,170,.6)'],tree:['#6a7a3a','#8a9a4a','#a8b860'],path:'rgba(160,110,60,.45)',rock:'#9a6a48'}},
+ {n:'沉默書庫',need:10,foes:['page','page','ink'],boss:'librarian',lv:22,rocky:true,ink:true,
+  pal:{g:'#3a3448',d:['#443c54','#322c40','#4c445e','#2a2438'],fl:['rgba(200,180,255,.45)','rgba(255,240,200,.35)'],tree:['#2a2a3a','#4a3a5a','#6a5a8a'],path:'rgba(180,160,120,.35)',rock:'#5a4a3a'}}];
 const MAXFLOOR=FLOORS.length-1;
 const getFloor=id=>id===-2?MEADOW:FLOORS[id];
 

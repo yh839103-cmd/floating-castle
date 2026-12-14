@@ -194,6 +194,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 #dText{margin:2px 0 6px;font-size:17px;line-height:1.65;color:#f3efe6;min-height:3.3em}
 #dNarr{position:absolute;z-index:3;left:8%;right:8%;top:50%;transform:translateY(-50%);text-align:center;font:900 clamp(18px,3.2vw,26px)/1.8 "Noto Serif TC",serif;color:#f3efe6;text-shadow:0 2px 14px #000;letter-spacing:.08em;display:none}
 #dlg.narr #dNarr{display:block}
+#dSub{position:absolute;z-index:3;left:8%;right:8%;top:calc(50% + 46px);text-align:center;color:#f2c66d;font-size:16px;letter-spacing:.3em;display:none}
+#dlg.title #dSub{display:block;animation:chIn 1.2s .4s both}
+#dlg.title #dNarr{font-size:clamp(30px,6vw,52px);letter-spacing:.4em;top:calc(50% - 22px)}
+#dlg.title #dNarr::before,#dlg.title #dNarr::after{content:"";display:block;width:min(300px,50%);height:1px;margin:10px auto;background:linear-gradient(90deg,transparent,#f2c66d,transparent)}
+#dlg.title .veil{background:radial-gradient(ellipse at 50% 50%,rgba(40,30,20,.6),rgba(0,0,0,.95))!important}
 #dCh{display:flex;flex-wrap:wrap;gap:8px}
 #dCh button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);background:rgba(242,198,109,.12);color:#fff;font-size:15px;font-weight:700;animation:chIn .3s both}
 #dCh button:hover{background:rgba(242,198,109,.3)}
@@ -220,7 +225,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
     </div>
   </div>
 </section>
-<section id="dlg"><div class="veil"></div><div class="dust"></div><div class="lb t"></div><div class="lb b"></div><canvas id="dPort" width="240" height="280"></canvas><div id="dNarr"></div><div class="dbox"><div id="dName"></div><p id="dText"></p><div id="dCh"></div><div id="dHint">點一下繼續 ▸</div></div><div class="flash"></div></section>
+<section id="dlg"><div class="veil"></div><div class="dust"></div><div class="lb t"></div><div class="lb b"></div><canvas id="dPort" width="240" height="280"></canvas><div id="dNarr"></div><div id="dSub"></div><div class="dbox"><div id="dName"></div><p id="dText"></p><div id="dCh"></div><div id="dHint">點一下繼續 ▸</div></div><div class="flash"></div></section>
 
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>

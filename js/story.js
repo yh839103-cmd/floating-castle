@@ -10,7 +10,36 @@ const QUESTS=[
  '突破第 3 層 · 霜牙雪原',
  '突破第 4 層 · 沉眠遺跡',
  '突破第 5 層 · 赤砂斷崖',
- '第 6 層製作中：先練等級、完成隊友的個人故事吧'];
+ '突破第 6 層 · 沉默書庫',
+ '第一部完：第二部製作中，先完成隊友的個人故事吧'];
+const CHAPTERS=[
+ {at:0,n:'序章',t:'光之夜',d:'天空裂開，你在浮城最底層的晨霧村醒來。'},
+ {at:1,n:'第一章',t:'晨霧村',d:'在新手原野學會戰鬥，打倒角兔王。'},
+ {at:4,n:'第二章',t:'起始之鎮',d:'來到起始之鎮，在冒險者公會登記，遇見銀狐 Kaz。'},
+ {at:5,n:'第三章',t:'守門者',d:'挑戰第一層的守門者，看見朔留下的痕跡。'},
+ {at:6,n:'第四章',t:'毒沼',d:'穿過霧沼濕地，城第一次往下沉。'},
+ {at:7,n:'第五章',t:'雪原上的名字',d:'在雪原找到朔的身分牌，守護者的秘密開始浮現。'},
+ {at:8,n:'第六章',t:'壁畫',d:'沉眠遺跡的壁畫說，我們不是第一批被拉上來的人。'},
+ {at:9,n:'第七章',t:'鐘守',d:'赤砂斷崖上，白衣的鐘守伊芙現身。'},
+ {at:10,n:'第八章',t:'沉默書庫',d:'在禁忌的書庫裡，尋找降落之鐘的真相。'},
+ {at:11,n:'終章',t:'第一部 完',d:'第一部的故事結束了。第二部，製作中。'}];
+const chapterOf=st=>{let c=CHAPTERS[0];for(const x of CHAPTERS)if(st>=x.at)c=x;return c};
+function chapterCard(c){return [{t:c.n,sub:c.t,title:1,mood:'dark'}]}
+function recap(){const f=k=>fl(k),r=[];
+ if(f('motive'))r.push({home:'你對村長說，你想回到地面。',survive:'你對村長說，你不想死在這裡。',truth:'你對村長說，你想知道真相。'}[f('motive')]);
+ if(f('tao'))r.push({helped:'你把藥水給了受傷的阿陶。',bandage:'你幫阿陶包紮，但留下了藥水。',left:'你丟下了受傷的阿陶。'}[f('tao')]);
+ if(f('rin'))r.push(f('rin')==='together'?'你邀請凜一起往上爬。':'你拒絕了凜的同行。');
+ if(f('kazFirst'))r.push({angry:'第一次見面，你和 Kaz 吵了起來。',proud:'你對 Kaz 說，你會證明給他看。',ignore:'第一次見面，你沒理會 Kaz。'}[f('kazFirst')]);
+ if(f('diary'))r.push(f('diaryTold')?'你讀了朔的日記，並把內容告訴了 Kaz。':'你讀了朔的日記。');
+ if(f('he'))r.push(f('he')==='helped'?'你救了被藤蔓困住的小禾。':'你沒有救被藤蔓困住的冒險者。');
+ if(f('letters'))r.push(f('letters')==='bring'?'你把雪原的信帶回了鎮上。':'你燒了雪原的信來取暖。');
+ if(f('tag'))r.push(f('tag')==='kaz'?'你把朔的身分牌交給了 Kaz。':'你讓公會保管朔的身分牌。');
+ if(f('vision'))r.push('你碰了北壁的壁畫，看見了伊芙。');
+ if(f('route'))r.push(f('route')==='climb'?'你決定：往上爬是唯一的路。':'你決定：要找出別的方法。');
+ if(f('promise'))r.push('你答應伊芙，要讓所有人都回家。');if(f('sacrifice'))r.push('你對伊芙說，要由你來敲鐘。');
+ if(f('truthBook'))r.push({share:'你把書庫的真相告訴了所有人。',hide:'你把書庫的真相藏了起來。'}[f('truthBook')]);
+ if(p.partner)r.push('你和 '+NPCS[p.partner].n+' 成為了伴侶。');
+ return r}
 
 const fl=k=>p.flags&&p.flags[k];
 const inParty=id=>p.party.includes(id);
@@ -145,7 +174,46 @@ const DLG={
  f5_ask:[{who:'eve',t:'（她只是笑了笑，沒有回答。）',ex:'smile',mood:'dream'},{go:'f5_end'}],
  f5_promise:[{who:'eve',t:'……所有人啊。',ex:'sad'},{who:'eve',t:'好。那我等著。等了這麼久，再多等一下也沒關係。',ex:'smile',mood:'warm'},{go:'f5_end'}],
  f5_self:[{who:'eve',t:'不要說得這麼輕鬆。',ex:'angry',fx:'shake'},{who:'eve',if:()=>p.partner,t:'你身邊的那個人，會恨你一輩子的。'},{go:'f5_end'}],
- f5_end:[{who:'eve',t:'第六層見。如果你們還想往上的話。',mood:'dream'},{t:'少女消失在沙塵裡。第 6 層以後的故事，製作中。',mood:'dark'}],
+ f5_end:[{who:'eve',t:'第六層見。如果你們還想往上的話。',mood:'dream'},{t:'少女消失在沙塵裡。',mood:'dark'}],
+
+ floor6_enter:[
+  {t:'第六層沒有風，也沒有聲音。',mood:'dark'},
+  {t:'一排排書架高得看不見頂端，書頁在空中慢慢飄著，像在呼吸。',mood:'dream'},
+  {who:'lia',if:()=>fl('route')==='seek',t:'（臨走前莉亞說）伊芙說的書庫就是這裡。答案一定在某本書裡。'},
+  {who:'kaz',if:()=>fl('route')==='climb',t:'別被這些書分心。我們是來往上爬的。'}],
+ floor6_clear:[
+  {t:'無面司書倒下時，它的臉第一次浮現出來——那是一張很普通、很疲倦的人臉。',mood:'dream',fx:'flash'},
+  {who:'eve',t:'它以前也是鐘守。在我之前的那一個。',mood:'dream',ex:'sad'},
+  {who:'eve',t:'沒有人來接替的鐘守，最後就會變成守護者。這座城，就是這樣一直轉下去的。',mood:'dark'},
+  {who:'eve',if:()=>fl('truthBook')==='share',t:'你把書上的事告訴大家了吧？鎮上現在很吵。很久沒有這麼吵了。',ex:'smile'},
+  {who:'eve',if:()=>fl('truthBook')==='hide',t:'你把書藏起來了。我懂。有些真相，說出來只會讓人害怕。'},
+  {who:'eve',if:()=>fl('promise'),t:'你說過，要讓所有人都回家。……書上寫著「眾人之鐘」，你看到了嗎？'},
+  {who:'eve',if:()=>fl('promise'),t:'一個人敲，城會落下，那個人會留下。可是如果所有人一起敲……沒有人試過。',ex:'smile',mood:'warm'},
+  {who:'eve',if:()=>fl('sacrifice'),t:'你還是想一個人去敲鐘嗎？',ex:'sad'},
+  {who:()=>p.partner,if:()=>fl('sacrifice')&&partnerHere(),t:'不准。你答應過要一起回家的。',ex:'angry',fx:'shake'},
+  {who:'kaz',t:'……如果朔也是這樣，在某一層變成了某個東西。',ex:'sad'},
+  {who:'kaz',if:()=>p.rel.kaz>=40,t:'那我更要爬到頂。我要親眼看看，這座城到底想要什麼。我跟你一起。',ex:'smile'},
+  {who:'kaz',if:()=>p.rel.kaz<40,t:'我會自己爬到頂。你們別擋我的路。',ex:'angry'},
+  {who:'eve',t:'第一部分的路，就到這裡了。往上還有九十四層。',mood:'dream'},
+  {who:'eve',t:'{name}，你要怎麼結束這個故事呢？',ch:[
+   {t:'所有人一起回家。',set:{ending:'all'},go:'f6_all'},
+   {t:'我會守護身邊的人。',set:{ending:'guard'},go:'f6_guard'},
+   {t:'我想知道這座城是誰造的。',set:{ending:'maker'},go:'f6_maker'}]}],
+ f6_all:[{who:'eve',t:'……好。那我也想看看，那樣的結局。',ex:'smile',mood:'warm'},{go:'f6_end'}],
+ f6_guard:[{who:'eve',t:'那就別放開他們的手。這裡的人，常常就是在放手的那一刻消失的。',ex:'sad'},{go:'f6_end'}],
+ f6_maker:[{who:'eve',t:'……你是第一個問這個問題的人。',ex:'sad',mood:'dream',fx:'flash'},{who:'eve',t:'答案在第一百層。我也不知道。'},{go:'f6_end'}],
+ f6_end:[{t:'書頁停止了飄動。整座城，又往下沉了一點。',mood:'dream',fx:'shake'},{t:'—— 百層浮城 · 第一部 完 ——',title:1,sub:'謝謝你玩到這裡。第二部製作中。',mood:'dark'}],
+ f6_book:[
+  {t:'書庫最深處，有一本被鎖鏈綁住的厚書。封面上寫著：「鐘守名錄」。',mood:'dream'},
+  {t:'裡面寫滿了名字。每一個名字後面，都寫著同一句話：「城已落地，鐘守留下。」',mood:'dark'},
+  {t:'最後一頁的名字，是「伊芙」。再往後，是一頁空白。',mood:'dark',fx:'flash'},
+  {t:'空白頁的角落，有人用很小的字寫著：「若眾人同敲，鐘守亦得歸。」',mood:'dream'},
+  {who:()=>p.party[0]||'me',if:()=>p.party.length>0,t:'……這是什麼意思？大家一起敲的話，就沒有人要留下來？',ex:'sad'},
+  {t:'你闔上書。',ch:[
+   {t:'把這件事告訴鎮上所有人。',set:{truthBook:'share'},aff:{lia:8},go:'f6_share'},
+   {t:'先藏起來，免得大家恐慌。',set:{truthBook:'hide'},aff:{kaz:4},go:'f6_hide'}]}],
+ f6_share:[{t:'你把書抱在懷裡。這麼重的東西，一個人拿不動。',mood:'warm'}],
+ f6_hide:[{t:'你把書塞回書架最深處。有些話，還不是說出來的時候。',mood:'dark'}],
 
  /* ---------- 地點劇情 ---------- */
  v_well:[{t:'井裡映出的天空，比真正的天空還要藍。',mood:'dream'},{t:'地面上的井，是往下挖的。那這座浮城的井，水是從哪裡來的？',mood:'dream'}],
@@ -215,7 +283,8 @@ const TRIG={
  '2':[{id:'f2_help',x:1400,y:1150,r:110}],
  '3':[{id:'f3_tent',x:700,y:1050,r:110}],
  '4':[{id:'f4_mural',x:1420,y:760,r:120}],
- '5':[{id:'f5_cliff',x:1600,y:1650,r:120}]};
+ '5':[{id:'f5_cliff',x:1600,y:1650,r:120}],
+ '6':[{id:'f6_book',x:450,y:820,r:120}]};
 function activeTrigs(){return (TRIG[WD.fi]||[]).filter(t=>!p.seenT.includes(t.id)&&(!t.cond||t.cond()))}
 function checkTriggers(){
  if(dlg||S.mode!=='play')return;
@@ -278,16 +347,16 @@ function runDialog(lines,done){if(!lines||!lines.length){done&&done();return}
  dlg={lines,i:-1,done};const el=$('dlg');el.classList.add('on');requestAnimationFrame(()=>el.classList.add('in'));joy=null;for(const k in keys)keys[k]=false;advance()}
 function advance(){if(!dlg)return;
  for(;;){dlg.i++;const L=dlg.lines[dlg.i];if(!L)break;if(L.if&&!L.if())continue;if(L.go&&!L.t){dlg.lines=DLG[L.go];dlg.i=-1;continue}break}
- if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;stopTyper();const el=$('dlg');el.classList.remove('in','on','port','narr','left','right');d&&d();return}
+ if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;stopTyper();const el=$('dlg');el.classList.remove('in','on','port','narr','left','right','title');d&&d();return}
  showLine()}
 function stopTyper(){if(typer){clearInterval(typer.id);typer=null}}
 function showLine(){const L=dlg.lines[dlg.i],el=$('dlg'),who=whoOf(L),narr=!who;
  el.dataset.mood=L.mood||(WD&&WD.kind==='town'?'warm':'cold');
- el.classList.toggle('narr',narr);el.classList.toggle('port',!narr&&!!portOf(who));
+ el.classList.toggle('narr',narr);el.classList.toggle('title',!!L.title);el.classList.toggle('port',!narr&&!!portOf(who));
  el.classList.toggle('right',who==='me');el.classList.toggle('left',!!who&&who!=='me');
  if(!narr){drawPortrait($('dPort'),who,L.ex);$('dName').textContent=nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?NPCS[who].c:'#f2c66d')}
  if(L.fx){const f=L.fx;el.classList.remove('fx-shake','fx-flash');void el.offsetWidth;el.classList.add('fx-'+f);if(f==='shake')sfx(90,.3,'sawtooth',.05);if(f==='flash')sfx(1200,.4,'sine',.04)}
- const tgt=narr?$('dNarr'):$('dText'),full=fill(L.t);$('dText').textContent='';$('dNarr').textContent='';$('dCh').innerHTML='';$('dHint').style.visibility='hidden';
+ const tgt=narr?$('dNarr'):$('dText'),full=fill(L.t);$('dSub').textContent=L.sub?fill(L.sub):'';if(L.title){sfx(110,1.2,'sine',.05);setTimeout(()=>sfx(165,1.4,'sine',.04),250)}$('dText').textContent='';$('dNarr').textContent='';$('dCh').innerHTML='';$('dHint').style.visibility='hidden';
  stopTyper();let n=0;typer={full,tgt,id:setInterval(()=>{n+=narr?1:2;tgt.textContent=full.slice(0,n);if(n>=full.length)finishType()},narr?45:28)};
  if(narr)sfx(220,.25,'sine',.015)}
 function finishType(){if(!typer)return;typer.tgt.textContent=typer.full;stopTyper();const L=dlg&&dlg.lines[dlg.i];if(!L)return;
@@ -300,7 +369,8 @@ function nextLine(){if(!dlg)return;if(typer){finishType();return}if(dlg.lines[dl
 $('dlg').addEventListener('click',nextLine);
 
 /* ---------- 主線 ---------- */
-function setStory(n){if(p.story>=n)return;p.story=n;toast('主線：'+QUESTS[n],'#f2c66d');save()}
+function setStory(n){if(p.story>=n)return;const before=chapterOf(p.story);p.story=n;toast('主線：'+QUESTS[n],'#f2c66d');
+ const c=chapterOf(n);if(c!==before&&c.at<11)runDialog(chapterCard(c));save()}
 function joinParty(cid){if(p.party.includes(cid)||p.party.length>=MAXPARTY)return;p.party.push(cid);
  const nb=partyBot(cid,p.party.length-1,p.x+20,p.y+30);S.bots.push(nb);toast(COMP[cid].n+' 加入了隊伍','#7dffb0')}
 function talkNPC(id){

@@ -34,7 +34,8 @@ function enterScene(id,title){
   if(id>=3&&!p.seen.includes(id)&&DLG['floor'+id+'_enter']){p.seen.push(id);setTimeout(()=>runDialog(DLG['floor'+id+'_enter']),300)}
   if(id>=3&&fl('he')==='helped'&&R()<.5){const h=makeBot({name:'小禾',cls:'bow',lv:p.lv,x:p.x-60,y:p.y,cloak:'#5a7a5a',hair:'#2f5a3a'});S.bots.push(h);say(h,'上次謝啦！這次換我幫你！')}
   else if(id>0&&p.rel.kaz>=40&&R()<.45){const k=makeBot({name:'銀狐 Kaz',cls:'sword',lv:p.lv+2,x:p.x+60,y:p.y,cloak:'#9aa3b5',hair:'#d8d8e0',hs:3});S.bots.push(k);say(k,'……我也來。別誤會。')}}
- if(!title){show(null);setClassButtons()}}
+ if(!title){show(null);setClassButtons();sceneMusic()}}
+function sceneMusic(){if(!WD||!S||S.mode==='title')return;music(WD.village?'village':WD.kind==='town'?'town':S.boss&&S.boss.hp>0?'boss':WD.F.ink?'ink':'field')}
 function goTown(){enterScene(0)}
 function goHome(){enterScene(WD?WD.home:0)}
 
@@ -61,7 +62,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(creating)return;
  if(dlg){if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
  if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
- if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','party','rel']);return}
+ if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','party','rel','story']);return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null});
@@ -72,7 +73,7 @@ cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clie
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 for(const k in btns)btns[k].addEventListener('pointerdown',e=>{e.preventDefault();press(k)});
-$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused())openMenu(['stat','eq','sk','party','rel'])});
+$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused())openMenu(['stat','eq','sk','party','rel','story'])});
 $('rotSkip').addEventListener('click',()=>$('rot').classList.remove('need'));
 
 function goFull(){try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)
