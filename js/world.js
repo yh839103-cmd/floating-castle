@@ -11,7 +11,7 @@ function makeField(id){
   if(Math.hypot(x-start.x,y-start.y)<170)continue;
   const v=rnd();
   if(F.fog&&v<.28)pools.push({x,y,rx:40+rnd()*60,ry:20+rnd()*26});
-  else if(v<.75)trees.push({x,y,r:22+rnd()*14});
+  else if(v<(F.rocky?.42:F.sand?.55:.75))trees.push({x,y,r:22+rnd()*14});
   else rocks.push({x,y,r:11+rnd()*10})}
  const pillars=[];for(let i=0;i<12;i++){if(i===3)continue;const a=i/12*TAU;pillars.push({x:arena.x+Math.cos(a)*(arena.r+20),y:arena.y+Math.sin(a)*(arena.r+20),r:17})}
  return {kind:'field',fi:id,home:id===-2?-1:0,F,size,arena,start,trees,rocks,pools,pillars,bld:[],acts:[],

@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),act:$('b-act')};
 let worldT=8;
-const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills'];
+const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -11,7 +11,7 @@ function applySave(s){
  newChar({cls:s.cls||'sword',name:s.name,look:s.look});
  for(const k of SAVEKEYS)if(s[k]!==undefined&&s[k]!==null)p[k]=s[k];
  if(s.v===1){p.story=Math.min(7,5+(s.cleared||[]).length);p.unlocked=Math.max(1,s.unlocked||1);p.rel={...REL0,rin:15}}
- p.rel={...REL0,...p.rel};p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
+ p.rel={...REL0,...p.rel};p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
  p.party=(p.party||[]).filter(c=>COMP[c]);p.bag=p.bag.filter(id=>ITEMS[id]);p.max=0;recalc();p.hp=p.max}
 
 function enterScene(id,title){
@@ -29,6 +29,7 @@ function enterScene(id,title){
  else{const F=WD.F;for(let i=0;i<7;i++)spawnFoe(pick(F.foes));for(let i=0;i<2;i++)S.bots.push(wanderBot(300+R()*1400,900+R()*900,rint(F.lv,F.lv+4)));
   banner((id>0?'第 '+id+' 層 · ':'')+F.n,'擊倒 '+F.need+' 隻怪物，打開北方祭壇');
   if(id>0&&p.rel.kaz<=-50&&R()<.45){spawnFoe('kaz');chat('kaz','又是你。這次別想活著回去。','near')}
+  if(id>=3&&!p.seen.includes(id)&&DLG['floor'+id+'_enter']){p.seen.push(id);setTimeout(()=>runDialog(DLG['floor'+id+'_enter']),300)}
   else if(id>0&&p.rel.kaz>=40&&R()<.45){const k=makeBot({name:'銀狐 Kaz',cls:'sword',lv:p.lv+2,x:p.x+60,y:p.y,cloak:'#9aa3b5',hair:'#d8d8e0',hs:3});S.bots.push(k);say(k,'……我也來。別誤會。')}}
  if(!title){show(null);setClassButtons()}}
 function goTown(){enterScene(0)}
@@ -104,7 +105,7 @@ function update(dt){
  const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0){if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt)}}
 
  for(const s of S.shots){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
-  if(s.team==='e'){for(const al of allies())if(dist(s,al)<al.r+s.r){const hit=hurtAlly(al,s.dmg,s.a,{poison:s.poison});if(hit||al!==p){s.life=0;break}}}
+  if(s.team==='e'){for(const al of allies())if(dist(s,al)<al.r+s.r){const hit=hurtAlly(al,s.dmg,s.a,{poison:s.poison,slow:s.slow});if(hit||al!==p){s.life=0;break}}}
   else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);if(s.src===p&&s.sk)gainMast(s.sk,1);
    if(s.pierce){(s.hits=s.hits||new Set()).add(e)}else{s.life=0;break}}}}
  S.shots=S.shots.filter(s=>s.life>0);
@@ -127,7 +128,7 @@ function update(dt){
  worldT-=dt;if(worldT<=0){worldT=15+R()*25;chat(pick(BOTNAMES),pick(WORLDCHAT),'world')}
 
  if(S.mode==='dead'){S.endT-=dt;if(S.endT<=0&&!S.shown){S.shown=true;$('overText').textContent=`你被送回${WD.home===-1?'晨霧村':'起始之鎮'}，會掉 ${Math.floor(p.gold*.3)} 金幣。地面亮紅光時記得閃開或格擋。`;show('over')}}
- const ck=Math.min(1,dt*7),Bo=S.boss&&S.boss.hp>0?S.boss:null,tx=Bo?p.x+(Bo.x-p.x)*.35:p.x,ty=Bo?p.y+(Bo.y-p.y)*.35-40:p.y;cam.x+=(tx-cam.x)*ck;cam.y+=(ty-cam.y)*ck}
+ const ck=Math.min(1,dt*7),Bo=S.boss&&S.boss.hp>0?S.boss:null,tx=Bo?p.x+(Bo.x-p.x)*.45:p.x,ty=Bo?p.y+(Bo.y-p.y)*.5:p.y;cam.x+=(tx-cam.x)*ck;cam.y+=(ty-cam.y)*ck}
 
 function titleUpdate(dt){S.t+=dt;for(const b of S.bots)botUpdate(b,dt);for(const c of CHAT)c.t+=dt;
  cam.x=650+Math.sin(S.t*.15)*260;cam.y=640+Math.cos(S.t*.12)*220}
