@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),act:$('b-act')};
 let worldT=8;
-const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen'];
+const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -11,7 +11,7 @@ function applySave(s){
  newChar({cls:s.cls||'sword',name:s.name,look:s.look});
  for(const k of SAVEKEYS)if(s[k]!==undefined&&s[k]!==null)p[k]=s[k];
  if(s.v===1){p.story=Math.min(7,5+(s.cleared||[]).length);p.unlocked=Math.max(1,s.unlocked||1);p.rel={...REL0,rin:15}}
- p.rel={...REL0,...p.rel};p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
+ p.rel={...REL0,...p.rel};p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
  p.party=(p.party||[]).filter(c=>COMP[c]);p.bag=p.bag.filter(id=>ITEMS[id]);p.max=0;recalc();p.hp=p.max}
 
 function enterScene(id,title){
@@ -24,12 +24,15 @@ function enterScene(id,title){
   p.talked={};
   const n=WD.village?4:8;for(let i=0;i<n;i++)S.bots.push(wanderBot(200+R()*(WD.size-400),300+R()*(WD.size-500),WD.village?rint(1,4):rint(2,14)));
   if(id===0&&p.story>=5&&p.rel.kaz>-50)WD.acts.push({k:'kaz',n:'銀狐 Kaz',x:880,y:400,npc:'kaz'});
+  if(id===0&&(fl('tao')==='helped'||fl('tao')==='bandage'))WD.acts.push({k:'tao',n:'阿陶',x:430,y:800,npc:'tao'});
+  if(id===0&&fl('he')==='left'&&!fl('heNews')){p.flags.heNews=1;chat('系統','霧沼濕地又有一名冒險者失聯了','sys')}
   if(!title){banner(id===0?'起始之鎮':'晨霧村',id===0?'旅店招募隊友、道具店買藥水，整備好就去北邊的迷宮之門':'浮城最底層的小村子');save();
    if(p.pending&&id===0){const k=p.pending;p.pending=null;setTimeout(()=>runDialog(DLG[k]),400)}}}
  else{const F=WD.F;for(let i=0;i<7;i++)spawnFoe(pick(F.foes));for(let i=0;i<2;i++)S.bots.push(wanderBot(300+R()*1400,900+R()*900,rint(F.lv,F.lv+4)));
   banner((id>0?'第 '+id+' 層 · ':'')+F.n,'擊倒 '+F.need+' 隻怪物，打開北方祭壇');
   if(id>0&&p.rel.kaz<=-50&&R()<.45){spawnFoe('kaz');chat('kaz','又是你。這次別想活著回去。','near')}
   if(id>=3&&!p.seen.includes(id)&&DLG['floor'+id+'_enter']){p.seen.push(id);setTimeout(()=>runDialog(DLG['floor'+id+'_enter']),300)}
+  if(id>=3&&fl('he')==='helped'&&R()<.5){const h=makeBot({name:'小禾',cls:'bow',lv:p.lv,x:p.x-60,y:p.y,cloak:'#5a7a5a',hair:'#2f5a3a'});S.bots.push(h);say(h,'上次謝啦！這次換我幫你！')}
   else if(id>0&&p.rel.kaz>=40&&R()<.45){const k=makeBot({name:'銀狐 Kaz',cls:'sword',lv:p.lv+2,x:p.x+60,y:p.y,cloak:'#9aa3b5',hair:'#d8d8e0',hs:3});S.bots.push(k);say(k,'……我也來。別誤會。')}}
  if(!title){show(null);setClassButtons()}}
 function goTown(){enterScene(0)}
@@ -89,6 +92,7 @@ function update(dt){
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>8){mx=dx/Math.max(l,50);my=dy/Math.max(l,50)}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
  playerUpdate(dt,mx,my,ml);
+ checkTriggers();if(dlg)return;
 
  if(WD.kind==='town'){let best=null,bd=75;for(const a of WD.acts){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'?best:null}
  else{S.near=null;const A=WD.arena;if(S.mode==='play'&&S.gate&&!S.sealed&&!S.boss&&dist(p,A)<A.r-60)startBoss();

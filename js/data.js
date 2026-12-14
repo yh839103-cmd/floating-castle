@@ -135,7 +135,8 @@ const NPCS={
  dou:{n:'豆花',role:'治癒師 · 隊友',c:'#e8e2d6',comp:true,like:'tea'},
  elder:{n:'艾德村長',role:'晨霧村村長',c:'#8a6a4a',like:'tea'},
  lia:{n:'莉亞',role:'冒險者公會櫃台',c:'#6b4a8f',like:'flower'},
- kaz:{n:'銀狐 Kaz',role:'獨行劍客',c:'#9aa3b5',like:'none'}};
+ kaz:{n:'銀狐 Kaz',role:'獨行劍客',c:'#9aa3b5',like:'none'},
+ tao:{n:'阿陶',role:'小攤販',c:'#7a8a3a',like:'sweet'}};
 const REL0={rin:0,mika:0,dou:0,elder:10,lia:0,kaz:0};
 
 const BOTNAMES=['阿哲','KaiTW','夜鴉','白麻糬','小海','Yuna_7','鐵蛋','Lumi','老王不在','星屑','Nori','綠茶','阿布','Sora99','蘿蔔糕','黑貓'];

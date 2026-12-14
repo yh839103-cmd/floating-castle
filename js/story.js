@@ -1,4 +1,4 @@
-/* 百層浮城：主線劇情、對話、人際關係（全部原創） */
+/* 百層浮城：主線劇情、分支、地點劇情、對話演出、人際關係（全部原創） */
 const QUESTS=[
  '和艾德村長說話',
  '在新手原野擊倒 6 隻野獸',
@@ -12,114 +12,291 @@ const QUESTS=[
  '突破第 5 層 · 赤砂斷崖',
  '第 6 層製作中：先練等級、完成隊友的個人故事吧'];
 
+const fl=k=>p.flags&&p.flags[k];
+const inParty=id=>p.party.includes(id);
+
+/* 對話格式：who 說話者（空白是旁白）、t 台詞、ex 表情、mood 色調、fx 特效、if 條件、ch 選項（set 旗標、aff 好感、go 下一段、do 動作） */
 const DLG={
  intro:[
-  {t:'那一夜，天空像玻璃一樣裂開。'},
-  {t:'光柱落在大地上，碰到光的人，全都被拉上了雲端。'},
-  {t:'醒來的時候，你躺在一座漂浮在雲海上的城的最底層。往下看，只有無盡的雲。'},
-  {t:'這座城有一百層。傳說只有登上頂層、敲響「降落之鐘」，城才會回到地面。'},
-  {t:'糧食有限，迷宮裡的守護者不會留情。被困在這裡的人，只能往上爬。'},
-  {t:'……{name}，該起來了。'}],
+  {t:'那一夜，天空像玻璃一樣裂開。',mood:'dark'},
+  {t:'光柱落在大地上，碰到光的人，全都被拉上了雲端。',mood:'dark',fx:'flash'},
+  {t:'醒來的時候，你躺在一座漂浮在雲海上的城的最底層。往下看，只有無盡的雲。',mood:'cold'},
+  {t:'這座城有一百層。傳說只有登上頂層、敲響「降落之鐘」，城才會回到地面。',mood:'cold'},
+  {t:'糧食有限，迷宮裡的守護者不會留情。被困在這裡的人，只能往上爬。',mood:'dark'},
+  {t:'……{name}，該起來了。',mood:'warm'}],
  elder_1:[
-  {who:'elder',t:'你終於醒了。這裡是晨霧村，浮城最底下的村子。'},
-  {who:'elder',t:'跟你一樣被光拉上來的人，每個月都有。有人往上爬，也有人再也沒回來。'},
-  {who:'elder',t:'你叫 {name}？好名字。',ch:[{t:'我要怎麼回到地面？',go:'elder_1b'},{t:'……我不想死在這裡。',aff:{elder:3},go:'elder_1b'}]}],
+  {who:'elder',t:'你終於醒了。這裡是晨霧村，浮城最底下的村子。',mood:'warm'},
+  {who:'elder',t:'跟你一樣被光拉上來的人，每個月都有。有人往上爬，也有人再也沒回來。',ex:'sad'},
+  {who:'elder',t:'你叫 {name}？好名字。你現在最想做的是什麼？',ch:[
+   {t:'我要回到地面。',set:{motive:'home'},go:'elder_1h'},
+   {t:'……我不想死在這裡。',set:{motive:'survive'},aff:{elder:3},go:'elder_1s'},
+   {t:'先弄清楚這裡是怎麼回事。',set:{motive:'truth'},go:'elder_1t'}]}],
+ elder_1h:[{who:'elder',t:'回家啊……每個人都這麼說。回去的路只有一條：往上。',ex:'smile'},{go:'elder_1b'}],
+ elder_1s:[{who:'elder',t:'怕死是好事。怕死的人才會小心，小心的人才活得久。',ex:'smile'},{go:'elder_1b'}],
+ elder_1t:[{who:'elder',t:'……你跟村裡其他人不太一樣。真相這種東西，越往上越多，也越重。',ex:'sad'},{go:'elder_1b'}],
  elder_1b:[
-  {who:'elder',t:'想活下去，就得先學會戰鬥。村子南邊的原野有野獸，去擊倒六隻，證明你能保護自己。'},
+  {who:'elder',t:'不管為了什麼，想活下去，就得先學會戰鬥。村子南邊的原野有野獸，去擊倒六隻，證明你能保護自己。'},
   {who:'elder',t:'原野深處住著角兔王。牠可不像外表那麼可愛，打不過就回來，在你的小屋休息。'}],
  elder_2:[
-  {who:'elder',t:'角兔王都倒了？看來你真的有本事。'},
+  {who:'elder',t:'角兔王都倒了？看來你真的有本事。',ex:'smile',mood:'warm'},
+  {who:'elder',if:()=>fl('tao')==='helped',t:'阿陶那孩子拖著腿回來了，一直說是你救了他。',ex:'smile'},
+  {who:'elder',if:()=>fl('tao')==='left',t:'……原野那邊，有個叫阿陶的孩子沒回來。這裡就是這樣的地方。',ex:'sad',mood:'dark'},
   {who:'rin',t:'……你就是那個新來的？我在原野看到你打架了。'},
-  {who:'rin',t:'我叫凜，也是被光拉上來的，已經困在這裡半年了。',ch:[{t:'一起往上爬吧。',aff:{rin:10},go:'elder_2b'},{t:'我一個人也可以。',aff:{rin:-4},go:'elder_2b'}]}],
+  {who:'rin',t:'我叫凜，也是被光拉上來的，已經困在這裡半年了。要不要……一起走？',ch:[
+   {t:'一起往上爬吧。',aff:{rin:10},set:{rin:'together'},go:'elder_2a'},
+   {t:'我一個人也可以。',aff:{rin:-4},set:{rin:'alone'},go:'elder_2c'}]}],
+ elder_2a:[{who:'rin',t:'好。那就說定了，誰都不准先倒下。',ex:'smile'},{go:'elder_2b'}],
+ elder_2c:[{who:'rin',t:'……是嗎。那我先去起始之鎮。想通了，旅店找得到我。',ex:'sad'},{go:'elder_2b'}],
  elder_2b:[
-  {who:'rin',t:'北邊的路通到起始之鎮。要先到冒險者公會登記，才能進迷宮。'},
-  {who:'elder',t:'這些藥水帶著。記住，活著回來比什麼都重要。'}],
+  {who:'elder',t:'北邊的路通到起始之鎮。要先到冒險者公會登記，才能進迷宮。'},
+  {who:'elder',t:'這些藥水帶著。記住，活著回來比什麼都重要。',ex:'smile',mood:'warm'}],
  guild_1:[
-  {who:'lia',t:'歡迎來到冒險者公會。新來的要登記嗎？'},
-  {who:'lia',t:'最近第一層的守門者特別兇，上週又有兩支隊伍沒回來……'},
-  {who:'kaz',t:'又一個新人。別拖累別人，要死就自己死在迷宮裡。',ch:[{t:'你說什麼？',aff:{kaz:-15},go:'guild_1b'},{t:'我會證明給你看。',aff:{kaz:8},go:'guild_1b'},{t:'（不理他）',go:'guild_1b'}]}],
+  {who:'lia',t:'歡迎來到冒險者公會。新來的要登記嗎？',ex:'smile',mood:'warm'},
+  {who:'lia',t:'最近第一層的守門者特別兇，上週又有兩支隊伍沒回來……',ex:'sad'},
+  {who:'kaz',t:'又一個新人。別拖累別人，要死就自己死在迷宮裡。',ex:'angry',mood:'cold',ch:[
+   {t:'你說什麼？',aff:{kaz:-15},set:{kazFirst:'angry'},go:'guild_1a'},
+   {t:'我會證明給你看。',aff:{kaz:8},set:{kazFirst:'proud'},go:'guild_1p'},
+   {t:'（不理他）',set:{kazFirst:'ignore'},go:'guild_1i'}]}],
+ guild_1a:[{who:'kaz',t:'想打架？迷宮裡多的是機會。',ex:'angry',fx:'shake'},{who:'lia',t:'兩位！這裡是公會！',ex:'angry'},{go:'guild_1b'}],
+ guild_1p:[{who:'kaz',t:'……嘴巴說說誰都會。我等著看。'},{go:'guild_1b'}],
+ guild_1i:[{who:'kaz',t:'……哼。至少不吵。'},{go:'guild_1b'}],
  guild_1b:[
-  {who:'kaz',t:'……哼。'},
-  {who:'lia',t:'別在意他。他以前的隊友，都留在第一層了。'},
-  {who:'lia',t:'登記完成。迷宮之門在鎮的北邊，祝你好運，{name}。'}],
+  {who:'lia',t:'別在意他。他以前的隊友，都留在第一層了。',ex:'sad'},
+  {who:'lia',t:'登記完成。迷宮之門在鎮的北邊，祝你好運，{name}。',ex:'smile'}],
  floor1_clear:[
-  {who:'lia',t:'你們真的打倒了守門者！第二層的門開了，聽說那裡整片都是毒沼。'},
-  {who:'kaz',t:'……運氣不錯而已。',ch:[{t:'下次一起去吧。',aff:{kaz:8}},{t:'嫉妒嗎？',aff:{kaz:-10}}]},
-  {who:'lia',t:'第二層的探索隊會分到更多糧食，大家都在看著你們喔。'}],
+  {who:'lia',t:'你們真的打倒了守門者！第二層的門開了，聽說那裡整片都是毒沼。',ex:'smile',mood:'warm'},
+  {who:'kaz',if:()=>fl('kazFirst')==='angry',t:'……運氣好而已。別以為這樣就能對我大小聲。',ex:'angry'},
+  {who:'kaz',if:()=>fl('kazFirst')==='proud',t:'……你真的做到了。我收回「拖累別人」那句話。'},
+  {who:'kaz',if:()=>fl('kazFirst')!=='angry'&&fl('kazFirst')!=='proud',t:'……運氣不錯。'},
+  {who:'me',if:()=>fl('diary'),t:'我在第一層的營地找到一本日記。署名是「朔」。'},
+  {who:'kaz',if:()=>fl('diary'),t:'……！你讀了？他寫了什麼？',ex:'sad',ch:[
+   {t:'他說，讓你先走，是因為你還年輕。',aff:{kaz:12},set:{diaryTold:1},go:'f1_told'},
+   {t:'那是他留給你的，你自己去看吧。',aff:{kaz:5},go:'f1_keep'}]},
+  {who:'kaz',if:()=>!fl('diary'),t:'下一層……算了，跟你無關。',ch:[{t:'下次一起去吧。',aff:{kaz:8},go:'f1_inv'},{t:'嫉妒嗎？',aff:{kaz:-10},go:'f1_tease'}]}],
+ f1_told:[{who:'kaz',t:'……那個笨蛋。',ex:'sad',mood:'dark'},{who:'kaz',t:'謝了。我欠你一次。'},{go:'f1_end'}],
+ f1_keep:[{who:'kaz',t:'……嗯。我會去拿。'},{go:'f1_end'}],
+ f1_inv:[{who:'kaz',t:'……我考慮。'},{go:'f1_end'}],
+ f1_tease:[{who:'kaz',t:'你再說一次？',ex:'angry',fx:'shake'},{go:'f1_end'}],
+ f1_end:[{who:'lia',t:'第二層的探索隊會分到更多糧食，大家都在看著你們喔。',ex:'smile'}],
  floor2_clear:[
-  {t:'藤后倒下的那一刻，整座城輕輕震了一下。'},
+  {t:'藤后倒下的那一刻，整座城輕輕震了一下。',fx:'shake',mood:'dream'},
   {who:'lia',t:'大家都感覺到了嗎？城……好像往下降了一點點。'},
-  {who:'lia',t:'也許傳說是真的。只要繼續往上爬，就有回家的路。'},
-  {who:'lia',t:'對了……第三層是一片雪原。上一支去那裡的探索隊，帶走了鎮上最後一批禦寒的毛皮，然後就沒有消息了。'},
+  {who:'lia',t:'也許傳說是真的。只要繼續往上爬，就有回家的路。',ex:'smile'},
+  {who:'lia',t:'對了……第三層是一片雪原。上一支去那裡的探索隊，帶走了鎮上最後一批禦寒的毛皮，然後就沒有消息了。',ex:'sad'},
   {who:'lia',t:'如果你們找到他們留下的東西，請帶回來。'}],
  floor3_enter:[
-  {t:'門一打開，冷風就灌了進來。'},
-  {t:'眼前是一整片雪原，雪地上還留著好幾道被風吹得快看不見的腳印。'},
-  {t:'腳印全都往北走。沒有一道是回頭的。'}],
+  {t:'門一打開，冷風就灌了進來。',mood:'cold'},
+  {t:'眼前是一整片雪原，雪地上還留著好幾道被風吹得快看不見的腳印。',mood:'cold'},
+  {t:'腳印全都往北走。沒有一道是回頭的。',mood:'dark'}],
  floor3_clear:[
-  {t:'白鬃巨狼倒下的地方，雪裡露出一塊被咬得變形的金屬牌。'},
-  {who:'lia',t:'這是……公會發的身分牌。上面刻的名字是「朔」。'},
-  {who:'kaz',t:'……把它給我。'},
-  {who:'kaz',t:'朔是我以前的隊長。第一層的那一戰，他把我推出門外，自己留了下來。'},
-  {who:'kaz',t:'他的牌子，為什麼會在第三層的守護者肚子裡？',ch:[{t:'把牌子交給 Kaz。',aff:{kaz:15},go:'floor3_b'},{t:'先讓公會保管，調查清楚再說。',aff:{kaz:-8,lia:6},go:'floor3_b'}]}],
+  {t:'白鬃巨狼倒下的地方，雪裡露出一塊被咬得變形的金屬牌。',mood:'cold'},
+  {who:'lia',t:'這是……公會發的身分牌。上面刻的名字是「朔」。',ex:'sad'},
+  {who:'kaz',t:'……把它給我。',ex:'angry'},
+  {who:'kaz',if:()=>!fl('diaryTold'),t:'朔是我以前的隊長。第一層的那一戰，他把我推出門外，自己留了下來。',ex:'sad',mood:'dark'},
+  {who:'kaz',if:()=>fl('diaryTold'),t:'你跟我說過他日記寫的話。所以他是……故意留下來的。',ex:'sad',mood:'dark'},
+  {who:'kaz',t:'他的牌子，為什麼會在第三層的守護者肚子裡？',ch:[
+   {t:'把牌子交給 Kaz。',aff:{kaz:15},set:{tag:'kaz'},go:'floor3_k'},
+   {t:'先讓公會保管，調查清楚再說。',aff:{kaz:-8,lia:6},set:{tag:'guild'},go:'floor3_g'}]}],
+ floor3_k:[{who:'kaz',t:'……謝謝。',ex:'sad'},{t:'Kaz 把牌子握在手心，握得指節都白了。',mood:'dark'},{go:'floor3_b'}],
+ floor3_g:[{who:'kaz',t:'……隨便你們。',ex:'angry'},{who:'lia',t:'我會好好保管。牌子背面好像刻了什麼，我再仔細看看。'},{go:'floor3_b'}],
  floor3_b:[
-  {who:'lia',t:'公會的紀錄裡……有好幾支隊伍，都是在打倒守護者之後，才發現前一支隊伍的遺物。'},
+  {who:'lia',t:'公會的紀錄裡……有好幾支隊伍，都是在打倒守護者之後，才發現前一支隊伍的遺物。',mood:'dark'},
   {who:'kaz',t:'妳是說，那些怪物……'},
-  {who:'lia',t:'我不知道。我只知道，這座城會把倒下的人「收走」。'},
-  {t:'回到鎮上的時候，鎮民們分到了雪原帶回來的毛皮。可是沒有人笑得出來。'}],
+  {who:'lia',t:'我不知道。我只知道，這座城會把倒下的人「收走」。',ex:'sad'},
+  {if:()=>fl('letters')==='bring',t:'你們帶回的信，被一封封交到了等待的人手上。鎮上有人哭了，也有人笑了。',mood:'warm'},
+  {if:()=>fl('letters')==='burn',t:'你們靠那些信燒起的火，撐過了雪夜。這件事，你沒有告訴任何人。',mood:'dark'},
+  {if:()=>!fl('letters'),t:'回到鎮上的時候，鎮民們分到了雪原帶回來的毛皮。可是沒有人笑得出來。',mood:'cold'}],
  floor4_enter:[
-  {t:'第四層很安靜，安靜到聽得見自己的心跳。'},
-  {t:'牆上爬滿了發光的符文，還有一幅幅褪色的壁畫。'},
-  {t:'其中一幅畫著一道從天而降的光，光的下面站著一群人。那些人的衣服，跟你醒來時穿的一模一樣。'}],
+  {t:'第四層很安靜，安靜到聽得見自己的心跳。',mood:'dark'},
+  {t:'牆上爬滿了發光的符文，還有一幅幅褪色的壁畫。',mood:'dream'},
+  {t:'其中一幅畫著一道從天而降的光，光的下面站著一群人。那些人的衣服，跟你醒來時穿的一模一樣。',mood:'dream'}],
  floor4_clear:[
-  {t:'雙面石像碎裂時，一邊的臉在笑，另一邊在哭。'},
+  {t:'雙面石像碎裂時，一邊的臉在笑，另一邊在哭。',mood:'dream',fx:'shake'},
   {who:'lia',t:'我們把壁畫抄回來了。你看這裡，同樣的光，每隔一段時間就會出現一次。'},
-  {who:'lia',t:'我們不是第一批被拉上來的人。在我們之前，已經有過很多很多批。'},
-  {who:'kaz',t:'那他們呢？他們爬到頂了嗎？還是……都變成了我們一路砍過來的東西？',ch:[{t:'不管怎樣，往上爬是唯一的路。',aff:{kaz:4},go:'floor4_b'},{t:'我們得找出別的方法，不能再讓人變成守護者。',aff:{lia:8,kaz:6},go:'floor4_b'}]}],
+  {who:'lia',t:'我們不是第一批被拉上來的人。在我們之前，已經有過很多很多批。',ex:'sad'},
+  {who:'lia',if:()=>fl('tag')==='guild',t:'還有，朔的身分牌背面刻著「四 · 北壁」。就是那幅畫著鐘的壁畫的位置。他早就發現了。'},
+  {who:'kaz',if:()=>fl('tag')==='kaz',t:'朔的牌子背面刻著「四 · 北壁」……我今天才看懂。他早就知道了。',ex:'sad'},
+  {who:'kaz',t:'那他們呢？他們爬到頂了嗎？還是……都變成了我們一路砍過來的東西？',ex:'angry',mood:'dark',ch:[
+   {t:'不管怎樣，往上爬是唯一的路。',set:{route:'climb'},aff:{kaz:4},go:'floor4_c'},
+   {t:'我們得找出別的方法，不能再讓人變成守護者。',set:{route:'seek'},aff:{lia:8,kaz:6},go:'floor4_s'}]}],
+ floor4_c:[{who:'kaz',t:'……我同意。停下來，就會死。'},{who:'lia',t:'……我明白。但請你們答應我，一定要回來。',ex:'sad'},{go:'floor4_b'}],
+ floor4_s:[{who:'lia',t:'我會翻遍公會的每一份紀錄。一定有人留下過什麼。',ex:'smile'},{who:'kaz',t:'……天真。不過，我陪你找。'},{go:'floor4_b'}],
  floor4_b:[
   {who:'lia',t:'壁畫最後一幅，畫的是一口鐘。鐘的旁邊站著一個穿白衣的人。'},
-  {who:'lia',t:'如果能找到那個人，也許就能知道真相。'}],
+  {who:'lia',t:'如果能找到那個人，也許就能知道真相。',mood:'dream'}],
  floor5_enter:[
-  {t:'熱風夾著紅色的沙打在臉上。'},
+  {t:'熱風夾著紅色的沙打在臉上。',mood:'warm'},
   {t:'斷崖的另一邊，什麼都沒有，只有雲。'},
-  {t:'你第一次這麼清楚地感覺到，你們離地面有多遠。'}],
+  {t:'你第一次這麼清楚地感覺到，你們離地面有多遠。',mood:'dark'}],
  floor5_clear:[
-  {t:'沙蠍女王倒下的那一刻，整座城又往下沉了一點。'},
-  {t:'沙塵散去時，傳送門旁邊站著一個穿白衣的少女。'},
-  {who:'eve',t:'第五層了啊。這一批，比上一批快呢。'},
+  {t:'沙蠍女王倒下的那一刻，整座城又往下沉了一點。',fx:'shake',mood:'warm'},
+  {t:'沙塵散去時，傳送門旁邊站著一個穿白衣的少女。',mood:'dream',fx:'flash'},
+  {who:'eve',t:'第五層了啊。這一批，比上一批快呢。',mood:'dream',ex:'smile'},
+  {who:'eve',if:()=>fl('vision'),t:'……你碰過北壁的畫吧？我在畫裡看見你了。',ex:'sad'},
   {who:'eve',t:'我是伊芙，這座城的鐘守。我在這裡，看著一批又一批的人往上爬。'},
-  {who:'eve',t:'你們想知道降落之鐘的事？好，我告訴你們一件事就好。'},
-  {who:'eve',t:'敲響鐘的人，可以讓城回到地面。但是那個人，自己會留下來，成為下一個鐘守。',ch:[{t:'……那妳也是這樣留下來的？',go:'floor5_b'},{t:'一定還有別的辦法。',go:'floor5_b'}]}],
- floor5_b:[
-  {who:'eve',t:'（她只是笑了笑，沒有回答。）'},
-  {who:'eve',t:'第六層見。如果你們還想往上的話。'},
-  {t:'少女消失在沙塵裡。第 6 層以後的故事，製作中。'}]};
+  {who:'eve',t:'敲響鐘的人，可以讓城回到地面。但是那個人，自己會留下來，成為下一個鐘守。',mood:'dark'},
+  {who:'eve',if:()=>fl('route')==='climb',t:'你們選了往上爬，對吧？那就爬吧。看看到了頂端，誰願意留下來。'},
+  {who:'eve',if:()=>fl('route')==='seek',t:'你們想找別的路？……好久沒聽到有人這麼說了。',ex:'smile'},
+  {who:'eve',if:()=>fl('route')==='seek',t:'第六層有一座沒人敢進去的書庫。也許，答案還在那裡。'},
+  {who:'eve',t:'你呢，{name}？如果只能有一個人留下，你會怎麼做？',ch:[
+   {t:'……那妳也是這樣留下來的？',go:'f5_ask'},
+   {t:'我會找到讓所有人都回家的方法。',set:{promise:1},go:'f5_promise'},
+   {t:'那就由我來敲鐘。',set:{sacrifice:1},go:'f5_self'}]}],
+ f5_ask:[{who:'eve',t:'（她只是笑了笑，沒有回答。）',ex:'smile',mood:'dream'},{go:'f5_end'}],
+ f5_promise:[{who:'eve',t:'……所有人啊。',ex:'sad'},{who:'eve',t:'好。那我等著。等了這麼久，再多等一下也沒關係。',ex:'smile',mood:'warm'},{go:'f5_end'}],
+ f5_self:[{who:'eve',t:'不要說得這麼輕鬆。',ex:'angry',fx:'shake'},{who:'eve',if:()=>p.partner,t:'你身邊的那個人，會恨你一輩子的。'},{go:'f5_end'}],
+ f5_end:[{who:'eve',t:'第六層見。如果你們還想往上的話。',mood:'dream'},{t:'少女消失在沙塵裡。第 6 層以後的故事，製作中。',mood:'dark'}],
 
-/* 每個人依關係階段會說的話 */
-const LINES={
- rin:{low:['……有事嗎？','別擋路。'],mid:['今天也要活著回來。','你的劍法進步了。','我以前在地面是開麵包店的，很好笑吧。'],high:['跟你一起出發，就不太害怕了。','要是回到地面，我請你吃我做的麵包。','你受傷的時候，我比自己受傷還緊張。'],partner:['……我喜歡你，這件事不會變。','等城落地，我們一起去看真正的海吧。']},
- mika:{low:['嗯。','我在忙。'],mid:['我射得比你準喔。','霧沼的霧會影響視線，小心點。','我的弓是自己做的！'],high:['有你在前面，我才敢放心瞄準。','你知道嗎，我很少跟人說這麼多話。'],partner:['不管多高的地方，我都會看著你的背影。','我們約好，一個都不能少。']},
- dou:{low:['……需要治療嗎？','嗯……'],mid:['受傷要記得說喔。','我以前是護理學校的學生。','藥草茶喝了會比較好睡。'],high:['只要我在，就不會讓你倒下。','跟你在一起，好像回到以前的日子。'],partner:['今天也平安回來了，真好。','我的魔法，第一個一定是給你的。']},
- elder:{low:['……'],mid:['孩子，記得吃飯。','村子能撐到現在，都是靠大家。'],high:['你是這個村子的驕傲。','我年輕時也想往上爬，可惜腿不行了。'],partner:['']},
- lia:{low:['登記事項請按規定辦理。'],mid:['今天的委託不多呢。','活著回來的人，我都記得名字。'],high:['你回來的時候，我都會偷偷鬆一口氣。','要是有一天城落地了，我想去開一間花店。'],partner:['今天也辛苦了，我等你回來。']},
- kaz:{low:['滾開。','下次在迷宮遇到，別怪我。'],mid:['……還活著啊。','別誤會，我只是剛好路過。'],high:['有你在，第一層的事……我好像能放下了。','下一層，我跟你一起去。'],partner:['……別讓我再失去一次。']}};
+ /* ---------- 地點劇情 ---------- */
+ v_well:[{t:'井裡映出的天空，比真正的天空還要藍。',mood:'dream'},{t:'地面上的井，是往下挖的。那這座浮城的井，水是從哪裡來的？',mood:'dream'}],
+ m_hurt:[
+  {t:'草叢裡傳來呻吟聲。一個少年抱著腿倒在地上。',mood:'cold'},
+  {who:'tao',t:'救、救命……我被角兔撞斷了腳……',ex:'sad',ch:[
+   {t:'給他一瓶藥水。',set:{tao:'helped'},do:()=>{if(p.pot>0)p.pot--},go:'m_hurt_a'},
+   {t:'幫他包紮，但藥水要留著。',set:{tao:'bandage'},go:'m_hurt_b'},
+   {t:'我自己都顧不了了。',set:{tao:'left'},go:'m_hurt_c'}]}],
+ m_hurt_a:[{who:'tao',t:'謝、謝謝你……我叫阿陶。有一天，我一定會報答你！',ex:'smile',mood:'warm'}],
+ m_hurt_b:[{who:'tao',t:'……謝謝。我自己慢慢爬回村子。'}],
+ m_hurt_c:[{who:'tao',t:'……也是。這裡的人，都只顧得了自己。',ex:'sad',mood:'dark'},{t:'你走開的時候，沒有回頭。',mood:'dark'}],
+ t_tao_gone:[{who:'lia',t:'新手原野那邊，前幾天找到一個叫阿陶的少年……沒能救回來。',ex:'sad',mood:'dark'},{t:'你想起草叢裡那個聲音。',mood:'dark'}],
+ f1_camp:[
+  {t:'一處被遺棄的營地。帳篷被撕成碎片，旁邊有一本被雨水泡皺的日記。',mood:'cold',ch:[
+   {t:'打開日記。',set:{diary:1},go:'f1_diary'},
+   {t:'放回原處。',go:'f1_leave'}]}],
+ f1_diary:[{t:'「守門者比傳聞強太多了。明天我會讓 Kaz 先走。他一定會生氣，但他還年輕，還有很多路要走。」',mood:'dark'},{t:'「—— 朔」',mood:'dark'}],
+ f1_leave:[{t:'你把日記闔上，放回原處。有些東西，不屬於你。'}],
+ f2_help:[
+  {t:'前方的藤蔓纏住了一個冒險者，好幾隻毒沼蛙正圍著他。',mood:'cold',fx:'shake'},
+  {who:'he',t:'拜託！幫我把那些蛙引開！',ex:'sad',ch:[
+   {t:'撐住，我來了！',set:{he:'helped'},do:()=>{for(let i=0;i<3;i++)spawnFoe('frog',p.x+Math.cos(i*2.1)*160,p.y+Math.sin(i*2.1)*160)},go:'f2_a'},
+   {t:'（繞過去）',set:{he:'left'},go:'f2_b'}]}],
+ f2_a:[{who:'he',t:'我叫小禾！我、我會記住你的！',ex:'smile'}],
+ f2_b:[{t:'你走過去時，背後傳來他的喊聲。然後，就安靜了。',mood:'dark'}],
+ f3_tent:[
+  {t:'雪堆裡半埋著一頂帳篷。裡面沒有人，只剩幾件結冰的外套，和一疊信。',mood:'cold'},
+  {t:'信封上寫著：「給在起始之鎮等我的人」。',mood:'cold'},
+  {who:'dou',if:()=>inParty('dou'),t:'……我們會把他們的話帶回去的，對吧？',ex:'sad'},
+  {who:'rin',if:()=>inParty('rin'),t:'好冷……手指都沒感覺了。'},
+  {t:'夜快要來了，風越來越大。',mood:'dark',ch:[
+   {t:'把信帶回鎮上。',set:{letters:'bring'},aff:{dou:4},go:'f3_bring'},
+   {t:'用信生火取暖。',set:{letters:'burn'},aff:{rin:2,dou:-4},go:'f3_burn'}]}],
+ f3_bring:[{t:'你把信小心地收進懷裡。它們很輕，卻好像有點重。',mood:'warm'}],
+ f3_burn:[{t:'火光很暖。信紙一張張捲起來，變成灰。',mood:'warm'},{t:'你沒有讀上面寫了什麼。',mood:'dark'}],
+ f4_mural:[
+  {t:'北邊的牆上，是一整面巨大的壁畫。',mood:'dream'},
+  {t:'光從天空落下。人們往上爬。一層，又一層。',mood:'dream'},
+  {t:'最上面畫著一口鐘，鐘旁站著一個白衣的人。她的臉被刮掉了。',mood:'dark',ch:[
+   {t:'伸手碰壁畫。',set:{vision:1},go:'f4_v'},
+   {t:'轉身離開。',go:'f4_n'}]}],
+ f4_v:[{t:'指尖碰到牆的瞬間，眼前一白。',fx:'flash',mood:'dream'},{who:'eve',t:'……又來了一批啊。這次，會有人記得我嗎？',mood:'dream',ex:'sad'},{t:'回過神時，你還站在原地。手心是冰的。',mood:'cold'}],
+ f4_n:[{t:'你轉身離開。壁畫上的人，好像在看著你的背影。',mood:'dark'}],
+ f5_cliff:[
+  {t:'斷崖邊。往下看，雲海翻湧，看不見地面。',mood:'warm'},
+  {who:()=>p.partner,if:()=>partnerHere(),t:'……要是你掉下去，我會跟著跳。所以，你不准掉下去。',ex:'smile',mood:'warm'},
+  {who:'rin',if:()=>!partnerHere()&&inParty('rin'),t:'我爸媽應該還在地面上，等我回去開店吧。',ex:'sad'},
+  {who:'mika',if:()=>!partnerHere()&&inParty('mika'),t:'從這裡射一箭，不知道會不會落到地面上。'},
+  {who:'dou',if:()=>!partnerHere()&&inParty('dou'),t:'好高……可以牽一下你的手嗎？就一下。',ex:'smile'},
+  {t:'風很大，吹得人站不穩。',ch:[{t:'我們一定會回去的。',do:()=>partyBond(3),go:'f5c_a'},{t:'（安靜地看著雲）',go:'f5c_b'}]}],
+ f5c_a:[{t:'沒有人回答，但每個人都往你身邊靠了一點。',mood:'warm'}],
+ f5c_b:[{t:'雲很美。美得讓人忘記，下面什麼都沒有。',mood:'dream'}],
+ t_fount:[
+  {t:'噴水池邊，Kaz 一個人坐著，盯著水面發呆。',mood:'cold',ch:[
+   {t:'坐到他旁邊。',aff:{kaz:6},go:'t_fount_a'},
+   {t:'不打擾他。',go:'t_fount_b'}]}],
+ t_fount_a:[{who:'kaz',t:'……幹嘛。'},{who:'kaz',t:'第一層的事，你聽說了吧。我那時候，什麼都做不到。',ex:'sad',mood:'dark'},{who:'kaz',t:'……算了。謝謝你沒說話。'}],
+ t_fount_b:[{t:'你從他身後走過。水聲蓋過了腳步聲。'}]};
 
-/* ---------- 對話系統 ---------- */
-let dlg=null;
-const nameOf=k=>k==='me'?p.name:k==='eve'?'伊芙':NPCS[k]?NPCS[k].n:'';
+/* 地點劇情：場景編號 → 劇情點 */
+const TRIG={
+ '-1':[{id:'v_well',x:550,y:470,r:85,cond:()=>p.story>=1}],
+ '-2':[{id:'m_hurt',x:760,y:1250,r:110,cond:()=>p.story>=1&&p.story<=3}],
+ '0':[{id:'t_fount',x:650,y:700,r:120,cond:()=>p.story>=6&&p.rel.kaz>-50},{id:'t_tao_gone',x:650,y:950,r:200,cond:()=>fl('tao')==='left'&&p.story>=5}],
+ '1':[{id:'f1_camp',x:560,y:1180,r:100}],
+ '2':[{id:'f2_help',x:1400,y:1150,r:110}],
+ '3':[{id:'f3_tent',x:700,y:1050,r:110}],
+ '4':[{id:'f4_mural',x:1420,y:760,r:120}],
+ '5':[{id:'f5_cliff',x:1600,y:1650,r:120}]};
+function activeTrigs(){return (TRIG[WD.fi]||[]).filter(t=>!p.seenT.includes(t.id)&&(!t.cond||t.cond()))}
+function checkTriggers(){
+ if(dlg||S.mode!=='play')return;
+ for(const t of activeTrigs())if(dist(p,t)<t.r){p.seenT.push(t.id);runDialog(DLG[t.id]);save();return}
+ if(WD.kind==='field'&&S.gate&&!S.boss&&!S.pre&&dist(p,WD.arena)<WD.arena.r+150){S.pre=1;runDialog(preBoss())}}
+function preBoss(){const b=BOSSES[WD.F.boss],tip={golem:'衝撞前會先瞄準，看到紅色長條就往旁邊閃。',vine:'它不會動，但腳下的紅圈會長出刺，紅圈出現就離開。'}[b.ai];
+ const c=p.party.find(x=>S.bots.some(y=>y.cid===x&&!y.down));
+ if(!c)return [{t:'祭壇前的空氣很重。你握緊了武器。',mood:'dark'},{t:'聽說 '+b.n+' 的'+tip,mood:'dark'}];
+ const L={rin:'我在前面擋著，你找機會砍。',mika:'我會從後面掩護你，別擋住我的箭。',dou:'有我在，不會讓你倒下的。'}[c];
+ return [{who:c,t:L,ex:'smile'},{who:c,t:'還有，'+tip,ch:[{t:'上吧！',do:()=>partyBond(1)},{t:'先等我補個血。'}]}]}
+
+/* ---------- 立繪（原創角色，程式繪製） ---------- */
+const PORT={
+ rin:{hair:'#2a2224',hs:2,eye:'#b03040',cloak:'#a8324a',skin:'#f2d2b6'},
+ mika:{hair:'#e8b04a',hs:1,eye:'#3a6ad0',cloak:'#4a6fd1',skin:'#f6dcc4'},
+ dou:{hair:'#c98a5a',hs:4,eye:'#3a8a5a',cloak:'#e8e2d6',skin:'#f4d8c0'},
+ elder:{hair:'#d8d8e0',hs:5,eye:'#5a4a3a',cloak:'#8a6a4a',skin:'#e0bea0',beard:1},
+ lia:{hair:'#6a3a2a',hs:1,eye:'#6b4a8f',cloak:'#6b4a8f',skin:'#f4d8c0',glasses:1},
+ kaz:{hair:'#d8d8e0',hs:3,eye:'#7a8aa0',cloak:'#4e5566',skin:'#e8c8aa',scar:1},
+ eve:{hair:'#f4f6ff',hs:1,eye:'#8fe8ff',cloak:'#f4f6ff',skin:'#f8e8e0',glow:1},
+ tao:{hair:'#3a2a1a',hs:3,eye:'#6a4a2a',cloak:'#7a8a3a',skin:'#e0b896'},
+ he:{hair:'#2f5a3a',hs:0,eye:'#3a6a4a',cloak:'#5a7a5a',skin:'#f0d0b0'}};
+const PNAME={tao:'阿陶',he:'小禾',eve:'伊芙'};
+function portOf(w){if(w==='me')return {hair:p.look.hc,hs:p.look.hs,eye:'#3a3a4a',cloak:p.look.cloak,skin:'#f0d0b4'};return PORT[w]}
+function drawPortrait(c,w,ex){const P=portOf(w),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(!P)return;
+ g.setTransform(c.width/240,0,0,c.width/240,0,0);
+ const cx=120,cy=118,o=(x,y,rx,ry,col,r)=>{g.fillStyle=col;g.beginPath();g.ellipse(cx+x,cy+y,rx,ry,r||0,0,TAU);g.fill()};
+ if(P.glow){const gr=g.createRadialGradient(cx,cy,20,cx,cy,130);gr.addColorStop(0,'rgba(180,235,255,.55)');gr.addColorStop(1,'rgba(180,235,255,0)');g.fillStyle=gr;g.fillRect(0,0,240,280)}
+ if(P.hs===1)o(0,40,70,96,P.hair);
+ if(P.hs===2){o(58,-20,20,24,P.hair);g.fillStyle=P.hair;g.beginPath();g.moveTo(cx+66,cy-10);g.quadraticCurveTo(cx+98,cy+50,cx+70,cy+110);g.lineTo(cx+56,cy+20);g.fill()}
+ g.fillStyle=P.cloak;g.beginPath();g.moveTo(cx-100,280);g.quadraticCurveTo(cx-92,cy+92,cx-30,cy+82);g.lineTo(cx+30,cy+82);g.quadraticCurveTo(cx+92,cy+92,cx+100,280);g.fill();
+ g.fillStyle='rgba(0,0,0,.18)';g.beginPath();g.moveTo(cx-30,cy+82);g.lineTo(cx,cy+130);g.lineTo(cx+30,cy+82);g.fill();
+ o(0,70,17,22,P.skin);o(0,0,52,62,P.skin);
+ const ey=-2,dx=21,sad=ex==='sad',ang=ex==='angry',sm=ex==='smile';
+ for(const s of [-1,1]){
+  if(sm&&!P.beard){g.strokeStyle='#2a2028';g.lineWidth=3.5;g.beginPath();g.arc(cx+s*dx,cy+ey+4,10,Math.PI*1.15,Math.PI*1.85);g.stroke()}
+  else{o(s*dx,ey,11,P.beard?7:13,'#fff');o(s*dx,ey+1,7.5,P.beard?6:10,P.eye);o(s*dx,ey+2,4,P.beard?4:6,'#151018');o(s*dx-3,ey-4,2.6,2.6,'#fff');if(P.glow)o(s*dx,ey+1,7.5,10,'rgba(200,250,255,.35)')}
+  g.strokeStyle=P.beard?'#d8d8e0':'#3a2a2a';g.lineWidth=3.5;g.beginPath();
+  const by=ey-19,tilt=ang?-6:sad?6:0;g.moveTo(cx+s*(dx-11),by+(s>0?tilt:-tilt)*-1+ (ang?3:0));g.lineTo(cx+s*(dx+10),by-(s>0?tilt:-tilt)*-1);g.stroke()}
+ if(P.glasses){g.strokeStyle='#3a2a3a';g.lineWidth=2.5;for(const s of [-1,1]){g.beginPath();g.ellipse(cx+s*dx,cy+ey,15,13,0,0,TAU);g.stroke()}g.beginPath();g.moveTo(cx-6,cy+ey);g.lineTo(cx+6,cy+ey);g.stroke()}
+ g.strokeStyle='#8a4a4a';g.lineWidth=3;g.beginPath();
+ if(sm)g.arc(cx,cy+28,10,.2,Math.PI-.2);else if(sad)g.arc(cx,cy+40,9,Math.PI+.4,-.4);else if(ang){g.moveTo(cx-9,cy+34);g.lineTo(cx+9,cy+31)}else{g.moveTo(cx-7,cy+33);g.lineTo(cx+7,cy+33)}g.stroke();
+ if(P.scar){g.strokeStyle='#b07a6a';g.lineWidth=2.5;g.beginPath();g.moveTo(cx+30,cy-20);g.lineTo(cx+40,cy+14);g.stroke()}
+ if(P.beard){g.fillStyle=P.hair;g.beginPath();g.moveTo(cx-42,cy+14);g.quadraticCurveTo(cx,cy+100,cx+42,cy+14);g.quadraticCurveTo(cx,cy+46,cx-42,cy+14);g.fill()}
+ g.fillStyle=P.hair;
+ if(P.hs===5){g.beginPath();g.ellipse(cx-46,cy-14,10,20,0,0,TAU);g.ellipse(cx+46,cy-14,10,20,0,0,TAU);g.fill()}
+ else if(P.hs===3){g.beginPath();g.moveTo(cx-58,cy-6);for(let i=0;i<=8;i++){const a=Math.PI*(1.05+i*.1125),r=i%2?60:78;g.lineTo(cx+Math.cos(a)*r,cy-14+Math.sin(a)*r)}g.lineTo(cx+58,cy-6);g.quadraticCurveTo(cx+30,cy-30,cx,cy-24);g.quadraticCurveTo(cx-30,cy-30,cx-58,cy-6);g.fill()}
+ else{g.beginPath();g.ellipse(cx,cy-30,58,44,0,Math.PI,0);g.fill();
+  g.beginPath();g.moveTo(cx-58,cy-30);g.quadraticCurveTo(cx-40,cy-4,cx-24,cy-22);g.quadraticCurveTo(cx-8,cy-6,cx+4,cy-24);g.quadraticCurveTo(cx+20,cy-4,cx+34,cy-22);g.quadraticCurveTo(cx+50,cy-6,cx+58,cy-30);g.lineTo(cx+58,cy-40);g.lineTo(cx-58,cy-40);g.fill();
+  if(P.hs===1||P.hs===4){g.beginPath();g.moveTo(cx-58,cy-30);g.quadraticCurveTo(cx-66,cy+(P.hs===4?20:50),cx-52,cy+(P.hs===4?36:90));g.lineTo(cx-44,cy-4);g.fill();g.beginPath();g.moveTo(cx+58,cy-30);g.quadraticCurveTo(cx+66,cy+(P.hs===4?20:50),cx+52,cy+(P.hs===4?36:90));g.lineTo(cx+44,cy-4);g.fill()}}
+ g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(cx-18,cy-50,18,6,-.3,0,TAU);g.fill()}
+
+/* ---------- 對話演出 ---------- */
+let dlg=null,typer=null;
+const nameOf=k=>k==='me'?p.name:PNAME[k]||(NPCS[k]?NPCS[k].n:'');
 const fill=s=>s.replace(/\{name\}/g,p.name);
+const whoOf=L=>typeof L.who==='function'?L.who():L.who;
 function runDialog(lines,done){if(!lines||!lines.length){done&&done();return}
- dlg={lines,i:0,done};$('dlg').classList.add('on');joy=null;for(const k in keys)keys[k]=false;showLine()}
-function showLine(){const L=dlg.lines[dlg.i];
- $('dName').textContent=L.who?nameOf(L.who):'';$('dName').style.color=L.who==='eve'?'#e8f4ff':L.who&&NPCS[L.who]?NPCS[L.who].c:'#f2c66d';
- $('dText').textContent=fill(L.t);
- const ch=$('dCh');ch.innerHTML='';$('dHint').style.display=L.ch?'none':'';
- if(L.ch)L.ch.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.t;b.addEventListener('click',e=>{e.stopPropagation();pickChoice(i)});ch.appendChild(b)})}
-function pickChoice(i){const c=dlg.lines[dlg.i].ch[i];if(c.aff)for(const k in c.aff)addAff(k,c.aff[k]);
- if(c.go){dlg.lines=DLG[c.go];dlg.i=0;showLine()}else advance()}
-function nextLine(){if(!dlg||dlg.lines[dlg.i].ch)return;advance()}
-function advance(){if(!dlg)return;dlg.i++;
- if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;$('dlg').classList.remove('on');d&&d()}else showLine()}
+ if(dlg){const prev=dlg.done;dlg.lines=dlg.lines.slice(0,dlg.i+1).concat(lines);dlg.done=()=>{prev&&prev();done&&done()};return}
+ dlg={lines,i:-1,done};const el=$('dlg');el.classList.add('on');requestAnimationFrame(()=>el.classList.add('in'));joy=null;for(const k in keys)keys[k]=false;advance()}
+function advance(){if(!dlg)return;
+ for(;;){dlg.i++;const L=dlg.lines[dlg.i];if(!L)break;if(L.if&&!L.if())continue;if(L.go&&!L.t){dlg.lines=DLG[L.go];dlg.i=-1;continue}break}
+ if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;stopTyper();const el=$('dlg');el.classList.remove('in','on','port','narr','left','right');d&&d();return}
+ showLine()}
+function stopTyper(){if(typer){clearInterval(typer.id);typer=null}}
+function showLine(){const L=dlg.lines[dlg.i],el=$('dlg'),who=whoOf(L),narr=!who;
+ el.dataset.mood=L.mood||(WD&&WD.kind==='town'?'warm':'cold');
+ el.classList.toggle('narr',narr);el.classList.toggle('port',!narr&&!!portOf(who));
+ el.classList.toggle('right',who==='me');el.classList.toggle('left',!!who&&who!=='me');
+ if(!narr){drawPortrait($('dPort'),who,L.ex);$('dName').textContent=nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?NPCS[who].c:'#f2c66d')}
+ if(L.fx){const f=L.fx;el.classList.remove('fx-shake','fx-flash');void el.offsetWidth;el.classList.add('fx-'+f);if(f==='shake')sfx(90,.3,'sawtooth',.05);if(f==='flash')sfx(1200,.4,'sine',.04)}
+ const tgt=narr?$('dNarr'):$('dText'),full=fill(L.t);$('dText').textContent='';$('dNarr').textContent='';$('dCh').innerHTML='';$('dHint').style.visibility='hidden';
+ stopTyper();let n=0;typer={full,tgt,id:setInterval(()=>{n+=narr?1:2;tgt.textContent=full.slice(0,n);if(n>=full.length)finishType()},narr?45:28)};
+ if(narr)sfx(220,.25,'sine',.015)}
+function finishType(){if(!typer)return;typer.tgt.textContent=typer.full;stopTyper();const L=dlg&&dlg.lines[dlg.i];if(!L)return;
+ const ch=$('dCh');if(L.ch){L.ch.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.t;b.addEventListener('click',e=>{e.stopPropagation();pickChoice(i)});ch.appendChild(b)})}
+ else $('dHint').style.visibility='visible'}
+function pickChoice(i){const c=dlg.lines[dlg.i].ch[i];sfx(660,.08,'sine',.04);
+ if(c.set){p.flags=p.flags||{};Object.assign(p.flags,c.set)}if(c.aff)for(const k in c.aff)addAff(k,c.aff[k]);if(c.do)c.do();
+ if(c.go){dlg.lines=DLG[c.go];dlg.i=-1}advance()}
+function nextLine(){if(!dlg)return;if(typer){finishType();return}if(dlg.lines[dlg.i].ch)return;advance()}
 $('dlg').addEventListener('click',nextLine);
 
 /* ---------- 主線 ---------- */
@@ -129,9 +306,12 @@ function joinParty(cid){if(p.party.includes(cid)||p.party.length>=MAXPARTY)retur
 function talkNPC(id){
  if(id==='elder'){
   if(p.story===0)return runDialog(DLG.elder_1,()=>setStory(1));
-  if(p.story===3)return runDialog(DLG.elder_2,()=>{p.pot+=3;p.gold+=100;toast('獲得 藥水 ×3、100 金幣','#7dff9b');addAff('rin',5,true);joinParty('rin');setStory(4)});
+  if(p.story===3)return runDialog(DLG.elder_2,()=>{p.pot+=3;p.gold+=100;toast('獲得 藥水 ×3、100 金幣','#7dff9b');if(fl('rin')!=='alone'){addAff('rin',5,true);joinParty('rin')}setStory(4)});
   if(p.story===1||p.story===2)return runDialog([{who:'elder',t:'南邊的原野，先擊倒六隻野獸，再去挑戰角兔王。打不過就回小屋休息。'}])}
  if(id==='lia'&&p.story===4)return runDialog(DLG.guild_1,()=>{p.unlocked=Math.max(p.unlocked,1);setStory(5);toast('第 1 層已開放','#f2c66d')});
+ if(id==='tao'){if(!fl('taoGift')){p.flags.taoGift=1;const n=fl('tao')==='helped'?3:1;p.pot+=n;
+   return runDialog([{who:'tao',t:'是你！我在鎮上開了個小攤。'+(n>1?'上次那瓶藥水，我一直記得。':'上次謝謝你幫我包紮。'),ex:'smile',mood:'warm'},{who:'tao',t:'這些藥水給你，算我請客！'}],()=>toast('獲得 藥水 ×'+n,'#7dff9b'))}
+  return runDialog([{who:'tao',t:pick(['今天也要活著回來喔！','聽說第三層冷得要命，多穿點。','等城落地，我要回去種田。']),ex:'smile'}])}
  chatWith(id)}
 function storyOnGate(){if(WD.fi===-2&&p.story===1)setStory(2)}
 function storyOnBoss(fi){
@@ -142,43 +322,53 @@ function storyOnBoss(fi){
 const TIER={enemy:'敵人',cold:'不和',known:'認識',friend:'朋友',good:'好友',best:'摯友'};
 const tierOf=v=>v<=-50?'enemy':v<-15?'cold':v<15?'known':v<40?'friend':v<70?'good':'best';
 const relLabel=id=>p.partner===id?'伴侶':TIER[tierOf(p.rel[id])];
-function addAff(id,v,quiet){const before=relLabel(id);p.rel[id]=clamp((p.rel[id]||0)+v,-100,100);
+function addAff(id,v,quiet){if(p.rel[id]===undefined)return;const before=relLabel(id);p.rel[id]=clamp((p.rel[id]||0)+v,-100,100);
  if(!quiet&&v)toast(NPCS[id].n+' 好感 '+(v>0?'+':'')+v,v>0?'#ff9ac8':'#9aa6bd');
  const after=relLabel(id);if(after!==before){toast('你和 '+NPCS[id].n+' 的關係變成了「'+after+'」',after==='敵人'?'#ff6b6b':'#ffd1e6');
   if(after==='敵人')chat('系統',NPCS[id].n+' 把你當成敵人了，小心在迷宮遇到他','sys')}}
+const LINES={
+ rin:{low:['……有事嗎？','別擋路。'],mid:['今天也要活著回來。','你的劍法進步了。','我以前在地面是開麵包店的，很好笑吧。'],high:['跟你一起出發，就不太害怕了。','要是回到地面，我請你吃我做的麵包。','你受傷的時候，我比自己受傷還緊張。'],partner:['……我喜歡你，這件事不會變。','等城落地，我們一起去看真正的海吧。']},
+ mika:{low:['嗯。','我在忙。'],mid:['我射得比你準喔。','霧沼的霧會影響視線，小心點。','我的弓是自己做的！'],high:['有你在前面，我才敢放心瞄準。','你知道嗎，我很少跟人說這麼多話。'],partner:['不管多高的地方，我都會看著你的背影。','我們約好，一個都不能少。']},
+ dou:{low:['……需要治療嗎？','嗯……'],mid:['受傷要記得說喔。','我以前是護理學校的學生。','藥草茶喝了會比較好睡。'],high:['只要我在，就不會讓你倒下。','跟你在一起，好像回到以前的日子。'],partner:['今天也平安回來了，真好。','我的魔法，第一個一定是給你的。']},
+ elder:{low:['……'],mid:['孩子，記得吃飯。','村子能撐到現在，都是靠大家。'],high:['你是這個村子的驕傲。','我年輕時也想往上爬，可惜腿不行了。'],partner:['']},
+ lia:{low:['登記事項請按規定辦理。'],mid:['今天的委託不多呢。','活著回來的人，我都記得名字。'],high:['你回來的時候，我都會偷偷鬆一口氣。','要是有一天城落地了，我想去開一間花店。'],partner:['今天也辛苦了，我等你回來。']},
+ kaz:{low:['滾開。','下次在迷宮遇到，別怪我。'],mid:['……還活著啊。','別誤會，我只是剛好路過。'],high:['有你在，第一層的事……我好像能放下了。','下一層，我跟你一起去。'],partner:['……別讓我再失去一次。']}};
 function lineFor(id){const L=LINES[id],t=tierOf(p.rel[id]);
  const arr=p.partner===id&&L.partner[0]?L.partner:(t==='enemy'||t==='cold')?L.low:(t==='good'||t==='best')?L.high:L.mid;return pick(arr)}
+const exFor=id=>{const t=tierOf(p.rel[id]);return p.partner===id||t==='good'||t==='best'?'smile':t==='enemy'||t==='cold'?'angry':''};
+function chatWith(id){if(sideTalk(id))return;const first=!p.talked[id];p.talked[id]=1;
+ runDialog([{who:id,t:lineFor(id),ex:exFor(id)}],()=>{if(first&&p.rel[id]>-50)addAff(id,2)})}
+function giveGift(id,g){if(!p.gifts[g])return;p.gifts[g]--;const like=NPCS[id].like;
+ const v=like===g?10:like==='none'?2:4;
+ runDialog([{who:id,t:like===g?'這個……我很喜歡，謝謝你。':like==='none'?'……我不需要這種東西。不過，收下了。':'謝謝，你有心了。',ex:like===g?'smile':''}],()=>addAff(id,v))}
+function confess(id){if(p.partner||p.rel[id]<70)return;
+ const ok=p.rel[id]>=80;
+ runDialog(ok?[{who:'me',t:'我有話想跟你說……我喜歡你。',mood:'warm'},{who:id,t:'……我也是。一直都是。',ex:'smile',mood:'warm'},{who:id,t:'從今天開始，我們一起往上爬，也一起回家。',ex:'smile',mood:'warm'}]
+  :[{who:'me',t:'我有話想跟你說……我喜歡你。',mood:'warm'},{who:id,t:'……謝謝你。可是我還沒準備好，再給我一點時間好嗎？',ex:'sad'}],
+  ()=>{if(ok){p.partner=id;addAff(id,10,true);toast('你和 '+NPCS[id].n+' 成為了伴侶','#ff9ac8');chat('系統',p.name+' 和 '+NPCS[id].n+' 成為了伴侶','sys');recalc();
+   for(const b of S.bots)if(b.cid===id){const nb=partyBot(id,0,b.x,b.y);b.max=nb.max;b.atk=nb.atk;b.hp=b.max}}else addAff(id,-5);save()})}
+function partyBond(n){for(const cid of p.party)addAff(cid,n,true)}
+
 /* ---------- 隊友個人故事 ---------- */
 const SIDE={
  rin:{n:'麵包的味道',need:30,story:7,goal:{k:'snowwolf',n:8},
-  intro:[{who:'rin',t:'{name}，我想拜託你一件事。'},{who:'rin',t:'第三層的雪原下面長著雪麥。只要把附近的霜牙狼趕走，鎮上的人就能去採收。'},{who:'rin',t:'我想用雪麥烤麵包，分給鎮上的人。就像我在地面開店的時候一樣。','ch':[{t:'交給我吧。',aff:{rin:3}}]}],
+  intro:[{who:'rin',t:'{name}，我想拜託你一件事。'},{who:'rin',t:'第三層的雪原下面長著雪麥。只要把附近的霜牙狼趕走，鎮上的人就能去採收。'},{who:'rin',t:'我想用雪麥烤麵包，分給鎮上的人。就像我在地面開店的時候一樣。',ex:'smile',ch:[{t:'交給我吧。',aff:{rin:3}},{t:'……這種時候還烤麵包？',aff:{rin:-2},go:'rin_doubt'}]}],
   wait:'霜牙狼還在雪原上嗎？我們一起把牠們趕走吧。',
-  done:[{who:'rin',t:'聞到了嗎？是剛出爐的麵包。'},{who:'rin',t:'鎮上的小孩吃第一口的時候哭了，說好像回到家了。'},{who:'rin',t:'這個香囊裡面裝著麥穗，送給你。謝謝你陪我做這件傻事。'}],reward:'rin_charm'},
+  done:[{who:'rin',t:'聞到了嗎？是剛出爐的麵包。',ex:'smile',mood:'warm'},{who:'rin',t:'鎮上的小孩吃第一口的時候哭了，說好像回到家了。',ex:'smile',mood:'warm'},{who:'rin',t:'這個香囊裡面裝著麥穗，送給你。謝謝你陪我做這件傻事。',ex:'smile',mood:'warm'}],reward:'rin_charm'},
  mika:{n:'完美的弓弦',need:30,story:6,goal:{k:'crab',n:8},
-  intro:[{who:'mika',t:'我的弓弦又斷了。普通的線撐不住我拉弓的力道。'},{who:'mika',t:'泥甲蟹殼裡面的膠，曬乾以後比什麼都韌。可是要很多隻才夠。'},{who:'mika',t:'……你願意幫我嗎？我不太習慣拜託別人。','ch':[{t:'當然。',aff:{mika:3}}]}],
+  intro:[{who:'mika',t:'我的弓弦又斷了。普通的線撐不住我拉弓的力道。'},{who:'mika',t:'泥甲蟹殼裡面的膠，曬乾以後比什麼都韌。可是要很多隻才夠。'},{who:'mika',t:'……你願意幫我嗎？我不太習慣拜託別人。',ex:'sad',ch:[{t:'當然。',aff:{mika:3}}]}],
   wait:'甲蟹膠還不夠。霧沼那邊應該還有很多泥甲蟹。',
-  done:[{who:'mika',t:'成功了！你聽，弦的聲音完全不一樣。'},{who:'mika',t:'剩下的膠，我編了一條手環。戴著它，你的手會跟我一樣穩。'},{who:'mika',t:'以後我射出去的每一箭，都會先確認你的位置。'}],reward:'mika_string'},
+  done:[{who:'mika',t:'成功了！你聽，弦的聲音完全不一樣。',ex:'smile'},{who:'mika',t:'剩下的膠，我編了一條手環。戴著它，你的手會跟我一樣穩。',ex:'smile'},{who:'mika',t:'以後我射出去的每一箭，都會先確認你的位置。',ex:'smile',mood:'warm'}],reward:'mika_string'},
  dou:{n:'藥草園',need:30,story:6,goal:{k:'frog',n:10},
-  intro:[{who:'dou',t:'鎮上有好多人在霧沼中毒，解毒藥一直不夠。'},{who:'dou',t:'毒沼蛙的毒囊可以拿來做解藥。我知道這聽起來很奇怪……'},{who:'dou',t:'我想在旅店後面開一小塊藥草園。你可以幫我收集毒囊嗎？','ch':[{t:'我們一起做。',aff:{dou:3}}]}],
+  intro:[{who:'dou',t:'鎮上有好多人在霧沼中毒，解毒藥一直不夠。',ex:'sad'},{who:'dou',t:'毒沼蛙的毒囊可以拿來做解藥。我知道這聽起來很奇怪……'},{who:'dou',t:'我想在旅店後面開一小塊藥草園。你可以幫我收集毒囊嗎？',ch:[{t:'我們一起做。',aff:{dou:3}}]}],
   wait:'毒囊還差一些。霧沼的毒沼蛙要小心牠們的口水喔。',
-  done:[{who:'dou',t:'第一批解藥做好了！今天有三個人退燒了。'},{who:'dou',t:'以前在學校，老師說護理師最重要的是不放棄。我好像，終於做到了一點點。'},{who:'dou',t:'這個護符裡縫了藥草，可以擋住毒。請你一定要平安。'}],reward:'dou_leaf'}};
+  done:[{who:'dou',t:'第一批解藥做好了！今天有三個人退燒了。',ex:'smile',mood:'warm'},{who:'dou',t:'以前在學校，老師說護理師最重要的是不放棄。我好像，終於做到了一點點。',ex:'smile'},{who:'dou',t:'這個護符裡縫了藥草，可以擋住毒。請你一定要平安。',ex:'smile',mood:'warm'}],reward:'dou_leaf'}};
+DLG.rin_doubt=[{who:'rin',t:'……就是這種時候，才更需要麵包啊。',ex:'sad'},{who:'rin',t:'不過，你還是會幫我吧？'}];
 function sideProg(id){const q=SIDE[id];return Math.min(q.goal.n,(p.kc[q.goal.k]||0)-(p.kcBase[id]||0))}
 function sideStatus(id){const q=SIDE[id];if(!q)return '';const st=p.side[id]||0;
  if(st===2)return '個人故事「'+q.n+'」已完成';if(st===1)return '個人故事「'+q.n+'」：擊倒 '+FOES[q.goal.k].n+' '+sideProg(id)+'/'+q.goal.n;
  if(p.rel[id]>=q.need&&p.story>=q.story)return '有話想跟你說，去聊天吧';return '好感 '+q.need+' 以上、主線推進後會有個人故事'}
 function sideTalk(id){const q=SIDE[id];if(!q)return false;const st=p.side[id]||0;
  if(st===0&&p.rel[id]>=q.need&&p.story>=q.story){runDialog(q.intro,()=>{p.side[id]=1;p.kcBase[id]=p.kc[q.goal.k]||0;toast('個人故事：'+q.n,'#ff9ac8');save()});return true}
- if(st===1){if(sideProg(id)>=q.goal.n){runDialog(q.done,()=>{p.side[id]=2;addAff(id,15);loot(q.reward);save()});}else runDialog([{who:id,t:q.wait+'（'+sideProg(id)+'/'+q.goal.n+'）'}]);return true}
+ if(st===1){if(sideProg(id)>=q.goal.n){runDialog(q.done,()=>{p.side[id]=2;addAff(id,15);loot(q.reward);save()})}else runDialog([{who:id,t:q.wait+'（'+sideProg(id)+'/'+q.goal.n+'）'}]);return true}
  return false}
-function chatWith(id){if(sideTalk(id))return;const first=!p.talked[id];p.talked[id]=1;
- runDialog([{who:id,t:lineFor(id)}],()=>{if(first&&p.rel[id]>-50)addAff(id,2)})}
-function giveGift(id,g){if(!p.gifts[g])return;p.gifts[g]--;const like=NPCS[id].like;
- const v=like===g?10:like==='none'?2:4;
- runDialog([{who:id,t:like===g?'這個……我很喜歡，謝謝你。':like==='none'?'……我不需要這種東西。不過，收下了。':'謝謝，你有心了。'}],()=>addAff(id,v))}
-function confess(id){if(p.partner||p.rel[id]<70)return;
- const ok=p.rel[id]>=80;
- runDialog(ok?[{who:'me',t:'我有話想跟你說……我喜歡你。'},{who:id,t:'……我也是。一直都是。'},{who:id,t:'從今天開始，我們一起往上爬，也一起回家。'}]
-  :[{who:'me',t:'我有話想跟你說……我喜歡你。'},{who:id,t:'……謝謝你。可是我還沒準備好，再給我一點時間好嗎？'}],
-  ()=>{if(ok){p.partner=id;addAff(id,10,true);toast('你和 '+NPCS[id].n+' 成為了伴侶','#ff9ac8');chat('系統',p.name+' 和 '+NPCS[id].n+' 成為了伴侶','sys');recalc();
-   for(const b of S.bots)if(b.cid===id){const nb=partyBot(id,0,b.x,b.y);b.max=nb.max;b.atk=nb.atk;b.hp=b.max}}else addAff(id,-5);save()})}
-function partyBond(n){for(const cid of p.party)addAff(cid,n,true)}
