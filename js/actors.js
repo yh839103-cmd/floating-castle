@@ -15,7 +15,7 @@ function newChar(o){o=o||{};const cls=o.cls||'sword',C=CLASSES[cls];
  Object.assign(p,{r:14,hp:0,max:0,lv:1,xp:0,pts:0,cls,name:o.name||'旅人',look:o.look||{hs:0,hc:'#e9d9b0',cloak:'#14706e'},base:{...C.base},
   eq:{weapon:C.start,armor:'armor0',acc:null},bag:[C.start,'armor0'],plus:{},
   mast:{atk:{lv:1,xp:0},s1:{lv:1,xp:0},s2:{lv:1,xp:0}},gold:120,pot:3,unlocked:0,cleared:[],party:[],
-  story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[]});
+  story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[],stat:{kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0},ach:[],title:null,daily:null});
  resetActor();recalc();p.hp=p.max}
 function resetActor(){Object.assign(p,{face:-Math.PI/2,act:null,actT:0,actD:0,combo:0,comboT:0,inv:0,buf:null,bufT:0,cd:{s1:0,s2:0,dg:0,pot:0},vx:0,vy:0,swing:null,tick:0,hitset:null,moving:false,poison:0,ptick:0,rage:0,venom:0,slow:0})}
 const classItem=id=>{const it=ITEMS[id];return it&&it.slot==='weapon'&&it.wt!==p.cls&&EQUIV[id]&&EQUIV[id][p.cls]?EQUIV[id][p.cls]:id};
@@ -38,7 +38,7 @@ function gainXP(v){p.xp+=v;
  while(p.xp>=xpNeed()){p.xp-=xpNeed();p.lv++;p.pts+=3;recalc();p.hp=p.max;
   toast('升級到 Lv '+p.lv+'！獲得 3 點屬性點','#7dffe0');S.fx.push({k:'lv',t:0,d:1.2});num(p.x,p.y-34,'LEVEL UP','#7dffe0',true);
   sfx(600,.3,'sine',.05);setTimeout(()=>sfx(900,.35,'sine',.05),120);
-  for(const b of S.bots)if(b.party){b.lv=p.lv;const nb=partyBot(b.cid,0,b.x,b.y);b.max=nb.max;b.atk=nb.atk;b.hp=b.max}}}
+  for(const b of S.bots)if(b.party&&b.cid){b.lv=p.lv;const nb=partyBot(b.cid,0,b.x,b.y);b.max=nb.max;b.atk=nb.atk;b.hp=b.max}}}
 function loot(id){id=classItem(id);if(p.bag.includes(id)){gainXP(15);return}
  p.bag.push(id);const it=ITEMS[id];toast('獲得 '+it.n+'（'+RN[it.r]+'）',RAR[it.r]);sfx(990,.2,'sine',.05);
  if(it.r>=1)chat('系統',p.name+' 獲得了 '+it.n,'sys');
@@ -46,7 +46,7 @@ function loot(id){id=classItem(id);if(p.bag.includes(id)){gainXP(15);return}
 function usePotion(){if(S.mode!=='play'||p.cd.pot>0)return;
  if(p.pot<=0){toast('沒有藥水了，去道具店買','#ff8a8a');return}
  if(p.hp>=p.max&&p.poison<=0){toast('HP 是滿的','#cfd6e4');return}
- p.pot--;const h=Math.min(POTION.heal,p.max-p.hp);p.hp+=h;p.poison=0;p.cd.pot=1;
+ p.pot--;S.potUsed=true;const h=Math.min(POTION.heal,p.max-p.hp);p.hp+=h;p.poison=0;p.cd.pot=1;
  num(p.x,p.y-28,'+'+h,'#7dff9b');S.fx.push({k:'heal',x:p.x,y:p.y,t:0,d:.6});sfx(780,.2,'sine',.05)}
 
 /* ---------- 陣營 ---------- */
@@ -82,9 +82,9 @@ function hitArc(x,y,a,range,w,mult,kb,sk){let n=0;
 
 function killFoe(e,src){
  burst(e.x,e.y,'#9fe8ff',20,220);burst(e.x,e.y,'#ffffff',8,160);sfx(220,.25,'triangle',.04);
- if(!e.add&&!S.sealed)S.respawn.push(3+R()*3);
+ if(!e.add&&!e.sos&&!S.sealed)S.respawn.push(3+R()*3);
  const mine=src===p||(src&&src.party);if(!mine)return;
- const F=FOES[e.k];if(!e.add&&e.k!=='kaz')S.kills++;p.kc[e.k]=(p.kc[e.k]||0)+1;
+ const F=FOES[e.k];if(!e.add&&e.k!=='kaz')S.kills++;p.kc[e.k]=(p.kc[e.k]||0)+1;p.stat.kills++;dprog('kill',1,e.k);dprog('kills',1);
  if(e.k==='kaz'){toast('擊退了 銀狐 Kaz','#f2c66d');chat('kaz','……下次不會這麼簡單。','near')}
  if(p.party.length&&++p.partyKills%8===0)partyBond(1);
  gainXP(src===p?F.xp:Math.round(F.xp*.7));
@@ -101,7 +101,7 @@ function hurtP(dmg,dir,o){
  if(p.inv>0||p.act==='roll'||S.mode!=='play')return false;
  if(p.act==='block'){const el=p.actD-p.actT;
   if(el<.22){p.inv=.4;num(p.x,p.y-30,'彈反！','#ffe27a',true);burst(p.x+Math.cos(p.face)*16,p.y+Math.sin(p.face)*16,'#ffe27a',14,200);S.shake=Math.max(S.shake,8);hitstop=.08;sfx(1100,.15,'square',.06);
-   for(const e of targets())if(dist(e,p)<e.r+110){if(e.k==='boss'){e.t+=.9;e.flash=.2}else{e.stun=1.3;e.st='chase';e.cd=1.3}}return false}
+   for(const e of targets())if(dist(e,p)<e.r+110){if(e.k==='boss'){e.t+=.9;e.flash=.2}else{e.stun=1.3;e.st='chase';e.cd=1.3}}p.stat.parries++;return false}
   dmg*=.3;o={}}
  dmg=Math.max(1,Math.round(dmg*(1-Math.min(.6,p.def*.015))));
  p.hp-=dmg;p.inv=.6;S.hurt=.4;S.shake=Math.max(S.shake,10);p.vx=Math.cos(dir)*240;p.vy=Math.sin(dir)*240;
@@ -200,7 +200,7 @@ function spawnFoe(k,x,y,o){
  if(x==null){for(let i=0;i<40;i++){const tx=150+R()*1700,ty=760+R()*1100;
    if(Math.hypot(tx-p.x,ty-p.y)<430)continue;if(WD.solids.some(s=>!s.rect&&Math.hypot(s.x-tx,s.y-ty)<s.r+24))continue;x=tx;y=ty;break}
   if(x==null)return}
- const F=FOES[k],sc=k==='kaz'?1+p.lv*.15:1;S.foes.push({k,x,y,r:F.r,hp:Math.round(F.hp*sc),max:Math.round(F.hp*sc),spd:F.spd,dmg:Math.round(F.dmg*(k==='kaz'?1+p.lv*.06:1)),armor:F.armor||0,ranged:!!F.ranged,add:!!(o&&o.add),
+ const F=FOES[k],sc=k==='kaz'?1+p.lv*.15:1;S.foes.push({k,x,y,r:F.r,hp:Math.round(F.hp*sc),max:Math.round(F.hp*sc),spd:F.spd,dmg:Math.round(F.dmg*(k==='kaz'?1+p.lv*.06:1)),armor:F.armor||0,ranged:!!F.ranged,add:!!(o&&o.add),sos:!!(o&&o.sos),
   face:R()*TAU,st:'roam',t:R()*2,cd:0,flash:0,kx:0,ky:0,wx:x,wy:y,la:0,hitp:false,tgt:null})}
 
 function foeUpdate(e,dt){
@@ -250,10 +250,11 @@ function botUpdate(b,dt){
  b.moving=false;const town=WD.kind==='town';
  b.chatT-=dt;if(b.chatT<=0){b.chatT=town?12+R()*25:20+R()*30;if(!b.party||R()<.4)say(b,pick(WD.village?VILLAGECHAT:town?TOWNCHAT:FIELDCHAT))}
  const goTo=(x,y,sp,stop)=>{const dx=x-b.x,dy=y-b.y,d=Math.hypot(dx,dy);if(d>stop){const a=Math.atan2(dy,dx);b.face=a;moveC(b,Math.cos(a)*sp*dt,Math.sin(a)*sp*dt);b.moving=true;arenaRules(b)}return d};
+ if(b.invite&&S.mode==='play'){const d=Math.hypot(p.x-b.x,p.y-b.y);if(d>70){const a=Math.atan2(p.y-b.y,p.x-b.x);b.face=a;moveC(b,Math.cos(a)*130*dt,Math.sin(a)*130*dt);b.moving=true}else if(!dlg){b.invite=false;inviteDialog(b)}return}
  const follow=()=>{const d=dist(b,p);if(d>520){b.x=p.x-Math.cos(p.face)*40;b.y=p.y-Math.sin(p.face)*40}
   goTo(p.x+Math.cos(b.slot)*58,p.y+Math.sin(b.slot)*58,d>140?p.spd*1.15:p.spd*.9,14)};
  if(town){if(b.party)follow();else{b.t-=dt;if(b.t<=0){b.wx=180+R()*(WD.size-360);b.wy=360+R()*(WD.size-480);b.t=4+R()*7}goTo(b.wx,b.wy,70,8)}return}
- if(!b.party&&b.hp<b.max*.3){say(b,'我先回城補給');b.down=true;burst(b.x,b.y,'#8ff7ea',12,120);S.botRespawn.push(25+R()*20);return}
+ if(!b.party&&!b.sos&&b.hp<b.max*.3){say(b,'我先回城補給');b.down=true;burst(b.x,b.y,'#8ff7ea',12,120);S.botRespawn.push(25+R()*20);return}
  if(b.cls==='heal'&&b.hcd<=0){let low=null,lr=.8;for(const a of allies()){if(dist(a,b)<280){const r=a.hp/a.max;if(r<lr){lr=r;low=a}}}
   if(low){const h=Math.round(14+b.lv*3.5);low.hp=Math.min(low.max,low.hp+h);num(low.x,low.y-26,'+'+h,'#7dff9b');S.fx.push({k:'heal',x:low.x,y:low.y,t:0,d:.6});b.hcd=2.6;b.swT=.3}}
  const anchor=b.party?p:b;let t=null,bd=b.party?340:300;
@@ -345,7 +346,7 @@ function bossDefeated(b){
  S.sealed=false;S.portal={x:A.x,y:A.y+40};sceneMusic();
  if(fi<0)banner('新手原野 突破！','走進傳送門回晨霧村，向村長報告');
  else banner('第 '+fi+' 層 突破！',fi<MAXFLOOR?'第 '+(fi+1)+' 層已開放，走進傳送門回城':'目前最高層！更多樓層製作中，走進傳送門回城');
- chat('系統',p.name+' 的隊伍擊倒了 '+B.n,'sys');if(p.party.length){partyBond(4);toast('隊友好感 +4','#ff9ac8')}
+ chat('系統',p.name+' 的隊伍擊倒了 '+B.n,'sys');p.stat.bosses++;if(!S.potUsed)p.stat.nopot++;dprog('boss',1);if(p.party.length){partyBond(4);toast('隊友好感 +4','#ff9ac8')}
  storyOnBoss(fi);
  for(const x of S.bots)if(x.party&&!x.down)say(x,pick(['贏了！！','太強了吧','下一層也一起去！']));
  save()}

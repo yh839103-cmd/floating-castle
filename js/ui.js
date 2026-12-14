@@ -61,6 +61,7 @@ function drawPlayer(){if(S.mode==='dead')return;
  if(p.act==='block'){ctx.strokeStyle=p.actD-p.actT<.22?'#ffe27a':'rgba(200,230,255,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,22,p.face-1,p.face+1);ctx.stroke()}
  if(p.inv>0&&p.act!=='roll'&&p.act!=='block'&&Math.floor(S.t*20)%2)ctx.globalAlpha=.45;
  drawHuman(p,p.look.cloak,p.look.hc,p.cls,p.look.hs);ctx.globalAlpha=1;
+ const tt=titleText();if(tt){ctx.textAlign='center';ctx.font=`700 11px ${FONT}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText('【'+tt+'】',p.x,p.y-30);ctx.fillStyle='#ffd36b';ctx.fillText('【'+tt+'】',p.x,p.y-30)}
  if(p.venom>0)for(let i=0;i<2;i++)circ(p.x+Math.cos(p.face+(i?1.2:-1.2))*22,p.y+Math.sin(p.face+(i?1.2:-1.2))*22,3,'#b46cff');
  if(p.poison>0){ctx.fillStyle='rgba(197,140,255,.8)';for(let i=0;i<3;i++)circ(p.x-8+i*8,p.y-26-((S.t*30+i*7)%14),2.5,'rgba(197,140,255,.8)')}}
 function drawBot(b){
@@ -294,10 +295,10 @@ function drawHUD(){
  bar(x+12,y+26,w,12,p.hp/p.max,p.poison>0?'#b46cff':hpCol(p.hp/p.max));bar(x+12,y+43,w,4,p.xp/xpNeed(),'#7db8ff');
  ctx.textAlign='left';ctx.font=`700 13px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('金幣 '+p.gold,x+12,y+66);ctx.fillStyle='#7dff9b';ctx.fillText('藥水 ×'+p.pot,x+100,y+66);
  const pb=S.bots.filter(b=>b.party),px=x+w+32;
- pb.forEach((b,i)=>{const yy=y+i*34;ctx.fillStyle='rgba(10,15,30,.65)';ctx.fillRect(px,yy,130,30);ctx.font=`700 12px ${FONT}`;ctx.fillStyle=b.down?'#7a8396':'#7dffb0';ctx.textAlign='left';ctx.fillText(b.name+' · '+COMP[b.cid].role,px+8,yy+13);
+ pb.forEach((b,i)=>{const yy=y+i*34;ctx.fillStyle='rgba(10,15,30,.65)';ctx.fillRect(px,yy,130,30);ctx.font=`700 12px ${FONT}`;ctx.fillStyle=b.down?'#7a8396':b.temp?'#9fd0ff':'#7dffb0';ctx.textAlign='left';ctx.fillText(b.name+' · '+(b.cid?COMP[b.cid].role:'臨時隊友'),px+8,yy+13);
   if(b.down){ctx.fillStyle='#ff8a8a';ctx.fillText('倒下',px+92,yy+13)}bar(px+8,yy+19,114,5,b.down?0:b.hp/b.max,'#58e07a')});
  let q;if(WD.kind==='town')q='主線：'+QUESTS[p.story];
- else if(S.portal)q='走進傳送門回城';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
+ else if(S.sos&&!S.sealed)q='救援 '+S.sos.b.name+'（剩 '+Math.ceil(S.sos.t)+' 秒）';else if(S.portal)q='走進傳送門回城';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
  ctx.textAlign='right';ctx.font=`700 14px ${FONT}`;const tw=ctx.measureText(q).width;ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(W-14-tw-20,14,tw+20,30);ctx.fillStyle='#f2c66d';ctx.fillText(q,W-24,34);
  const ms=92,mx=W-14-ms,my=52,k=ms/WD.size;
  ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(mx,my,ms,ms);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(mx+.5,my+.5,ms-1,ms-1);
@@ -305,6 +306,7 @@ function drawHUD(){
   ctx.fillStyle='#ff6b6b';for(const e of S.foes)ctx.fillRect(mx+e.x*k-1.5,my+e.y*k-1.5,3,3)}
  else{ctx.fillStyle='rgba(255,255,255,.25)';for(const b of WD.bld)ctx.fillRect(mx+b.x*k,my+b.y*k,b.w*k,b.h*k);ctx.fillStyle='#f2c66d';for(const a of WD.acts)ctx.fillRect(mx+a.x*k-1.5,my+a.y*k-1.5,3,3)}
  for(const b of S.bots){ctx.fillStyle=b.party?'#7dffb0':'#7db8ff';ctx.fillRect(mx+b.x*k-1.5,my+b.y*k-1.5,3,3)}
+ if(S.sos){const a=.5+Math.sin(S.t*8)*.5;ctx.globalAlpha=a;circ(mx+S.sos.x*k,my+S.sos.y*k,5,'#ffd36b');ctx.globalAlpha=1}
  circ(mx+p.x*k,my+p.y*k,3,'#ffffff');
  const B=S.boss;if(B&&B.hp>0){const xl=x+w+32+(pb.length?140:0),xr=W-14-tw-30,fit=xr-xl>=200;const bw=fit?Math.min(xr-xl-16,460):Math.min(W-28,460),bx=fit?xl+8+(xr-xl-16-bw)/2:(W-bw)/2,by=fit?36:(W<720?168:102);
   ctx.fillStyle='rgba(10,15,30,.78)';ctx.fillRect(bx-8,by-24,bw+16,46);ctx.textAlign='left';ctx.font=`900 15px ${FONT}`;ctx.fillStyle=B.ph===2?'#ffb07a':'#fff';ctx.fillText(B.n,bx,by-6);
@@ -325,7 +327,7 @@ function drawHUD(){
 
 /* ---------- 選單 ---------- */
 let menuOpen=false,mTab='stat',mSet=[];
-const TABN={story:'劇情',rel:'關係',stat:'狀態',eq:'裝備',sk:'技能',party:'隊伍',shop:'道具店',smith:'鐵匠鋪',inn:'旅店',gate:'迷宮之門',board:'公會告示板'};
+const TABN={daily:'每日',ach:'成就',story:'劇情',rel:'關係',stat:'狀態',eq:'裝備',sk:'技能',party:'隊伍',shop:'道具店',smith:'鐵匠鋪',inn:'旅店',gate:'迷宮之門',board:'公會告示板'};
 const nm=id=>ITEMS[id].n+(p.plus[id]?' +'+p.plus[id]:'');
 function desc(it,id){const a=[],pl=id?p.plus[id]||0:0;
  if(it.atk||(it.slot==='weapon'&&pl))a.push('攻擊 +'+((it.atk||0)+(it.slot==='weapon'?pl*2:0)));
@@ -353,6 +355,12 @@ function renderMenu(){
  else if(mTab==='sk'){
   const CS=CLASSES[p.cls].sk,KEY={atk:'J',s1:'K',s2:'L',dg:'空白'};
   h=`<div class="skl">${['atk','s1','s2','dg'].map(k=>{const s=CS[k],m=p.mast[k];return `<div class="sk"><div class="skh"><strong>${s.n}</strong><span>按鍵 ${KEY[k]} · 冷卻 ${s.cd?s.cd+' 秒':'無'}</span></div><p>${s.d}</p>${m?`<div class="row"><span>熟練度 ${m.lv}${m.lv>=10?'（最高）':' / 10'}</span><b>傷害 +${Math.round((mm(k)-1)*100)}%</b></div><div class="xb"><i style="width:${m.lv>=10?100:m.xp/(m.lv*12)*100}%"></i></div>`:''}</div>`}).join('')}</div><p class="hint">技能每打中一次就會累積熟練度，熟練度越高傷害越高。</p>`}
+ else if(mTab==='daily'){dailyGen();const r=dReward();
+  h=`<p>每日任務每天換一次。完成後在這裡領獎：每個 <span class="gold">${r.gold} 金幣</span>、${r.xp} 經驗、藥水 ×1。</p><div class="skl">${p.daily.list.map((q,i)=>`<div class="sk"><div class="skh"><strong>${q.t}</strong><span>進度 ${q.prog} / ${q.n}</span></div><div class="xb"><i style="width:${q.prog/q.n*100}%"></i></div>
+   <button class="wide" data-claim="${i}" ${q.claimed||q.prog<q.n?'disabled':''}>${q.claimed?'已領取':q.prog>=q.n?'領取獎勵':'進行中'}</button></div>`).join('')}</div><p class="hint">已完成的每日任務總數：${p.stat.dailies}</p>`}
+ else if(mTab==='ach'){
+  h=`<p>目前稱號：<b class="gold">${titleText()||'（無）'}</b>　已解鎖 ${p.ach.length} / ${ACH.length}</p><div class="skl">${ACH.map(a=>{const on=p.ach.includes(a.id),[v,n]=a.pr();return `<div class="sk" style="${on?'':'opacity:.7'}"><div class="skh"><strong style="color:${on?'#ffd36b':'#dfe6f2'}">${a.n}</strong><span>${a.d}</span></div>
+   ${on?`<div class="row"><span>稱號</span><b>${a.title}</b></div><button class="wide" data-title="${a.id}" ${p.title===a.id?'disabled':''}>${p.title===a.id?'使用中':'使用這個稱號'}</button>`:`<div class="xb"><i style="width:${clamp(v/n,0,1)*100}%"></i></div><div class="row"><span>進度</span><b>${Math.min(v,n)} / ${n}</b></div>`}</div>`}).join('')}</div>`}
  else if(mTab==='story'){const cur=chapterOf(p.story),rc=recap();
   h=`<div class="cols"><div><h3>章節</h3>${CHAPTERS.filter(c=>c.at<=p.story).map(c=>`<div class="row" style="flex-direction:column;gap:2px"><span style="color:${c===cur?'#f2c66d':'#dfe6f2'};font-weight:900">${c.n} · ${c.t}${c===cur?'（目前）':''}</span><span style="font-size:13px;color:#9aa6bd">${c.d}</span></div>`).join('')}
    <p class="hint">目前主線：${QUESTS[p.story]}</p></div>
@@ -397,6 +405,9 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.add&&p.pts>0){p.base[d.add]++;p.pts--;recalc();sfx(700,.08,'sine',.04)}
  else if(d.eq){const it=ITEMS[d.eq];if(!canEquip(d.eq))return;p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}
  else if(d.music){setMusic(!musOn)}
+ else if(d.claim){claimDaily(+d.claim)}
+ else if(d.title){p.title=d.title;toast('稱號改為「'+titleText()+'」','#ffd36b')}
+ else if(d.up&&0){}
  else if(d.town){closeMenu();toast('使用了回城水晶');goHome();return}
  else if(d.talk){closeMenu();chatWith(d.talk);return}
  else if(d.give){const [id,g]=d.give.split(':');closeMenu();giveGift(id,g);return}
@@ -406,7 +417,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(d.buy){const it=ITEMS[d.buy];if(p.gold>=it.price&&!p.bag.includes(d.buy)){p.gold-=it.price;p.bag.push(d.buy);toast('買了 '+it.n);sfx(880,.1,'sine',.04)}}
  else if(d.sell){const it=ITEMS[d.sell];p.gold+=Math.round(itemValue(it)*.4);p.bag=p.bag.filter(x=>x!==d.sell);delete p.plus[d.sell];sfx(660,.1,'sine',.04)}
  else if(d.up){const id=d.up,it=ITEMS[id],pl=p.plus[id]||0,cost=Math.round(itemValue(it)*.5*(pl+1));if(p.gold<cost||pl>=10)return;p.gold-=cost;
-  if(R()<UPRATE[pl]){p.plus[id]=pl+1;toast(it.n+' 強化成功！+'+(pl+1),'#7dffe0');sfx(990,.3,'triangle',.06);if(pl+1>=5)chat('系統',p.name+' 把 '+it.n+' 強化到 +'+(pl+1),'sys')}
+  dprog('smith',1);if(R()<UPRATE[pl]){p.plus[id]=pl+1;toast(it.n+' 強化成功！+'+(pl+1),'#7dffe0');sfx(990,.3,'triangle',.06);if(pl+1>=5)chat('系統',p.name+' 把 '+it.n+' 強化到 +'+(pl+1),'sys')}
   else{toast('強化失敗…','#ff8a8a');sfx(120,.3,'sawtooth',.05)}recalc()}
  else if(d.rest){p.talked={};p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
  else if(d.rec){const cid=d.rec;if(p.party.includes(cid)){p.party=p.party.filter(x=>x!==cid);S.bots=S.bots.filter(x=>x.cid!==cid);toast(COMP[cid].n+' 離開了隊伍')}

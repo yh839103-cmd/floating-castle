@@ -354,7 +354,7 @@ function showLine(){const L=dlg.lines[dlg.i],el=$('dlg'),who=whoOf(L),narr=!who;
  el.dataset.mood=L.mood||(WD&&WD.kind==='town'?'warm':'cold');
  el.classList.toggle('narr',narr);el.classList.toggle('title',!!L.title);el.classList.toggle('port',!narr&&!!portOf(who));
  el.classList.toggle('right',who==='me');el.classList.toggle('left',!!who&&who!=='me');
- if(!narr){drawPortrait($('dPort'),who,L.ex);$('dName').textContent=nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?NPCS[who].c:'#f2c66d')}
+ if(!narr){drawPortrait($('dPort'),who,L.ex);$('dName').textContent=L.name||nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?NPCS[who].c:'#f2c66d')}
  if(L.fx){const f=L.fx;el.classList.remove('fx-shake','fx-flash');void el.offsetWidth;el.classList.add('fx-'+f);if(f==='shake')sfx(90,.3,'sawtooth',.05);if(f==='flash')sfx(1200,.4,'sine',.04)}
  const tgt=narr?$('dNarr'):$('dText'),full=fill(L.t);$('dSub').textContent=L.sub?fill(L.sub):'';if(L.title){sfx(110,1.2,'sine',.05);setTimeout(()=>sfx(165,1.4,'sine',.04),250)}$('dText').textContent='';$('dNarr').textContent='';$('dCh').innerHTML='';$('dHint').style.visibility='hidden';
  stopTyper();let n=0;typer={full,tgt,id:setInterval(()=>{n+=narr?1:2;tgt.textContent=full.slice(0,n);if(n>=full.length)finishType()},narr?45:28)};
@@ -406,7 +406,7 @@ const LINES={
 function lineFor(id){const L=LINES[id],t=tierOf(p.rel[id]);
  const arr=p.partner===id&&L.partner[0]?L.partner:(t==='enemy'||t==='cold')?L.low:(t==='good'||t==='best')?L.high:L.mid;return pick(arr)}
 const exFor=id=>{const t=tierOf(p.rel[id]);return p.partner===id||t==='good'||t==='best'?'smile':t==='enemy'||t==='cold'?'angry':''};
-function chatWith(id){if(sideTalk(id))return;const first=!p.talked[id];p.talked[id]=1;
+function chatWith(id){dprog('talk',1);if(sideTalk(id))return;const first=!p.talked[id];p.talked[id]=1;
  runDialog([{who:id,t:lineFor(id),ex:exFor(id)}],()=>{if(first&&p.rel[id]>-50)addAff(id,2)})}
 function giveGift(id,g){if(!p.gifts[g])return;p.gifts[g]--;const like=NPCS[id].like;
  const v=like===g?10:like==='none'?2:4;
