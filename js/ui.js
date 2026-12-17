@@ -214,7 +214,8 @@ function draw(){
  const Z=WD.size;
  ctx.fillStyle='rgba(230,170,140,.12)';for(let i=0;i<8;i++){ell(-300+i*380,Z+120+(i%3)*60,180,26);ell(-200,i*300,120,22);ell(Z+200,i*280+100,130,22)}
  ctx.fillStyle='#3a2f3c';ctx.fillRect(-10,Z-6,Z+20,46);ctx.fillStyle='#2a2230';ctx.fillRect(10,Z+40,Z-20,30);
- if(WD.village){ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z);ctx.strokeStyle=GRASS.path;ctx.lineCap='round';ctx.lineWidth=64;ctx.beginPath();ctx.moveTo(550,0);ctx.lineTo(550,Z);ctx.moveTo(235,330);ctx.lineTo(550,470);ctx.lineTo(865,310);ctx.moveTo(230,800);ctx.lineTo(550,560);ctx.stroke()}
+ if(WD.house){lifeGroundHouse()}
+ else if(WD.village){ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z);ctx.strokeStyle=GRASS.path;ctx.lineCap='round';ctx.lineWidth=64;ctx.beginPath();ctx.moveTo(550,0);ctx.lineTo(550,Z);ctx.moveTo(235,330);ctx.lineTo(550,470);ctx.lineTo(865,310);ctx.moveTo(230,800);ctx.lineTo(550,560);ctx.stroke()}
  else if(WD.kind==='town'){ctx.fillStyle=WD.grass;ctx.fillRect(0,0,Z,Z);ctx.fillStyle=WD.pat;ctx.fillRect(110,90,Z-220,Z-160);ctx.fillRect(600,Z-80,100,80)}
  else{ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z)}
  ctx.strokeStyle='#5b4a4e';ctx.lineWidth=12;ctx.strokeRect(0,0,Z,Z);
@@ -239,7 +240,9 @@ function draw(){
     ctx.textAlign='center';ctx.font=`700 12px ${FONT}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(N.n,o.x,o.y-30);ctx.fillStyle='#ffe9a8';ctx.fillText(N.n,o.x,o.y-30);
     if((a.npc==='elder'&&(p.story===0||p.story===3))||(a.npc==='lia'&&p.story===4)||(a.npc==='tao'&&!fl('taoGift'))){ctx.font=`900 22px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('!',o.x,o.y-46+Math.sin(S.t*5)*3)}})
    else if(a.k.startsWith('road'))dr(a.y,()=>{ctx.fillStyle='rgba(10,15,30,.7)';ctx.font=`700 13px ${FONT}`;const tw=ctx.measureText(a.n).width+16;ctx.fillRect(a.x-tw/2,a.y-38,tw,22);ctx.fillStyle='#f2c66d';ctx.textAlign='center';ctx.fillText(a.n,a.x,a.y-22)})}
-  if(S.near){ctx.strokeStyle=`rgba(242,198,109,${.6+Math.sin(S.t*5)*.3})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(S.near.x,S.near.y,26,0,TAU);ctx.stroke()}}
+}
+ lifeDraw(dr);
+ if(S.near){ctx.strokeStyle=`rgba(242,198,109,${.6+Math.sin(S.t*5)*.3})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(S.near.x,S.near.y,26,0,TAU);ctx.stroke()}
  for(const t of activeTrigs()){const a=.55+Math.sin(S.t*3+t.x)*.35;ctx.save();ctx.translate(t.x,t.y);ctx.globalAlpha=a;
   const g=ctx.createRadialGradient(0,0,2,0,0,26);g.addColorStop(0,'rgba(255,240,190,.9)');g.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,26,0,TAU);ctx.fill();
   ctx.rotate(S.t);ctx.fillStyle='#fff6d8';ctx.beginPath();for(let i=0;i<8;i++){const r=i%2?3:11,an=i*Math.PI/4;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.closePath();ctx.fill();ctx.restore()}
@@ -282,7 +285,7 @@ function draw(){
  if(S.mode==='title')return;
  const low=p.hp/p.max<.3?.25+Math.sin(S.t*6)*.1:0,hv=Math.max(S.hurt,low);
  if(hv>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(200,0,0,${hv})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
- drawHUD();
+ drawHUD();lifeHUD();
  if(joy){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.ox,joy.oy,50,0,TAU);ctx.stroke();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.min(50,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);circ(joy.ox+Math.cos(a)*l,joy.oy+Math.sin(a)*l,22,'rgba(95,224,208,.5)')}}
 
 function drawHUD(){
@@ -305,6 +308,7 @@ function drawHUD(){
  if(WD.kind==='field'){const A=WD.arena;ctx.fillStyle=S.gate?'rgba(95,224,208,.7)':'rgba(255,90,90,.6)';ctx.beginPath();ctx.arc(mx+A.x*k,my+A.y*k,A.r*k,0,TAU);ctx.fill();
   ctx.fillStyle='#ff6b6b';for(const e of S.foes)ctx.fillRect(mx+e.x*k-1.5,my+e.y*k-1.5,3,3)}
  else{ctx.fillStyle='rgba(255,255,255,.25)';for(const b of WD.bld)ctx.fillRect(mx+b.x*k,my+b.y*k,b.w*k,b.h*k);ctx.fillStyle='#f2c66d';for(const a of WD.acts)ctx.fillRect(mx+a.x*k-1.5,my+a.y*k-1.5,3,3)}
+ for(const n of WD.nodes||[])if(!n.used){ctx.fillStyle=n.k==='fish'?'#6fd3ff':'#9fe07a';ctx.fillRect(mx+n.x*k-1,my+n.y*k-1,2,2)}
  for(const b of S.bots){ctx.fillStyle=b.party?'#7dffb0':'#7db8ff';ctx.fillRect(mx+b.x*k-1.5,my+b.y*k-1.5,3,3)}
  if(S.sos){const a=.5+Math.sin(S.t*8)*.5;ctx.globalAlpha=a;circ(mx+S.sos.x*k,my+S.sos.y*k,5,'#ffd36b');ctx.globalAlpha=1}
  circ(mx+p.x*k,my+p.y*k,3,'#ffffff');
@@ -323,11 +327,11 @@ function drawHUD(){
  ptsDot.style.display=p.pts?'block':'none';
  const CS=CLASSES[p.cls].sk;btns.s1.style.setProperty('--cd',p.cd.s1/CS.s1.cd);btns.s2.style.setProperty('--cd',p.cd.s2/CS.s2.cd);btns.dg.style.setProperty('--cd',p.cd.dg/CS.dg.cd);btns.pot.style.setProperty('--cd',p.cd.pot);
  const pl='藥水 '+p.pot;if(potLabel.textContent!==pl)potLabel.textContent=pl;
- const on=!!S.near;btns.act.classList.toggle('on',on);if(on&&actLabel.textContent!==S.near.n)actLabel.textContent=S.near.n}
+ const lbl=S.fish?'收竿':S.placing?'放這裡':S.near?S.near.n:'';btns.act.classList.toggle('on',!!lbl);if(lbl&&actLabel.textContent!==lbl)actLabel.textContent=lbl}
 
 /* ---------- 選單 ---------- */
 let menuOpen=false,mTab='stat',mSet=[];
-const TABN={daily:'每日',ach:'成就',story:'劇情',rel:'關係',stat:'狀態',eq:'裝備',sk:'技能',party:'隊伍',shop:'道具店',smith:'鐵匠鋪',inn:'旅店',gate:'迷宮之門',board:'公會告示板'};
+const TABN={bag:'背包',cook:'料理',plant:'種植',decor:'佈置',daily:'每日',ach:'成就',story:'劇情',rel:'關係',stat:'狀態',eq:'裝備',sk:'技能',party:'隊伍',shop:'道具店',smith:'鐵匠鋪',inn:'旅店',gate:'迷宮之門',board:'公會告示板'};
 const nm=id=>ITEMS[id].n+(p.plus[id]?' +'+p.plus[id]:'');
 function desc(it,id){const a=[],pl=id?p.plus[id]||0:0;
  if(it.atk||(it.slot==='weapon'&&pl))a.push('攻擊 +'+((it.atk||0)+(it.slot==='weapon'?pl*2:0)));
@@ -355,6 +359,17 @@ function renderMenu(){
  else if(mTab==='sk'){
   const CS=CLASSES[p.cls].sk,KEY={atk:'J',s1:'K',s2:'L',dg:'空白'};
   h=`<div class="skl">${['atk','s1','s2','dg'].map(k=>{const s=CS[k],m=p.mast[k];return `<div class="sk"><div class="skh"><strong>${s.n}</strong><span>按鍵 ${KEY[k]} · 冷卻 ${s.cd?s.cd+' 秒':'無'}</span></div><p>${s.d}</p>${m?`<div class="row"><span>熟練度 ${m.lv}${m.lv>=10?'（最高）':' / 10'}</span><b>傷害 +${Math.round((mm(k)-1)*100)}%</b></div><div class="xb"><i style="width:${m.lv>=10?100:m.xp/(m.lv*12)*100}%"></i></div>`:''}</div>`}).join('')}</div><p class="hint">技能每打中一次就會累積熟練度，熟練度越高傷害越高。</p>`}
+ else if(mTab==='bag'){const fs=Object.keys(p.foods).filter(k=>p.foods[k]>0),ms=Object.keys(p.mats).filter(k=>p.mats[k]>0);
+  h=`<div class="cols"><div><h3>料理</h3>${fs.map(k=>{const r=RECIPES.find(x=>x.id===k);return `<div class="item"><div><strong>${r.n} ×${p.foods[k]}</strong><span>${r.d}</span></div><button data-eat="${k}">吃</button></div>`}).join('')||'<p class="hint">還沒有料理。在家裡的爐灶或起始之鎮的旅店可以做菜。</p>'}
+   ${p.buff?`<p class="hint">目前效果：「${BUFFN[p.buff.id]}」剩 ${Math.ceil(p.buff.t/60)} 分鐘。一次只能有一種效果，吃新的會蓋掉舊的。</p>`:''}</div>
+   <div><h3>素材</h3>${ms.map(k=>`<div class="row"><span>${matN(k)}${MATS[k]&&MATS[k].rare?'（稀有）':''}</span><b>×${p.mats[k]}</b></div>`).join('')||'<p class="hint">釣魚、採集、打怪、種田可以拿到素材。</p>'}
+   ${Object.keys(p.seeds).filter(k=>p.seeds[k]>0).map(k=>`<div class="row"><span>${SEEDS[k].n}</span><b>×${p.seeds[k]}</b></div>`).join('')}</div></div>`}
+ else if(mTab==='cook'){h=`<p>選一道料理，需要的素材會自動從背包拿。</p><div class="skl">${RECIPES.filter(r=>!r.cond||r.cond()).map(r=>{const ok=!!plan(r);
+   return `<div class="sk"><div class="skh"><strong>${r.n}</strong><span>${r.d}</span></div><div class="row"><span>需要</span><b>${Object.entries(r.need).map(([k,n])=>(k==='fish'?'任意魚':k==='rare'?'稀有魚':matN(k))+'×'+n).join('、')}</b></div><button class="wide" data-cook="${r.id}" ${ok?'':'disabled'}>${ok?'料理':'素材不夠'}</button></div>`}).join('')}</div><p class="hint">料理可以在背包裡吃，也可以在「關係」頁送給別人。</p>`}
+ else if(mTab==='plant'){const ss=Object.keys(SEEDS);h=`<p>選擇要種的種子。種子可以在晨霧村的雜貨鋪買。作物照現實時間生長，關掉遊戲也會繼續長。</p>${ss.map(k=>`<div class="item"><div><strong>${SEEDS[k].n} ×${p.seeds[k]||0}</strong><span>約 ${Math.round(SEEDS[k].grow/60)} 分鐘 · 收成 ${SEEDS[k].yield[0]}～${SEEDS[k].yield[1]} 個</span></div><button data-plant="${k}" ${p.seeds[k]?'':'disabled'}>種下</button></div>`).join('')}`}
+ else if(mTab==='decor'){const fs=Object.keys(FURN);h=`<p>舒適度 <b class="gold">${comfort()}</b>。舒適度越高，在家睡覺後的 HP 上限加成越多（最多 +40%）。家具可以在雜貨鋪和道具店買。</p>
+  <div class="skl">${fs.map(k=>`<div class="sk"><div class="skh"><strong>${FURN[k].n}</strong><span>舒適度 +${FURN[k].cf} · 擁有 ${p.furn[k]||0} · 已擺 ${p.home.items.filter(i=>i.f===k).length}</span></div><button class="wide" data-place="${k}" ${p.furn[k]&&WD.house?'':'disabled'}>擺放</button></div>`).join('')}</div>
+  <p class="hint">按「擺放」後走到想放的位置按「放這裡」。走到家具旁邊可以收起來。</p>`}
  else if(mTab==='daily'){dailyGen();const r=dReward();
   h=`<p>每日任務每天換一次。完成後在這裡領獎：每個 <span class="gold">${r.gold} 金幣</span>、${r.xp} 經驗、藥水 ×1。</p><div class="skl">${p.daily.list.map((q,i)=>`<div class="sk"><div class="skh"><strong>${q.t}</strong><span>進度 ${q.prog} / ${q.n}</span></div><div class="xb"><i style="width:${q.prog/q.n*100}%"></i></div>
    <button class="wide" data-claim="${i}" ${q.claimed||q.prog<q.n?'disabled':''}>${q.claimed?'已領取':q.prog>=q.n?'領取獎勵':'進行中'}</button></div>`).join('')}</div><p class="hint">已完成的每日任務總數：${p.stat.dailies}</p>`}
@@ -370,7 +385,7 @@ function renderMenu(){
   const met={elder:true,rin:p.story>=4,mika:p.story>=4,dou:p.story>=4,lia:p.story>=5,kaz:p.story>=5},here=WD.kind==='town';
   const TC={enemy:'#ff6b6b',cold:'#c9a07a',known:'#cfd6e4',friend:'#7dffb0',good:'#6fd3ff',best:'#ffd36b'};
   h=`<div class="skl">${Object.keys(NPCS).filter(id=>met[id]).map(id=>{const N=NPCS[id],v=p.rel[id],t=tierOf(v),lab=relLabel(id),col=p.partner===id?'#ff9ac8':TC[t];
-   const gifts=Object.keys(GIFTS).filter(g=>p.gifts[g]>0).map(g=>`<button class="wide" data-give="${id}:${g}">送${GIFTS[g].n}</button>`).join(' ');
+   const gifts=Object.keys(GIFTS).filter(g=>p.gifts[g]>0).map(g=>`<button class="wide" data-give="${id}:${g}">送${GIFTS[g].n}</button>`).join(' ')+' '+Object.keys(p.foods).filter(f=>p.foods[f]>0).map(f=>`<button class="wide" data-gfood="${id}:${f}">送${RECIPES.find(r=>r.id===f).n}</button>`).join(' ');
    return `<div class="sk"><div class="skh"><strong style="color:${N.c==='#e8e2d6'?'#fff':N.c}">${N.n}</strong><span>${N.role}</span></div>
     <div class="row"><span>關係</span><b style="color:${col}">${lab}</b></div><div class="xb"><i style="width:${(v+100)/2}%;background:${col}"></i></div><div class="row"><span>好感度</span><b>${v}</b></div>${SIDE[id]?`<p class="hint" style="margin:4px 0">${sideStatus(id)}</p>`:''}
     ${here?`<button class="wide" data-talk="${id}">聊天</button> ${gifts} ${N.comp&&v>=70&&!p.partner?`<button class="wide" data-conf="${id}">告白</button>`:''}`:''}</div>`}).join('')}</div>
@@ -382,8 +397,11 @@ function renderMenu(){
   h=G+`<div class="cols"><div><h3>購買</h3>
   <div class="item"><div><strong>${POTION.n}</strong><span>回復 ${POTION.heal} HP 並解毒 · ${POTION.price} 金幣</span></div><div style="display:flex;gap:6px;flex:none"><button data-pot="1" ${p.gold<POTION.price?'disabled':''}>買 1</button><button data-pot="5" ${p.gold<POTION.price*5?'disabled':''}>買 5</button></div></div>
   ${Object.keys(GIFTS).map(g=>`<div class="item"><div><strong>${GIFTS[g].n}</strong><span>送人的禮物 · ${GIFTS[g].price} 金幣 · 持有 ${p.gifts[g]}</span></div><button data-gift="${g}" ${p.gold<GIFTS[g].price?'disabled':''}>買 1</button></div>`).join('')}
+  ${Object.keys(SEEDS).map(k=>`<div class="item"><div><strong>${SEEDS[k].n}</strong><span>種在晨霧村的菜園 · ${SEEDS[k].price} 金幣 · 持有 ${p.seeds[k]||0}</span></div><button data-seed="${k}" ${p.gold<SEEDS[k].price?'disabled':''}>買 1</button></div>`).join('')}
+  ${Object.keys(FURN).map(k=>`<div class="item"><div><strong>${FURN[k].n}</strong><span>家具 · 舒適度 +${FURN[k].cf} · ${FURN[k].price} 金幣 · 擁有 ${p.furn[k]||0}</span></div><button data-furn="${k}" ${p.gold<FURN[k].price?'disabled':''}>買</button></div>`).join('')}
   ${SHOP.map(classItem).map(id=>{const it=ITEMS[id],own=p.bag.includes(id);return `<div class="item"><div><strong>${it.n}</strong><span>${desc(it)} · ${it.price} 金幣</span></div><button data-buy="${id}" ${own||p.gold<it.price?'disabled':''}>${own?'已擁有':'購買'}</button></div>`}).join('')}</div>
-  <div><h3>賣出</h3>${p.bag.filter(id=>!Object.values(p.eq).includes(id)).map(id=>{const it=ITEMS[id],v=Math.round(itemValue(it)*.4);return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>可賣 ${v} 金幣</span></div><button data-sell="${id}">賣出</button></div>`}).join('')||'<p class="hint">沒有可以賣的東西（裝備中的不能賣）。</p>'}</div></div>`}
+  <div><h3>賣出素材</h3>${Object.keys(p.mats).filter(k=>p.mats[k]>0&&MATS[k]).map(k=>`<div class="item"><div><strong>${matN(k)} ×${p.mats[k]}</strong><span>每個 ${MATS[k].v} 金幣</span></div><button data-sellm="${k}">賣 1</button></div>`).join('')||'<p class="hint">沒有素材。</p>'}
+  <h3 style="margin-top:12px">賣出裝備</h3>${p.bag.filter(id=>!Object.values(p.eq).includes(id)).map(id=>{const it=ITEMS[id],v=Math.round(itemValue(it)*.4);return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>可賣 ${v} 金幣</span></div><button data-sell="${id}">賣出</button></div>`}).join('')||'<p class="hint">沒有可以賣的東西（裝備中的不能賣）。</p>'}</div></div>`}
  else if(mTab==='smith'){
   h=G+`<div class="skl">${['weapon','armor','acc'].map(s=>{const id=p.eq[s];if(!id)return '';const it=ITEMS[id],pl=p.plus[id]||0,cost=Math.round(itemValue(it)*.5*(pl+1));
    const gain=s==='weapon'?'攻擊 +2':s==='armor'?'防禦 +1、HP +6':'HP +5';
@@ -405,6 +423,14 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.add&&p.pts>0){p.base[d.add]++;p.pts--;recalc();sfx(700,.08,'sine',.04)}
  else if(d.eq){const it=ITEMS[d.eq];if(!canEquip(d.eq))return;p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}
  else if(d.music){setMusic(!musOn)}
+ else if(d.eat){eat(d.eat)}
+ else if(d.cook){cook(d.cook)}
+ else if(d.plant){plant(d.plant);return}
+ else if(d.place){closeMenu();S.placing=d.place;return}
+ else if(d.seed){const s=SEEDS[d.seed];if(p.gold>=s.price){p.gold-=s.price;p.seeds[d.seed]=(p.seeds[d.seed]||0)+1;sfx(880,.1,'sine',.04)}}
+ else if(d.furn){const f=FURN[d.furn];if(p.gold>=f.price){p.gold-=f.price;p.furn[d.furn]=(p.furn[d.furn]||0)+1;toast('買了 '+f.n+'，回小屋擺放吧','#ffd36b');sfx(880,.1,'sine',.04)}}
+ else if(d.sellm){if(p.mats[d.sellm]>0){p.mats[d.sellm]--;p.gold+=MATS[d.sellm].v;sfx(660,.08,'sine',.04)}}
+ else if(d.gfood){const [id,f]=d.gfood.split(':');closeMenu();giveFood(id,f);return}
  else if(d.claim){claimDaily(+d.claim)}
  else if(d.title){p.title=d.title;toast('稱號改為「'+titleText()+'」','#ffd36b')}
  else if(d.up&&0){}

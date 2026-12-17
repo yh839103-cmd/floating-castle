@@ -14,8 +14,12 @@ function makeField(id){
   else if(v<(F.rocky?.42:F.sand?.55:.75))trees.push({x,y,r:22+rnd()*14});
   else rocks.push({x,y,r:11+rnd()*10})}
  const pillars=[];for(let i=0;i<12;i++){if(i===3)continue;const a=i/12*TAU;pillars.push({x:arena.x+Math.cos(a)*(arena.r+20),y:arena.y+Math.sin(a)*(arena.r+20),r:17})}
- return {kind:'field',fi:id,home:id===-2?-1:0,F,size,arena,start,trees,rocks,pools,pillars,bld:[],acts:[],
-  solids:trees.concat(rocks,pillars),pat:makePattern(F.pal),pal:F.pal}}
+ const nodes=fieldNodes(F,id);let lake=null;
+ for(const pl of pools.slice(0,3))nodes.push({k:'fish',n:'釣魚',ft:'swamp',x:pl.x,y:pl.y-pl.ry-18,px:pl.x,py:pl.y});
+ if(F.snow){lake={x:1480,y:1300,r:110,ice:true};nodes.push({k:'fish',n:'冰釣',ft:'snow',x:lake.x,y:lake.y-lake.r*.66-22,px:lake.x,py:lake.y-lake.r*.66+26})}
+ const sol=trees.concat(rocks,pillars).filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40);if(lake)sol.push({x:lake.x,y:lake.y,r:lake.r*.66/.8});
+ return {kind:'field',fi:id,home:id===-2?-1:0,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
+  solids:sol,pat:makePattern(F.pal),pal:F.pal}}
 
 function edgeTrees(size,gaps,n){const trees=[];
  for(let i=0;i<n;i++){const e=rnd()*4|0,t=rnd()*size;const x=e===0?30+rnd()*50:e===1?size-30-rnd()*50:t,y=e===2?30+rnd()*50:e===3?size-30-rnd()*50:t;
@@ -35,6 +39,7 @@ function makeTown(){
  acts.push({k:'guild',n:'莉亞',x:1030,y:338,npc:'lia'});
  acts.push({k:'board',n:'公會告示板',x:1195,y:420});
  acts.push({k:'road_v',n:'往晨霧村',x:650,y:1255});
+ acts.push({k:'fish',n:'噴水池釣魚',x:560,y:690,ft:'fountain',px:620,py:640});
  const trees=edgeTrees(size,[{x:650,y:size}],46);
  const solids=bld.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,rect:true})).concat([{x:fountain.x,y:fountain.y,r:fountain.r/.8},{x:gate.x,y:gate.y-10,r:40}],trees);
  return {kind:'town',fi:0,home:0,size,start,bld,gate,fountain,acts,trees,rocks:[],pools:[],pillars:[],solids,pat:makeCobble(),grass:makePattern(GRASS)}}
@@ -45,19 +50,20 @@ function makeVillage(){
  const bld=[
   {k:'elderh',n:'村長家',x:120,y:150,w:230,h:150,roof:'#7a5a3a',wall:'#e0d2b4'},
   {k:'shop',n:'雜貨鋪',x:760,y:150,w:210,h:140,roof:'#b0563a',wall:'#e0d2b4'},
-  {k:'home',n:'你的小屋',x:130,y:650,w:200,h:140,roof:'#3f6a8a',wall:'#d8c9a8'},
-  {k:'barn',n:'倉庫',x:780,y:660,w:190,h:130,roof:'#5a5f4e',wall:'#c9bea6'}];
+  {k:'home',n:'你的小屋',x:130,y:650,w:200,h:140,roof:'#3f6a8a',wall:'#d8c9a8'}];
+ const pond={x:850,y:880,r:95};
  const well={x:550,y:430,r:40};
  const acts=[
   {k:'elder',n:'艾德村長',x:235,y:336,npc:'elder'},
   {k:'shop',n:'雜貨鋪',x:865,y:316},
-  {k:'home',n:'小屋休息',x:230,y:816},
+  {k:'home',n:'進小屋',x:230,y:816},
+  {k:'fish',n:'釣魚',x:850,y:790,ft:'village',px:850,py:870},
+  {k:'plot',i:0,n:'菜園',x:400,y:700},{k:'plot',i:1,n:'菜園',x:470,y:700},{k:'plot',i:2,n:'菜園',x:400,y:770},{k:'plot',i:3,n:'菜園',x:470,y:770},
   {k:'road_n',n:'往起始之鎮',x:550,y:70},
   {k:'road_s',n:'往新手原野',x:550,y:1040}];
  const trees=edgeTrees(size,[{x:550,y:0},{x:550,y:size}],40);
- for(let i=0;i<8;i++){const x=380+rnd()*340,y=760+rnd()*180;if(Math.abs(x-550)>70)trees.push({x,y,r:18+rnd()*8})}
- const solids=bld.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,rect:true})).concat([{x:well.x,y:well.y,r:well.r/.8}],trees);
- return {kind:'town',village:true,fi:-1,home:-1,size,start,bld,well,acts,trees,rocks:[],pools:[],pillars:[],solids,pat:makePattern(GRASS)}}
+ const solids=bld.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,rect:true})).concat([{x:well.x,y:well.y,r:well.r/.8},{x:pond.x,y:pond.y+8,r:pond.r*.72/.8}],trees.filter(t=>Math.hypot(t.x-pond.x,t.y-pond.y)>pond.r+30));
+ return {kind:'town',village:true,fi:-1,home:-1,size,start,bld,well,pond,acts,trees,rocks:[],pools:[],pillars:[],solids,pat:makePattern(GRASS)}}
 
 function moveC(e,dx,dy){e.x+=dx;e.y+=dy;
  for(const s of WD.solids){

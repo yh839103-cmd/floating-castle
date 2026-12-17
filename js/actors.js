@@ -15,7 +15,7 @@ function newChar(o){o=o||{};const cls=o.cls||'sword',C=CLASSES[cls];
  Object.assign(p,{r:14,hp:0,max:0,lv:1,xp:0,pts:0,cls,name:o.name||'旅人',look:o.look||{hs:0,hc:'#e9d9b0',cloak:'#14706e'},base:{...C.base},
   eq:{weapon:C.start,armor:'armor0',acc:null},bag:[C.start,'armor0'],plus:{},
   mast:{atk:{lv:1,xp:0},s1:{lv:1,xp:0},s2:{lv:1,xp:0}},gold:120,pot:3,unlocked:0,cleared:[],party:[],
-  story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[],stat:{kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0},ach:[],title:null,daily:null});
+  story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[],stat:{kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0},ach:[],title:null,daily:null});lifeInit();
  resetActor();recalc();p.hp=p.max}
 function resetActor(){Object.assign(p,{face:-Math.PI/2,act:null,actT:0,actD:0,combo:0,comboT:0,inv:0,buf:null,bufT:0,cd:{s1:0,s2:0,dg:0,pot:0},vx:0,vy:0,swing:null,tick:0,hitset:null,moving:false,poison:0,ptick:0,rage:0,venom:0,slow:0})}
 const classItem=id=>{const it=ITEMS[id];return it&&it.slot==='weapon'&&it.wt!==p.cls&&EQUIV[id]&&EQUIV[id][p.cls]?EQUIV[id][p.cls]:id};
@@ -29,8 +29,9 @@ function recalc(){
  p.atk=Math.round(4+str*1.2+g.atk);p.def=Math.round(vit+g.def);p.res=g.res;
  const ratio=p.max?p.hp/p.max:1;p.max=60+vit*10+p.lv*8+g.hp+CLASSES[p.cls].hp;p.hp=Math.min(p.max,Math.round(p.max*ratio));
  p.crit=.05+agi*.01+g.crit+(p.cls==='dagger'?.1:0);p.spd=170+agi*5;
+ if(p.buff){const v=buffV();if(v.hp){p.max=Math.round(p.max*(1+v.hp));p.hp=Math.min(p.max,Math.round(p.max*ratio))}if(v.spd)p.spd=Math.round(p.spd*(1+v.spd));if(v.crit)p.crit+=v.crit;if(v.def)p.def+=v.def}
  if(partnerHere()){p.def+=3;p.crit+=.03}}
-const atkMul=()=>p.rage>0?1.4:1;
+const atkMul=()=>(p.rage>0?1.4:1)*(1+(p.buff?buffV().atk||0:0));
 const mm=k=>1+(p.mast[k].lv-1)*.06;
 const xpNeed=()=>p.lv*40+20;
 function gainMast(k,v){const m=p.mast[k];if(m.lv>=10)return;m.xp+=v;if(m.xp>=m.lv*12){m.xp=0;m.lv++;toast(CLASSES[p.cls].sk[k].n+' 熟練度提升到 '+m.lv,'#7dffe0')}}
@@ -90,6 +91,7 @@ function killFoe(e,src){
  gainXP(src===p?F.xp:Math.round(F.xp*.7));
  S.orbs.push({k:'gold',x:e.x,y:e.y,v:rint(F.gold[0],F.gold[1]),t:0});
  if(R()<.3)S.orbs.push({k:'heal',x:e.x+10,y:e.y+4,t:0});
+ if(['rabbit','wolf','snowwolf','vulture','crab','scorp'].includes(e.k)&&R()<.28){addMat('meat',1);toast('獲得 獸肉','#e8b0a0')}
  if(R()<.16)loot(pick(F.drops));
  if(!S.gate&&S.kills>=S.need){S.gate=true;storyOnGate();banner('北方祭壇已開啟','沿著小路往北，挑戰 '+BOSSES[WD.F.boss].n);sfx(520,.5,'sine',.06);
   const pb=S.bots.find(b=>b.party);if(pb)say(pb,'祭壇開了，走吧！')}}

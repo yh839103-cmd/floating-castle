@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),act:$('b-act')};
 let worldT=8;
-const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily'];
+const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -11,23 +11,24 @@ function applySave(s){
  newChar({cls:s.cls||'sword',name:s.name,look:s.look});
  for(const k of SAVEKEYS)if(s[k]!==undefined&&s[k]!==null)p[k]=s[k];
  if(s.v===1){p.story=Math.min(7,5+(s.cleared||[]).length);p.unlocked=Math.max(1,s.unlocked||1);p.rel={...REL0,rin:15}}
- p.rel={...REL0,...p.rel};p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.stat={kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0,...(p.stat||{})};p.ach=p.ach||[];p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
+ p.rel={...REL0,...p.rel};p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.stat={kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0,...(p.stat||{})};p.ach=p.ach||[];lifeInit();p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
  p.party=(p.party||[]).filter(c=>COMP[c]);p.bag=p.bag.filter(id=>ITEMS[id]);p.max=0;recalc();p.hp=p.max}
 
 function enterScene(id,title){
  const oldBots=S&&S.mode!=='title'?S.bots:null;
- WD=id===0?makeTown():id===-1?makeVillage():makeField(id);
+ WD=id===0?makeTown():id===-1?makeVillage():id===-3?makeHouse():makeField(id);
  S={t:0,mode:title?'title':'play',kills:0,need:WD.F?WD.F.need:0,gate:false,sealed:false,boss:null,portal:null,shake:0,hurt:0,banner:null,
   fx:[],nums:[],orbs:[],foes:[],bots:[],shots:[],clouds:[],rings:[],rains:[],respawn:[],botRespawn:[],toasts:[],endT:0,saveT:30,near:null,shown:false};
  resetActor();p.x=WD.start.x;p.y=WD.start.y;cam.x=p.x;cam.y=p.y;
  if(!title){partTemps(oldBots);dailyGen();p.party.forEach((cid,i)=>S.bots.push(partyBot(cid,i,p.x+(i?34:-34),p.y+30)));recalc()}
  if(WD.kind==='town'){
   p.talked={};
-  const n=WD.village?4:8;for(let i=0;i<n;i++)S.bots.push(wanderBot(200+R()*(WD.size-400),300+R()*(WD.size-500),WD.village?rint(1,4):rint(2,14)));
+  const n=WD.house?0:WD.village?4:8;for(let i=0;i<n;i++)S.bots.push(wanderBot(200+R()*(WD.size-400),300+R()*(WD.size-500),WD.village?rint(1,4):rint(2,14)));
   if(id===0&&p.story>=5&&p.rel.kaz>-50)WD.acts.push({k:'kaz',n:'銀狐 Kaz',x:880,y:400,npc:'kaz'});
   if(id===0&&(fl('tao')==='helped'||fl('tao')==='bandage'))WD.acts.push({k:'tao',n:'阿陶',x:430,y:800,npc:'tao'});
   if(id===0&&fl('he')==='left'&&!fl('heNews')){p.flags.heNews=1;chat('系統','霧沼濕地又有一名冒險者失聯了','sys')}
-  if(!title){banner(id===0?'起始之鎮':'晨霧村',id===0?'旅店招募隊友、道具店買藥水，整備好就去北邊的迷宮之門':'浮城最底層的小村子');save();
+  if(WD.house&&p.partner&&!p.party.includes(p.partner)&&COMP[p.partner]){const c=COMP[p.partner],b=makeBot({name:c.n,cls:c.cls,lv:p.lv,x:260,y:300,cloak:c.cloak,hair:c.hair,hs:c.hs});b.home=true;S.bots.push(b);setTimeout(()=>say(b,'歡迎回家。'),600)}
+  if(!title){banner(id===0?'起始之鎮':id===-3?'你的小屋':'晨霧村',id===0?'旅店招募隊友、道具店買藥水，整備好就去北邊的迷宮之門':id===-3?'舒適度 '+comfort()+'。床可以休息存檔，爐灶可以料理':'浮城最底層的小村子');save();
    if(p.pending&&id===0){const k=p.pending;p.pending=null;setTimeout(()=>runDialog(DLG[k]),400)}}}
  else{const F=WD.F;for(let i=0;i<7;i++)spawnFoe(pick(F.foes));for(let i=0;i<2;i++)S.bots.push(wanderBot(300+R()*1400,900+R()*900,rint(F.lv,F.lv+4)));
   banner((id>0?'第 '+id+' 層 · ':'')+F.n,'擊倒 '+F.need+' 隻怪物，打開北方祭壇');
@@ -49,22 +50,30 @@ const paused=()=>menuOpen||!!dlg||creating;
 function rest(){p.talked={};p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
 function interact(a){
  if(a.npc)return talkNPC(a.npc);
+ if(a.k==='fish')return startFish(a);
+ if(a.k==='gather')return gather(a);
+ if(a.k==='plot')return plotAct(a);
+ if(a.k==='bed')return homeRest();
+ if(a.k==='stove')return openMenu(['cook','bag']);
+ if(a.k==='door')return enterScene(-1);
+ if(a.k==='furn')return pickupFurn(a);
  if(a.k==='road_n'){if(p.story<4){runDialog([{who:'elder',t:'先別急著去鎮上。南邊原野還沒練好，去了也只是送命。'}]);return}return enterScene(0)}
  if(a.k==='road_s')return enterScene(-2);
  if(a.k==='road_v')return enterScene(-1);
- if(a.k==='home')return rest();
+ if(a.k==='home')return enterScene(-3);
+ if(a.k==='inn')return openMenu(['inn','cook']);
  if(a.k==='board')return openMenu(['daily','board']);
  openMenu([a.k])}
 function press(a){if(!S||S.mode!=='play'||paused())return;
  if(a==='pot'){usePotion();return}
- if(a==='act'){if(S.near)interact(S.near);return}
+ if(a==='act'){if(S.fish)return fishPress();if(S.placing)return placeFurn();if(S.near)interact(S.near);return}
  p.buf=a;p.bufT=.28}
 const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'dg',shift:'dg',q:'pot',e:'act',f:'act'};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(creating)return;
  if(dlg){if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
  if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
- if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','party','rel','story','daily','ach']);return}
+ if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','daily','ach']);return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null});
@@ -75,7 +84,7 @@ cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clie
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 for(const k in btns)btns[k].addEventListener('pointerdown',e=>{e.preventDefault();press(k)});
-$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused())openMenu(['stat','eq','sk','party','rel','story','daily','ach'])});
+$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu(WD.house?['decor','bag','stat','eq','sk','party','rel','story','daily','ach']:['stat','eq','sk','bag','party','rel','story','daily','ach'])}});
 $('rotSkip').addEventListener('click',()=>$('rot').classList.remove('need'));
 
 function goFull(){try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)
@@ -97,8 +106,9 @@ function update(dt){
  playerUpdate(dt,mx,my,ml);
  checkTriggers();if(dlg)return;liveUpdate(dt);
 
- if(WD.kind==='town'){let best=null,bd=75;for(const a of WD.acts){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'?best:null}
- else{S.near=null;const A=WD.arena;if(S.mode==='play'&&S.gate&&!S.sealed&&!S.boss&&dist(p,A)<A.r-60)startBoss();
+ {let best=null,bd=75;for(const a of lifeNearList()){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'&&!S.fish?best:null}
+ fishUpdate(dt,ml);buffTick(dt);
+ if(WD.kind==='field'){const A=WD.arena;if(S.mode==='play'&&S.gate&&!S.sealed&&!S.boss&&dist(p,A)<A.r-60)startBoss();
   if(S.portal&&S.mode==='play'&&dist(p,S.portal)<38){toast(WD.home===-1?'回到晨霧村':'回到起始之鎮');goHome();return}
   S.saveT-=dt;if(S.saveT<=0){S.saveT=30;save()}}
 
