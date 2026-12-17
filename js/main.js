@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),act:$('b-act')};
 let worldT=8;
-const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff'];
+const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -29,7 +29,8 @@ function enterScene(id,title){
   if(id===0&&fl('he')==='left'&&!fl('heNews')){p.flags.heNews=1;chat('系統','霧沼濕地又有一名冒險者失聯了','sys')}
   if(WD.house&&p.partner&&!p.party.includes(p.partner)&&COMP[p.partner]){const c=COMP[p.partner],b=makeBot({name:c.n,cls:c.cls,lv:p.lv,x:260,y:300,cloak:c.cloak,hair:c.hair,hs:c.hs});b.home=true;S.bots.push(b);setTimeout(()=>say(b,'歡迎回家。'),600)}
   if(!title){banner(id===0?'起始之鎮':id===-3?'你的小屋':'晨霧村',id===0?'旅店招募隊友、道具店買藥水，整備好就去北邊的迷宮之門':id===-3?'舒適度 '+comfort()+'。床可以休息存檔，爐灶可以料理':'浮城最底層的小村子');save();
-   if(p.pending&&id===0){const k=p.pending;p.pending=null;setTimeout(()=>runDialog(DLG[k]),400)}}}
+   if(p.pending&&id===0){const k=p.pending;p.pending=null;setTimeout(()=>runDialog(DLG[k],()=>runDialog(pendingCards())),400)}
+   else if(p.pendCard&&id===0)setTimeout(()=>runDialog(pendingCards()),400)}}
  else{const F=WD.F;for(let i=0;i<7;i++)spawnFoe(pick(F.foes));for(let i=0;i<2;i++)S.bots.push(wanderBot(300+R()*1400,900+R()*900,rint(F.lv,F.lv+4)));
   banner((id>0?'第 '+id+' 層 · ':'')+F.n,'擊倒 '+F.need+' 隻怪物，打開北方祭壇');
   if(id>0&&p.rel.kaz<=-50&&R()<.45){spawnFoe('kaz');chat('kaz','又是你。這次別想活著回去。','near')}

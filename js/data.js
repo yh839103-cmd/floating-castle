@@ -70,6 +70,20 @@ const ITEMS={
  rin_charm:{n:'凜的麵包香囊',slot:'acc',r:2,str:5,vit:5,hp:60},
  mika_string:{n:'Mika 的弓弦手環',slot:'acc',r:2,agi:7,crit:.06},
  dou_leaf:{n:'豆花的藥草護符',slot:'acc',r:2,vit:7,hp:90,res:1},
+ cog:{n:'齒輪劍',slot:'weapon',wt:'sword',r:1,atk:42,crit:.05},
+ g_cog:{n:'齒輪巨劍',slot:'weapon',wt:'great',r:1,atk:58},
+ d_cog:{n:'齒輪雙刃',slot:'weapon',wt:'dagger',r:1,atk:33,crit:.12},
+ b_cog:{n:'齒輪連弩',slot:'weapon',wt:'bow',r:1,atk:42,crit:.06},
+ storm:{n:'風暴劍',slot:'weapon',wt:'sword',r:1,atk:52,crit:.06},
+ g_storm:{n:'風暴巨劍',slot:'weapon',wt:'great',r:1,atk:72,crit:.03},
+ d_storm:{n:'風暴雙刃',slot:'weapon',wt:'dagger',r:1,atk:41,crit:.13},
+ b_storm:{n:'風暴長弓',slot:'weapon',wt:'bow',r:1,atk:52,crit:.07},
+ cogmail:{n:'齒輪鎧',slot:'armor',r:1,def:34,hp:120},
+ petal:{n:'花瓣披風',slot:'armor',r:1,def:38,hp:140,agi:3},
+ stormplate:{n:'雷紋重甲',slot:'armor',r:1,def:45,hp:170},
+ spring:{n:'發條心臟',slot:'acc',r:2,str:12,vit:10,hp:180},
+ seed:{n:'記憶之種',slot:'acc',r:2,agi:12,vit:10,hp:200,res:1},
+ thunder:{n:'雷鳴徽章',slot:'acc',r:2,str:16,agi:10,hp:220},
  inkrobe:{n:'墨紋法袍',slot:'armor',r:1,def:28,hp:95,agi:2},
  quill:{n:'銀羽筆墜',slot:'acc',r:1,str:4,agi:4},
  tome:{n:'無名者之書',slot:'acc',r:2,str:10,agi:8,vit:8,hp:150,res:1},
@@ -78,7 +92,8 @@ const ITEMS={
  crown:{n:'藤后之冠',slot:'acc',r:2,str:6,agi:4,hp:60,res:1}};
 const EQUIV={sword0:{great:'great0',dagger:'dag0',bow:'bow0'},fang:{great:'g_fang',dagger:'d_fang',bow:'b_fang'},sword1:{great:'g_steel',dagger:'d_steel',bow:'b_steel'},
  sword_s:{great:'great_s',dagger:'dag_s',bow:'bow_s'},reed:{great:'g_reed',dagger:'d_reed',bow:'b_reed'},
- frost:{great:'g_frost',dagger:'d_frost',bow:'b_frost'},rune:{great:'g_rune',dagger:'d_rune',bow:'b_rune'},sun:{great:'g_sun',dagger:'d_sun',bow:'b_sun'},sting:{great:'g_sting',dagger:'d_sting',bow:'b_sting'}};
+ frost:{great:'g_frost',dagger:'d_frost',bow:'b_frost'},rune:{great:'g_rune',dagger:'d_rune',bow:'b_rune'},sun:{great:'g_sun',dagger:'d_sun',bow:'b_sun'},sting:{great:'g_sting',dagger:'d_sting',bow:'b_sting'},
+ cog:{great:'g_cog',dagger:'d_cog',bow:'b_cog'},storm:{great:'g_storm',dagger:'d_storm',bow:'b_storm'}};
 const SHOP=['sword_s','armor_s','ring_s'];
 const POTION={n:'回復藥水',price:30,heal:70};
 const GIFTS={flower:{n:'野花束',price:40},sweet:{n:'蜂蜜點心',price:25},tea:{n:'高山茶葉',price:35}};
@@ -101,6 +116,12 @@ const FOES={
  vulture:{n:'斷崖禿鷹',hp:360,r:16,spd:210,dmg:40,xp:190,gold:[55,85],drops:['sun','charm']},
  page:{n:'書頁怪',hp:420,r:15,spd:90,dmg:46,xp:260,gold:[70,100],ranged:true,shot:'#f4ecd8',drops:['sting','inkrobe','quill']},
  ink:{n:'墨影',hp:560,r:16,spd:200,dmg:54,xp:290,gold:[75,110],drops:['inkrobe','quill']},
+ gear:{n:'齒輪蟲',hp:620,r:15,spd:175,dmg:62,xp:330,gold:[90,130],drops:['cog','cogmail']},
+ steam:{n:'蒸汽守衛',hp:760,r:18,spd:80,dmg:60,xp:360,gold:[95,140],ranged:true,armor:.3,shot:'#e0e0e0',drops:['cog','cogmail']},
+ moth:{n:'鏡蝶',hp:680,r:15,spd:110,dmg:64,xp:390,gold:[100,150],ranged:true,slow:1,shot:'#e8c8ff',drops:['petal','storm']},
+ thorn:{n:'荊棘人偶',hp:950,r:16,spd:120,dmg:72,xp:420,gold:[110,160],psn:3,drops:['petal']},
+ hawk:{n:'雷鷹',hp:860,r:16,spd:235,dmg:80,xp:470,gold:[120,170],drops:['storm','stormplate']},
+ knight:{n:'風暴騎士',hp:1400,r:18,spd:110,dmg:94,xp:540,gold:[140,200],armor:.35,drops:['storm','stormplate']},
  kaz:{n:'銀狐 Kaz',hp:300,r:14,spd:190,dmg:16,xp:140,gold:[90,130],drops:['ring','charm']}};
 const BOSSES={
  hornking:{n:'原野之主 · 角兔王',hp:380,r:30,xp:90,gold:120,drop:'earring',ai:'golem',dm:.5},
@@ -108,6 +129,9 @@ const BOSSES={
  vine:{n:'霧沼之主 · 千觸藤后',hp:1700,r:48,xp:480,gold:650,drop:'crown',ai:'vine',dm:1,add:'frog'},
  whitewolf:{n:'雪原之主 · 白鬃巨狼',hp:2600,r:42,xp:900,gold:900,drop:'whitefang',ai:'golem',dm:1.5,sp:1.3},
  statue:{n:'遺跡之主 · 雙面石像',hp:3600,r:46,xp:1300,gold:1200,drop:'twinface',ai:'vine',dm:1.8,add:'golemling'},
+ puppet:{n:'工坊之主 · 發條巨偶',hp:9000,r:44,xp:3400,gold:2800,drop:'spring',ai:'golem',dm:2.9,sp:1.25},
+ mtree:{n:'花園之主 · 記憶之樹',hp:11000,r:50,xp:4200,gold:3300,drop:'seed',ai:'vine',dm:3.3,add:'moth'},
+ twins:{n:'迴廊之主 · 雷鳴雙騎',hp:13500,r:46,xp:5200,gold:4000,drop:'thunder',ai:'golem',dm:3.7,sp:1.5},
  librarian:{n:'書庫之主 · 無面司書',hp:6500,r:46,xp:2600,gold:2200,drop:'tome',ai:'vine',dm:2.3,add:'ink'},
  scorpq:{n:'赤砂之主 · 沙蠍女王',hp:4800,r:44,xp:1800,gold:1600,drop:'sting',ai:'golem',dm:2,sp:1.15,psn:3}};
 
@@ -127,7 +151,13 @@ const FLOORS=[
  {n:'赤砂斷崖',need:10,foes:['scorp','vulture','scorp'],boss:'scorpq',lv:18,sand:true,
   pal:{g:'#d2a86a',d:['#c89a5c','#dcb47a','#be9050','#e4c08a'],fl:['rgba(170,90,50,.5)','rgba(240,220,170,.6)'],tree:['#6a7a3a','#8a9a4a','#a8b860'],path:'rgba(160,110,60,.45)',rock:'#9a6a48'}},
  {n:'沉默書庫',need:10,foes:['page','page','ink'],boss:'librarian',lv:22,rocky:true,ink:true,
-  pal:{g:'#3a3448',d:['#443c54','#322c40','#4c445e','#2a2438'],fl:['rgba(200,180,255,.45)','rgba(255,240,200,.35)'],tree:['#2a2a3a','#4a3a5a','#6a5a8a'],path:'rgba(180,160,120,.35)',rock:'#5a4a3a'}}];
+  pal:{g:'#3a3448',d:['#443c54','#322c40','#4c445e','#2a2438'],fl:['rgba(200,180,255,.45)','rgba(255,240,200,.35)'],tree:['#2a2a3a','#4a3a5a','#6a5a8a'],path:'rgba(180,160,120,.35)',rock:'#5a4a3a'}},
+ {n:'鏽蝕工坊',need:10,foes:['gear','gear','steam'],boss:'puppet',lv:26,rocky:true,rust:true,
+  pal:{g:'#5a4636',d:['#644e3c','#4e3c2e','#6e5642','#46362a'],fl:['rgba(255,170,80,.45)','rgba(200,200,200,.3)'],tree:['#3a3a3a','#5a4a3a','#7a6a4a'],path:'rgba(140,110,80,.5)',rock:'#7a5a3a'}},
+ {n:'倒懸花園',need:10,foes:['moth','thorn','moth'],boss:'mtree',lv:30,garden:true,
+  pal:{g:'#5a6a5a',d:['#647a62','#4e5e4e','#6e866a','#465646'],fl:['rgba(255,170,210,.7)','rgba(220,200,255,.6)'],tree:['#4a3a5a','#8a4a7a','#e08ab8'],path:'rgba(220,190,210,.35)',rock:'#8a8090'}},
+ {n:'風暴迴廊',need:10,foes:['hawk','knight','hawk'],boss:'twins',lv:34,storm:true,rocky:true,
+  pal:{g:'#3a4658',d:['#445266','#323e4e','#4c5a70','#2c3644'],fl:['rgba(160,200,255,.5)','rgba(255,240,150,.4)'],tree:['#24303e','#34465a','#4a6480'],path:'rgba(150,170,200,.35)',rock:'#5a6478'}}];
 const MAXFLOOR=FLOORS.length-1;
 const getFloor=id=>id===-2?MEADOW:FLOORS[id];
 
@@ -144,8 +174,10 @@ const NPCS={
  elder:{n:'艾德村長',role:'晨霧村村長',c:'#8a6a4a',like:'tea'},
  lia:{n:'莉亞',role:'冒險者公會櫃台',c:'#6b4a8f',like:'flower'},
  kaz:{n:'銀狐 Kaz',role:'獨行劍客',c:'#9aa3b5',like:'none'},
- tao:{n:'阿陶',role:'小攤販',c:'#7a8a3a',like:'sweet'}};
-const REL0={rin:0,mika:0,dou:0,elder:10,lia:0,kaz:0};
+ tao:{n:'阿陶',role:'小攤販',c:'#7a8a3a',like:'sweet'},
+ gran:{n:'葛蘭',role:'老工程師',c:'#8a6a3a',like:'tea'},
+ sel:{n:'白鴉 · 賽勒',role:'留守者首領',c:'#d8d8e0',like:'none'}};
+const REL0={rin:0,mika:0,dou:0,elder:10,lia:0,kaz:0,gran:5,sel:-10};
 
 const BOTNAMES=['阿哲','KaiTW','夜鴉','白麻糬','小海','Yuna_7','鐵蛋','Lumi','老王不在','星屑','Nori','綠茶','阿布','Sora99','蘿蔔糕','黑貓'];
 const BOTCLOAK=['#8a5a2b','#3b6e8f','#6b4a8f','#2f7a4a','#9a3d3d','#5a5f6e','#b07a2a'];

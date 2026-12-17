@@ -21,6 +21,8 @@ const ACH=[
  {id:'cook10',n:'浮城廚師',d:'做出 10 道料理',title:'浮城廚師',c:()=>p.stat.cook>=10,pr:()=>[p.stat.cook,10]},
  {id:'farm',n:'小農夫',d:'收成 20 份作物',title:'小農夫',c:()=>p.stat.harvest>=20,pr:()=>[p.stat.harvest,20]},
  {id:'cozy',n:'溫暖的家',d:'家的舒適度達到 30',title:'有家的人',c:()=>comfort()>=30,pr:()=>[comfort(),30]},
+ {id:'reso10',n:'眾人的希望',d:'鐘的共鳴達到 10',title:'眾人的希望',c:()=>p.story>=11&&reso()>=10,pr:()=>[Math.min(reso(),10),10]},
+ {id:'part2a',n:'風暴的另一邊',d:'突破第 9 層',title:'看見地面的人',c:()=>p.story>=14,pr:()=>[Math.max(0,Math.min(p.story,14)-11),3]},
  {id:'part1',n:'書庫的見證者',d:'看完第一部的結局',title:'書庫的見證者',c:()=>p.story>=11,pr:()=>[Math.min(p.story,11),11]}];
 let achT=1;
 function checkAch(dt){achT-=dt;if(achT>0)return;achT=1;

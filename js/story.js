@@ -11,7 +11,10 @@ const QUESTS=[
  '突破第 4 層 · 沉眠遺跡',
  '突破第 5 層 · 赤砂斷崖',
  '突破第 6 層 · 沉默書庫',
- '第一部完：第二部製作中，先完成隊友的個人故事吧'];
+ '突破第 7 層 · 鏽蝕工坊',
+ '突破第 8 層 · 倒懸花園',
+ '突破第 9 層 · 風暴迴廊',
+ '第二部待續：提高「鐘的共鳴」，讓更多人站在你這邊'];
 const CHAPTERS=[
  {at:0,n:'序章',t:'光之夜',d:'天空裂開，你在浮城最底層的晨霧村醒來。'},
  {at:1,n:'第一章',t:'晨霧村',d:'在新手原野學會戰鬥，打倒角兔王。'},
@@ -22,7 +25,19 @@ const CHAPTERS=[
  {at:8,n:'第六章',t:'壁畫',d:'沉眠遺跡的壁畫說，我們不是第一批被拉上來的人。'},
  {at:9,n:'第七章',t:'鐘守',d:'赤砂斷崖上，白衣的鐘守伊芙現身。'},
  {at:10,n:'第八章',t:'沉默書庫',d:'在禁忌的書庫裡，尋找降落之鐘的真相。'},
- {at:11,n:'終章',t:'第一部 完',d:'第一部的故事結束了。第二部，製作中。'}];
+ {at:11,n:'第二部 · 第九章',t:'鏽蝕工坊',d:'浮城是一台巨大的機器。老工程師葛蘭說，鐘有一百條繩子。'},
+ {at:12,n:'第十章',t:'倒懸花園',d:'天空在腳下的花園裡，藏著所有被遺忘的記憶。'},
+ {at:13,n:'第十一章',t:'風暴迴廊',d:'白鴉賽勒和留守者擋在迴廊上。城上，也有人不想回家。'},
+ {at:14,n:'待續',t:'眾人之鐘',d:'第二部的下一段，製作中。'}];
+/* 鐘的共鳴：你一路上幫過的人、建立的關係，會變成願意一起拉鐘繩的人 */
+function reso(){const f=fl;let r=0;
+ if(f('tao')==='helped')r+=2;else if(f('tao')==='bandage')r+=1;
+ if(f('he')==='helped')r+=2;if(f('letters')==='bring')r+=1;if(f('truthBook')==='share')r+=2;if(f('promise'))r+=2;if(f('names'))r+=1;if(f('rememberEve'))r+=1;if(f('selJoin'))r+=3;if(f('granTrust'))r+=1;
+ r+=['rin','mika','dou'].filter(k=>p.side[k]===2).length;
+ r+=Object.keys(p.rel).filter(k=>p.rel[k]>=40).length;
+ r+=Math.min(5,p.stat.sos||0)+Math.min(3,Math.floor((p.stat.invites||0)/2));
+ if(p.partner)r+=1;return r}
+const RESOMAX=25;
 const chapterOf=st=>{let c=CHAPTERS[0];for(const x of CHAPTERS)if(st>=x.at)c=x;return c};
 function chapterCard(c){return [{t:c.n,sub:c.t,title:1,mood:'dark'}]}
 function recap(){const f=k=>fl(k),r=[];
@@ -37,6 +52,9 @@ function recap(){const f=k=>fl(k),r=[];
  if(f('vision'))r.push('你碰了北壁的壁畫，看見了伊芙。');
  if(f('route'))r.push(f('route')==='climb'?'你決定：往上爬是唯一的路。':'你決定：要找出別的方法。');
  if(f('promise'))r.push('你答應伊芙，要讓所有人都回家。');if(f('sacrifice'))r.push('你對伊芙說，要由你來敲鐘。');
+ if(f('granTrust'))r.push('葛蘭決定賭在你們身上。');if(f('names'))r.push('你抄下了齒輪上三百一十二個名字。');
+ if(f('shuoBye'))r.push('你讓 Kaz 和朔的殘影好好道別。');if(f('rememberEve'))r.push('你答應會記得伊芙。');if(f('inviteEve'))r.push('你邀請伊芙一起回到地面。');
+ if(f('selJoin'))r.push('白鴉賽勒加入了眾人之鐘。');
  if(f('truthBook'))r.push({share:'你把書庫的真相告訴了所有人。',hide:'你把書庫的真相藏了起來。'}[f('truthBook')]);
  if(p.partner)r.push('你和 '+NPCS[p.partner].n+' 成為了伴侶。');
  return r}
@@ -202,7 +220,7 @@ const DLG={
  f6_all:[{who:'eve',t:'……好。那我也想看看，那樣的結局。',ex:'smile',mood:'warm'},{go:'f6_end'}],
  f6_guard:[{who:'eve',t:'那就別放開他們的手。這裡的人，常常就是在放手的那一刻消失的。',ex:'sad'},{go:'f6_end'}],
  f6_maker:[{who:'eve',t:'……你是第一個問這個問題的人。',ex:'sad',mood:'dream',fx:'flash'},{who:'eve',t:'答案在第一百層。我也不知道。'},{go:'f6_end'}],
- f6_end:[{t:'書頁停止了飄動。整座城，又往下沉了一點。',mood:'dream',fx:'shake'},{t:'—— 百層浮城 · 第一部 完 ——',title:1,sub:'謝謝你玩到這裡。第二部製作中。',mood:'dark'}],
+ f6_end:[{t:'書頁停止了飄動。整座城，又往下沉了一點。',mood:'dream',fx:'shake'},{t:'—— 百層浮城 · 第一部 完 ——',title:1,sub:'謝謝你玩到這裡。故事還沒結束。',mood:'dark'}],
  f6_book:[
   {t:'書庫最深處，有一本被鎖鏈綁住的厚書。封面上寫著：「鐘守名錄」。',mood:'dream'},
   {t:'裡面寫滿了名字。每一個名字後面，都寫著同一句話：「城已落地，鐘守留下。」',mood:'dark'},
@@ -214,6 +232,104 @@ const DLG={
    {t:'先藏起來，免得大家恐慌。',set:{truthBook:'hide'},aff:{kaz:4},go:'f6_hide'}]}],
  f6_share:[{t:'你把書抱在懷裡。這麼重的東西，一個人拿不動。',mood:'warm'}],
  f6_hide:[{t:'你把書塞回書架最深處。有些話，還不是說出來的時候。',mood:'dark'}],
+
+ t_gran:[
+  {t:'迷宮之門前，一個戴著護目鏡的老人正把耳朵貼在門上。',mood:'warm'},
+  {who:'gran',t:'噓——你聽。門的另一邊，有齒輪在轉。'},
+  {who:'gran',t:'我是葛蘭，以前在地面修鐘樓。被拉上來以後，我一直在聽這座城的聲音。'},
+  {who:'gran',t:'書庫的事我聽說了。「眾人之鐘」……如果真的有這種東西，答案一定在第七層的工坊裡。',ch:[
+   {t:'帶我去看。',aff:{gran:5},go:'t_gran_a'},
+   {t:'你為什麼相信我們？',go:'t_gran_b'}]}],
+ t_gran_a:[{who:'gran',t:'哈！好，年輕人就是要這樣。我老了爬不動，你們先去，我隨後就到。',ex:'smile'}],
+ t_gran_b:[{who:'gran',t:'因為整座鎮上，只有你們從書庫活著回來，還把真相帶了下來。',ex:'smile'},{who:'gran',t:'這種人，值得賭一把。',set:{granTrust:1}}],
+ floor7_enter:[
+  {t:'第七層的空氣裡有鐵鏽和機油的味道。',mood:'warm'},
+  {t:'牆壁、地板、天花板，全都是巨大的齒輪，正一格一格地轉動著。',mood:'dream'},
+  {t:'你終於明白了：這座城不是建築。它是一台機器。',mood:'dark',fx:'shake'}],
+ f7_gear:[
+  {t:'一個停止轉動的巨大齒輪上，刻滿了密密麻麻的名字。',mood:'dark'},
+  {t:'有些名字很新，有些已經被鏽蝕得看不清楚。最下面一行刻著：「零件已更換」。',mood:'dark'},
+  {who:'kaz',if:()=>p.rel.kaz>=0,t:'……這些人，就是被城「收走」的人嗎？',ex:'angry'},
+  {t:'你看著那些名字。',ch:[
+   {t:'把名字抄下來，帶回鎮上。',set:{names:1},go:'f7_g_a'},
+   {t:'不要看了，往前走。',go:'f7_g_b'}]}],
+ f7_g_a:[{t:'你抄到手痠。一共是三百一十二個名字。',mood:'warm'},{t:'他們不應該被當成零件。',mood:'warm'}],
+ f7_g_b:[{t:'你轉過頭。齒輪後面傳來很輕的「喀」一聲，像是有人嘆了口氣。',mood:'dark'}],
+ floor7_clear:[
+  {t:'發條巨偶倒下時，胸口彈開，裡面是一個小小的音樂盒。',mood:'dream'},
+  {t:'音樂盒轉了幾圈，響起一段很慢、很溫柔的旋律。',mood:'dream'},
+  {who:'gran',t:'這是……鐘聲的旋律。我在地面修了四十年鐘，不會聽錯。',ex:'sad'},
+  {who:'gran',t:'工坊的設計圖我看懂了。降落之鐘有一百條鐘繩，每一條都要有人拉。'},
+  {who:'gran',t:'一個人拉一百條，人就會被鐘「綁住」，變成鐘守。可是如果一百個人各拉一條……',ex:'smile'},
+  {who:'lia',t:'就沒有人需要留下來了！',ex:'smile',mood:'warm'},
+  {who:'gran',if:()=>reso()>=8,t:'鎮上已經有不少人說，願意跟你們一起上去拉繩子。你們這一路，幫了很多人啊。',ex:'smile'},
+  {who:'gran',if:()=>reso()<8,t:'問題是，要找到一百個願意爬上頂層的人。現在願意相信你們的，還太少了。',ex:'sad'},
+  {t:'公會的門被推開，一個披著白色羽毛斗篷的男人走了進來。',mood:'cold'},
+  {who:'sel',t:'眾人之鐘？好動聽的故事。',mood:'cold'},
+  {who:'sel',t:'我是賽勒。大家叫我白鴉。我和我的同伴，不打算回地面。',ex:'smile'},
+  {who:'sel',t:'地面上已經沒有我們的位置了。這座城至少公平：只要往上爬，就能活下去。',ch:[
+   {t:'可是城會把倒下的人變成零件。',aff:{sel:4},go:'f7_sel_a'},
+   {t:'你想留下是你的事，別擋其他人回家。',aff:{sel:-8},go:'f7_sel_b'},
+   {t:'……你在地面發生過什麼事？',aff:{sel:10},go:'f7_sel_c'}]}],
+ f7_sel_a:[{who:'sel',t:'那又怎樣？地面也會把人變成零件。只是比較慢而已。',ex:'sad'},{go:'f7_sel_end'}],
+ f7_sel_b:[{who:'sel',t:'擋？不，我只是會比你們先到頂層。',ex:'angry'},{go:'f7_sel_end'}],
+ f7_sel_c:[{who:'sel',t:'……你是第一個這樣問的人。',ex:'sad',mood:'dark'},{who:'sel',t:'等你爬到風暴迴廊，如果還想聽，我再告訴你。'},{go:'f7_sel_end'}],
+ f7_sel_end:[{who:'sel',t:'風暴迴廊見。',mood:'cold'},{t:'白鴉離開時，一片白色的羽毛落在地上。',mood:'dark'}],
+ floor8_enter:[
+  {t:'一走進第八層，你差點摔倒。',mood:'dream'},
+  {t:'天空在腳下，花園在頭頂。花瓣往上飄，像在往天空掉落。',mood:'dream'},
+  {t:'空氣裡有一種很熟悉的味道。像是小時候的家。',mood:'warm'}],
+ f8_echo:[
+  {t:'花叢中站著一個人影，半透明的，像是用光做成的。',mood:'dream',fx:'flash'},
+  {who:'shuo',t:'……Kaz？你長高了。',ex:'smile',mood:'dream'},
+  {who:'kaz',if:()=>p.rel.kaz>=0,t:'朔……？不可能，你已經……',ex:'sad'},
+  {who:'shuo',t:'這座花園會留下每個人的回憶。我只是回憶而已。'},
+  {who:'shuo',t:'所以，有什麼想說的，現在說吧。',ch:[
+   {t:'（退後一步，讓 Kaz 說完想說的話）',set:{shuoBye:1},aff:{kaz:10},go:'f8_e_a'},
+   {t:'提醒 Kaz：這只是幻影，別被困住。',aff:{kaz:-5},go:'f8_e_b'}]}],
+ f8_e_a:[{who:'kaz',if:()=>p.rel.kaz>=0,t:'……對不起，那天我沒回頭。我一直、一直都……',ex:'sad',mood:'dark'},{who:'shuo',t:'笨蛋。我推你出去，就是要你別回頭啊。',ex:'smile',mood:'warm'},{who:'shuo',t:'往上走吧。替我看看頂層長什麼樣子。'},{t:'人影化成了光，散進花瓣裡。',mood:'dream'}],
+ f8_e_b:[{who:'kaz',if:()=>p.rel.kaz>=0,t:'……我知道。我知道。',ex:'angry'},{who:'shuo',t:'他說得對。別被我困住。',ex:'sad'},{t:'人影慢慢淡去。Kaz 一句話都沒說。',mood:'dark'}],
+ floor8_clear:[
+  {t:'記憶之樹倒下時，滿樹的花一起綻開，每一朵裡都映著一段回憶。',mood:'dream',fx:'flash'},
+  {t:'其中一朵花裡，是一個在海邊補漁網的小女孩。她的頭髮是白色的。',mood:'warm'},
+  {who:'eve',t:'……不要看。那是很久以前的我。',ex:'sad',mood:'dream'},
+  {who:'eve',t:'當鐘守最可怕的不是孤單。是有一天，再也沒有人記得你是誰。',mood:'dark'},
+  {who:'eve',t:'城落地以後，下面的人會忘記城上發生過的一切。也會忘記我。',ch:[
+   {t:'我會記得妳。不管發生什麼事。',set:{rememberEve:1},go:'f8_c_a'},
+   {t:'那就跟我們一起下去。',set:{inviteEve:1},go:'f8_c_b'}]}],
+ f8_c_a:[{who:'eve',t:'……說好了喔。',ex:'smile',mood:'warm'},{go:'f8_c_end'}],
+ f8_c_b:[{who:'eve',t:'一起……？鐘守是不能離開鐘的。除非……',ex:'sad'},{who:'eve',t:'除非，有一百個人一起拉繩子。',ex:'smile',mood:'warm'},{go:'f8_c_end'}],
+ f8_c_end:[{who:'eve',t:'第九層，賽勒在等你們。小心。他也……曾經是個很溫柔的人。',mood:'dream'}],
+ floor9_enter:[
+  {t:'雷聲在腳下翻滾，迴廊兩側是看不見底的風暴。',mood:'cold',fx:'flash'},
+  {t:'每一道閃電，都照亮遠處一排白色的羽毛旗。',mood:'dark'}],
+ f9_sel:[
+  {t:'迴廊中段，白鴉賽勒和十幾個留守者擋住了去路。',mood:'cold'},
+  {who:'sel',t:'你們真的來了。'},
+  {who:'sel',if:()=>p.rel.sel>=0,t:'上次你問我，在地面發生過什麼。……我的村子被大水淹了。我在屋頂上等了三天，沒有人來。',ex:'sad',mood:'dark'},
+  {who:'sel',if:()=>p.rel.sel>=0,t:'然後光來了。是這座城救了我，不是地面。'},
+  {who:'sel',t:'眾人之鐘需要一百個人。你覺得，有一百個人會為了你爬到頂層嗎？',ch:[
+   {t:'不是為了我。是為了他們自己回家。',go:'f9_s_try'},
+   {t:'那就讓開，我們自己去證明。',aff:{sel:-6},go:'f9_s_fight'}]}],
+ f9_s_try:[
+  {who:'gran',if:()=>reso()>=12,t:'（遠處傳來葛蘭的聲音）賽勒！你回頭看看！',mood:'warm'},
+  {t:'迴廊的入口，擠滿了從鎮上跟來的人。阿陶、小禾、雪原那些信的收信人……還有更多你不認識的臉。',if:()=>reso()>=12,mood:'warm',fx:'flash'},
+  {who:'sel',if:()=>reso()>=12,t:'……這麼多人。',ex:'sad'},
+  {who:'sel',if:()=>reso()>=12,t:'好吧。我加入。但是到了頂層，如果你們失敗了，我會親手把鐘守的位置搶過來。',ex:'smile',set:{selJoin:1}},
+  {who:'sel',if:()=>reso()<12,t:'……空話。等你帶著一百個人來，再跟我說這些吧。',ex:'angry'},
+  {t:'留守者們讓出了一條路。',if:()=>reso()<12,mood:'cold'}],
+ f9_s_fight:[{who:'sel',t:'證明？好啊。打倒迴廊的守護者，我就承認你們有資格。',ex:'angry',fx:'shake'},{t:'留守者們冷冷地讓出了一條路。',mood:'cold'}],
+ floor9_clear:[
+  {t:'雷鳴雙騎倒下，風暴第一次停了。',mood:'warm',fx:'flash'},
+  {t:'雲層裂開一道縫。從縫裡往下看，你第一次看見了地面。很小，很遠，但是綠色的。',mood:'warm'},
+  {who:'sel',if:()=>fl('selJoin'),t:'……原來從這裡看得到啊。我還以為，再也看不到了。',ex:'sad',mood:'warm'},
+  {who:'sel',if:()=>!fl('selJoin'),t:'……哼。運氣不錯。',ex:'angry'},
+  {who:'gran',t:'鎮上願意一起拉鐘繩的人，現在大約有……'},
+  {t:'鐘的共鳴：{reso} / 25',mood:'dream'},
+  {who:'gran',if:()=>reso()>=15,t:'夠多了！照這樣下去，一百個人一定湊得齊！',ex:'smile',mood:'warm'},
+  {who:'gran',if:()=>reso()<15,t:'還不夠……去幫更多人吧。救人、交朋友、把你知道的真相告訴大家。',ex:'sad'},
+  {who:'eve',t:'離頂層還有九十一層。但這是第一次，我覺得頂層好像沒那麼遠。',ex:'smile',mood:'dream'},
+  {t:'—— 第二部 · 待續 ——',title:1,sub:'眾人之鐘的故事，下一段製作中。',mood:'dark'}],
 
  /* ---------- 地點劇情 ---------- */
  v_well:[{t:'井裡映出的天空，比真正的天空還要藍。',mood:'dream'},{t:'地面上的井，是往下挖的。那這座浮城的井，水是從哪裡來的？',mood:'dream'}],
@@ -284,7 +400,11 @@ const TRIG={
  '3':[{id:'f3_tent',x:700,y:1050,r:110}],
  '4':[{id:'f4_mural',x:1420,y:760,r:120}],
  '5':[{id:'f5_cliff',x:1600,y:1650,r:120}],
- '6':[{id:'f6_book',x:450,y:820,r:120}]};
+ '6':[{id:'f6_book',x:450,y:820,r:120}],
+ '7':[{id:'f7_gear',x:1450,y:1150,r:120}],
+ '8':[{id:'f8_echo',x:600,y:1000,r:120}],
+ '9':[{id:'f9_sel',x:1000,y:1050,r:160}]};
+TRIG['0'].push({id:'t_gran',x:650,y:330,r:130,cond:()=>p.story>=11});
 function activeTrigs(){return (TRIG[WD.fi]||[]).filter(t=>!p.seenT.includes(t.id)&&(!t.cond||t.cond()))}
 function checkTriggers(){
  if(dlg||S.mode!=='play')return;
@@ -305,9 +425,12 @@ const PORT={
  lia:{hair:'#6a3a2a',hs:1,eye:'#6b4a8f',cloak:'#6b4a8f',skin:'#f4d8c0',glasses:1},
  kaz:{hair:'#d8d8e0',hs:3,eye:'#7a8aa0',cloak:'#4e5566',skin:'#e8c8aa',scar:1},
  eve:{hair:'#f4f6ff',hs:1,eye:'#8fe8ff',cloak:'#f4f6ff',skin:'#f8e8e0',glow:1},
+ gran:{hair:'#8a6a4a',hs:5,eye:'#5a4a3a',cloak:'#8a6a3a',skin:'#e0b896',beard:1,glasses:1},
+ sel:{hair:'#1a1a22',hs:1,eye:'#6a7a8a',cloak:'#e8e8f0',skin:'#ecd0b8',scar:1},
+ shuo:{hair:'#4a5a7a',hs:0,eye:'#8ab0e0',cloak:'#6a8ab0',skin:'#e8d0c0',glow:1},
  tao:{hair:'#3a2a1a',hs:3,eye:'#6a4a2a',cloak:'#7a8a3a',skin:'#e0b896'},
  he:{hair:'#2f5a3a',hs:0,eye:'#3a6a4a',cloak:'#5a7a5a',skin:'#f0d0b0'}};
-const PNAME={tao:'阿陶',he:'小禾',eve:'伊芙'};
+const PNAME={tao:'阿陶',he:'小禾',eve:'伊芙',shuo:'朔（殘影）'};
 function portOf(w){if(w==='me')return {hair:p.look.hc,hs:p.look.hs,eye:'#3a3a4a',cloak:p.look.cloak,skin:'#f0d0b4'};return PORT[w]}
 function drawPortrait(c,w,ex){const P=portOf(w),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(!P)return;
  g.setTransform(c.width/240,0,0,c.width/240,0,0);
@@ -340,7 +463,7 @@ function drawPortrait(c,w,ex){const P=portOf(w),g=c.getContext('2d');g.setTransf
 /* ---------- 對話演出 ---------- */
 let dlg=null,typer=null;
 const nameOf=k=>k==='me'?p.name:PNAME[k]||(NPCS[k]?NPCS[k].n:'');
-const fill=s=>s.replace(/\{name\}/g,p.name);
+const fill=s=>s.replace(/\{name\}/g,p.name).replace(/\{reso\}/g,reso());
 const whoOf=L=>typeof L.who==='function'?L.who():L.who;
 function runDialog(lines,done){if(!lines||!lines.length){done&&done();return}
  if(dlg){const prev=dlg.done;dlg.lines=dlg.lines.slice(0,dlg.i+1).concat(lines);dlg.done=()=>{prev&&prev();done&&done()};return}
@@ -370,7 +493,9 @@ $('dlg').addEventListener('click',nextLine);
 
 /* ---------- 主線 ---------- */
 function setStory(n){if(p.story>=n)return;const before=chapterOf(p.story);p.story=n;toast('主線：'+QUESTS[n],'#f2c66d');
- const c=chapterOf(n);if(c!==before&&c.at<11)runDialog(chapterCard(c));save()}
+ const c=chapterOf(n);if(c!==before){if(c.at<11)runDialog(chapterCard(c));else if(c.at<14)p.pendCard=c.at}save()}
+function pendingCards(){if(!p.pendCard)return [];const c=CHAPTERS.find(x=>x.at===p.pendCard);p.pendCard=null;if(!c)return [];
+ return (c.at===11?[{t:'第二部',sub:'眾人之鐘',title:1,mood:'dream'}]:[]).concat(chapterCard(c))}
 function joinParty(cid){if(p.party.includes(cid)||p.party.length>=MAXPARTY)return;p.party.push(cid);
  const nb=partyBot(cid,p.party.length-1,p.x+20,p.y+30);S.bots.push(nb);toast(COMP[cid].n+' 加入了隊伍','#7dffb0')}
 function talkNPC(id){
