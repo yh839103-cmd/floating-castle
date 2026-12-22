@@ -14,7 +14,10 @@ const QUESTS=[
  '突破第 7 層 · 鏽蝕工坊',
  '突破第 8 層 · 倒懸花園',
  '突破第 9 層 · 風暴迴廊',
- '第二部待續：提高「鐘的共鳴」，讓更多人站在你這邊'];
+ '突破第 10 層 · 沉沒港灣',
+ '突破第 11 層 · 熔爐心臟',
+ '突破第 12 層 · 寂靜鐘樓',
+ '第二部完：第三部製作中，繼續完成委託、提高共鳴吧'];
 const CHAPTERS=[
  {at:0,n:'序章',t:'光之夜',d:'天空裂開，你在浮城最底層的晨霧村醒來。'},
  {at:1,n:'第一章',t:'晨霧村',d:'在新手原野學會戰鬥，打倒角兔王。'},
@@ -28,16 +31,20 @@ const CHAPTERS=[
  {at:11,n:'第二部 · 第九章',t:'鏽蝕工坊',d:'浮城是一台巨大的機器。老工程師葛蘭說，鐘有一百條繩子。'},
  {at:12,n:'第十章',t:'倒懸花園',d:'天空在腳下的花園裡，藏著所有被遺忘的記憶。'},
  {at:13,n:'第十一章',t:'風暴迴廊',d:'白鴉賽勒和留守者擋在迴廊上。城上，也有人不想回家。'},
- {at:14,n:'待續',t:'眾人之鐘',d:'第二部的下一段，製作中。'}];
+ {at:14,n:'第十二章',t:'沉沒港灣',d:'被海水吞沒的港口，是伊芙出生的地方。'},
+ {at:15,n:'第十三章',t:'熔爐心臟',d:'城的引擎在燃燒。燒的不是煤，是回憶。'},
+ {at:16,n:'第十四章',t:'寂靜鐘樓',d:'一百條鐘繩垂在眼前。第二部的終點。'},
+ {at:17,n:'第二部 完',t:'眾人之鐘',d:'鐘第一次響了。第三部，製作中。'}];
 /* 鐘的共鳴：你一路上幫過的人、建立的關係，會變成願意一起拉鐘繩的人 */
 function reso(){const f=fl;let r=0;
  if(f('tao')==='helped')r+=2;else if(f('tao')==='bandage')r+=1;
- if(f('he')==='helped')r+=2;if(f('letters')==='bring')r+=1;if(f('truthBook')==='share')r+=2;if(f('promise'))r+=2;if(f('names'))r+=1;if(f('rememberEve'))r+=1;if(f('selJoin'))r+=3;if(f('granTrust'))r+=1;
+ if(f('he')==='helped')r+=2;if(f('letters')==='bring')r+=1;if(f('truthBook')==='share')r+=2;if(f('promise'))r+=2;if(f('names'))r+=1;if(f('rememberEve'))r+=1;if(f('selJoin'))r+=3;if(f('granTrust'))r+=1;if(f('eveDrawing'))r+=1;if(f('freed'))r+=2;if(f('toldSel'))r+=1;
+ r+=(p.roster||[]).length;
  r+=['rin','mika','dou'].filter(k=>p.side[k]===2).length;
  r+=Object.keys(p.rel).filter(k=>p.rel[k]>=40).length;
  r+=Math.min(5,p.stat.sos||0)+Math.min(3,Math.floor((p.stat.invites||0)/2));
  if(p.partner)r+=1;return r}
-const RESOMAX=25;
+const RESOMAX=35;
 const chapterOf=st=>{let c=CHAPTERS[0];for(const x of CHAPTERS)if(st>=x.at)c=x;return c};
 function chapterCard(c){return [{t:c.n,sub:c.t,title:1,mood:'dark'}]}
 function recap(){const f=k=>fl(k),r=[];
@@ -55,6 +62,9 @@ function recap(){const f=k=>fl(k),r=[];
  if(f('granTrust'))r.push('葛蘭決定賭在你們身上。');if(f('names'))r.push('你抄下了齒輪上三百一十二個名字。');
  if(f('shuoBye'))r.push('你讓 Kaz 和朔的殘影好好道別。');if(f('rememberEve'))r.push('你答應會記得伊芙。');if(f('inviteEve'))r.push('你邀請伊芙一起回到地面。');
  if(f('selJoin'))r.push('白鴉賽勒加入了眾人之鐘。');
+ if(f('eveDrawing'))r.push('你把伊芙小時候的畫帶了回來。');if(f('toldSel'))r.push('你告訴賽勒，伊芙和他一樣。');if(f('freed'))r.push('你砍斷鎖鏈，放走了熔爐裡的魂。');
+ if(f('selFinal'))r.push(f('selFinal')==='join'?'賽勒決定拉一條鐘繩。':'賽勒說他會在頂層等你。');
+ if((p.roster||[]).length)r.push('鐘繩名冊上有 '+p.roster.length+' 個名字。');
  if(f('truthBook'))r.push({share:'你把書庫的真相告訴了所有人。',hide:'你把書庫的真相藏了起來。'}[f('truthBook')]);
  if(p.partner)r.push('你和 '+NPCS[p.partner].n+' 成為了伴侶。');
  return r}
@@ -329,7 +339,76 @@ const DLG={
   {who:'gran',if:()=>reso()>=15,t:'夠多了！照這樣下去，一百個人一定湊得齊！',ex:'smile',mood:'warm'},
   {who:'gran',if:()=>reso()<15,t:'還不夠……去幫更多人吧。救人、交朋友、把你知道的真相告訴大家。',ex:'sad'},
   {who:'eve',t:'離頂層還有九十一層。但這是第一次，我覺得頂層好像沒那麼遠。',ex:'smile',mood:'dream'},
-  {t:'—— 第二部 · 待續 ——',title:1,sub:'眾人之鐘的故事，下一段製作中。',mood:'dark'}],
+  {t:'—— 第十一章 完 ——',title:1,sub:'往鐘樓去。',mood:'dark'}],
+ t_lia2:[
+  {who:'lia',t:'{name}，你回來啦。鎮上……變得有點不一樣了。',ex:'smile',mood:'warm'},
+  {who:'lia',t:'自從你們看到地面的消息傳開，很多人跑來公會問：「我能幫什麼忙？」'},
+  {who:'lia',t:'可是大家也都有自己的難處。老陳的漁網破了、孤兒院沒有東西吃、藥師的草藥用完了……'},
+  {who:'lia',t:'所以我在告示板上開了「委託」。你幫他們一把，他們就願意把名字寫進「鐘繩名冊」，跟你一起上去拉繩子。',ex:'smile'},
+  {who:'eve',t:'（風裡傳來伊芙的聲音）……第十層是港灣。如果你們要去的話……幫我看看那裡，還在不在。',mood:'dream',ex:'sad'}],
+ floor10_enter:[
+  {t:'第十層一半泡在海水裡。倒塌的碼頭、翻覆的漁船、長滿藤壺的燈塔。',mood:'cold'},
+  {t:'海浪拍上來的時候，你好像聽見有人在唱歌。很輕，很舊的歌。',mood:'dream'}],
+ f10_house:[
+  {t:'碼頭邊有一間半塌的小屋。門口掛著一張破掉的漁網。',mood:'dream'},
+  {t:'屋裡的牆上，貼著一張褪色的蠟筆畫。畫著一個白頭髮的女孩，和一個牽著她的大人。',mood:'warm'},
+  {t:'畫的角落，歪歪扭扭地寫著：「伊芙和媽媽」。',mood:'warm',ch:[
+   {t:'小心地把畫帶走。',set:{eveDrawing:1},go:'f10_h_a'},
+   {t:'把畫留在原地。',go:'f10_h_b'}]}],
+ f10_h_a:[{t:'你把畫捲起來收好。紙很脆，像是一碰就會碎。',mood:'warm'}],
+ f10_h_b:[{t:'這是她的家。畫就應該留在家裡。',mood:'dream'}],
+ floor10_clear:[
+  {t:'巨鯨的幽影沉進海底時，海面浮起一大片光。光裡映著一段回憶：大水淹過整座漁村。',mood:'dark',fx:'flash'},
+  {who:'eve',t:'……那一年，海漲上來，再也沒有退下去。',ex:'sad',mood:'dark'},
+  {who:'eve',t:'我在屋頂上等了三天。然後，光來了。',ex:'sad'},
+  {who:'eve',if:()=>fl('eveDrawing'),t:'那張畫……你帶回來了？媽媽說我畫得很醜，可是她每天都會看。',ex:'smile',mood:'warm'},
+  {t:'屋頂上等了三天，然後光來了——你想起白鴉賽勒說過一模一樣的話。',mood:'dream'},
+  {t:'該不該把這件事告訴賽勒？',ch:[
+   {t:'告訴賽勒。他應該知道，伊芙和他一樣。',set:{toldSel:1},aff:{sel:15},go:'f10_c_a'},
+   {t:'這是伊芙的秘密，不該由我說出去。',aff:{sel:-3},go:'f10_c_b'}]}],
+ f10_c_a:[{who:'sel',t:'……她也是？那個鐘守……也是在屋頂上等了三天？',ex:'sad',mood:'dark'},{who:'sel',t:'原來城救的，從來不是幸運的人。是被丟下的人。'},{t:'賽勒很久都沒有說話。',mood:'dark'}],
+ f10_c_b:[{t:'你把話吞了回去。有些傷口，不是別人可以替她打開的。',mood:'dream'}],
+ floor11_enter:[
+  {t:'熱浪撲面而來。第十一層的中央，是一座巨大的熔爐，正在轟隆隆地燃燒。',mood:'warm',fx:'shake'},
+  {who:'gran',t:'（葛蘭的聲音從通訊石傳來）小心！那是整座城的引擎。它燒的……不是煤。',ex:'sad'}],
+ f11_core:[
+  {t:'熔爐的爐口前，鎖鏈綁著一團一團發光的霧。每一團霧裡，都有一張模糊的臉。',mood:'dark'},
+  {t:'城用回憶當燃料。被收走的人，最後都在這裡燒掉。',mood:'dark'},
+  {who:'dou',if:()=>inParty('dou'),t:'好燙……可是他們看起來好痛苦。我們不能就這樣走掉吧？',ex:'sad'},
+  {t:'砍斷鎖鏈需要靠近爐口，會被燙傷。',ch:[
+   {t:'砍斷鎖鏈，放他們走。',set:{freed:1},do:()=>{p.hp=Math.max(1,Math.round(p.hp*.5));S.shake=12},go:'f11_c_a'},
+   {t:'太危險了，先去打倒守護者。',go:'f11_c_b'}]}],
+ f11_c_a:[{t:'鎖鏈斷開的瞬間，一團團光霧飛了起來，在你身邊繞了一圈，然後往天空飄去。',mood:'warm',fx:'flash'},{t:'你的手燙傷了，但好像有人在耳邊說了聲「謝謝」。',mood:'warm'}],
+ f11_c_b:[{t:'你轉過身。背後的火光，好像燒得更旺了一點。',mood:'dark'}],
+ floor11_clear:[
+  {t:'鍛造巨人倒下，熔爐的火變小了。整座城輕輕晃了一下。',mood:'warm',fx:'shake'},
+  {who:'gran',t:'我終於弄懂了。鐘繩不是隨便誰拉都會動。'},
+  {who:'gran',t:'只有真心想回家的人，拉得動它。一個人的心意，只能讓一條繩子發光。'},
+  {who:'gran',t:'所以名冊上的每一個名字，都是一條繩子。',ex:'smile'},
+  {who:'kaz',if:()=>p.rel.kaz>=70,t:'……{name}。等城落地以後，你有什麼打算？',mood:'warm'},
+  {who:'kaz',if:()=>p.rel.kaz>=70,t:'我想去朔的故鄉看看。如果你不嫌麻煩……要不要一起去？',ex:'smile',ch:[{t:'好啊，一起去。',aff:{kaz:8}},{t:'到時候再說吧。'}]},
+  {who:'lia',t:'名冊上現在有 {roster} 個名字。鐘的共鳴是 {reso}。再加油一點！',ex:'smile',mood:'warm'}],
+ floor12_enter:[
+  {t:'第十二層靜得可怕。連腳步聲都被吸走了。',mood:'dark'},
+  {t:'抬頭看，一口巨大的鐘的下半部懸在天花板上，大到看不見邊緣。',mood:'dream'}],
+ f12_ropes:[
+  {t:'一百條粗粗的鐘繩，從天花板垂下來，排成一個圓。',mood:'dream'},
+  {t:'你伸手碰了其中一條。繩子微微發光——然後，旁邊的繩子也一條接一條亮了起來。',mood:'warm',fx:'flash'},
+  {t:'亮起來的繩子，一共有 {reso} 條。',mood:'warm'},
+  {who:'eve',t:'……我在這裡站了好久，從來沒看過這麼多條同時亮著。',ex:'smile',mood:'dream'}],
+ floor12_clear:[
+  {t:'初代鐘守的盔甲碎裂，裡面什麼都沒有。只有一陣很輕的風。',mood:'dream'},
+  {who:'eve',t:'他守了這座鐘一千年。現在，終於可以休息了。',ex:'sad',mood:'dream'},
+  {who:'sel',if:()=>fl('selJoin')||fl('toldSel')||reso()>=18,t:'……我決定了。我會拉一條繩子。',mood:'warm'},
+  {who:'sel',if:()=>fl('selJoin')||fl('toldSel')||reso()>=18,t:'不是為了地面。是為了那個在屋頂上等了三天的女孩。也是為了我自己。',ex:'smile',set:{selFinal:'join'}},
+  {who:'sel',if:()=>!(fl('selJoin')||fl('toldSel')||reso()>=18),t:'你們的鐘聲還太小了。我在頂層等你們。到時候，我們再決定誰對。',ex:'angry',set:{selFinal:'wait'}},
+  {t:'鐘樓裡，所有發光的鐘繩忽然一起動了。',mood:'warm',fx:'shake'},
+  {t:'噹——',mood:'dream',fx:'flash'},
+  {t:'那是這座城一千年來，第一次響起的鐘聲。',mood:'warm'},
+  {t:'整座城往下沉了好大一段。雲層散開，地面清楚得可以看見河流和田。',mood:'warm'},
+  {who:'eve',t:'聽見了嗎？那是你們的聲音。',ex:'smile',mood:'warm'},
+  {t:'然而，在第一百層的最頂端，某個沉睡了很久的東西，睜開了眼睛。',mood:'dark',fx:'shake'},
+  {t:'—— 第二部 · 眾人之鐘 完 ——',title:1,sub:'第三部，製作中。謝謝你玩到這裡。',mood:'dark'}],
 
  /* ---------- 地點劇情 ---------- */
  v_well:[{t:'井裡映出的天空，比真正的天空還要藍。',mood:'dream'},{t:'地面上的井，是往下挖的。那這座浮城的井，水是從哪裡來的？',mood:'dream'}],
@@ -403,7 +482,11 @@ const TRIG={
  '6':[{id:'f6_book',x:450,y:820,r:120}],
  '7':[{id:'f7_gear',x:1450,y:1150,r:120}],
  '8':[{id:'f8_echo',x:600,y:1000,r:120}],
- '9':[{id:'f9_sel',x:1000,y:1050,r:160}]};
+ '9':[{id:'f9_sel',x:1000,y:1050,r:160}],
+ '10':[{id:'f10_house',x:600,y:1150,r:120}],
+ '11':[{id:'f11_core',x:1400,y:1000,r:130}],
+ '12':[{id:'f12_ropes',x:1000,y:1050,r:150}]};
+TRIG['0'].push({id:'t_lia2',x:1030,y:400,r:140,cond:()=>p.story>=14});
 TRIG['0'].push({id:'t_gran',x:650,y:330,r:130,cond:()=>p.story>=11});
 function activeTrigs(){return (TRIG[WD.fi]||[]).filter(t=>!p.seenT.includes(t.id)&&(!t.cond||t.cond()))}
 function checkTriggers(){
@@ -463,7 +546,7 @@ function drawPortrait(c,w,ex){const P=portOf(w),g=c.getContext('2d');g.setTransf
 /* ---------- 對話演出 ---------- */
 let dlg=null,typer=null;
 const nameOf=k=>k==='me'?p.name:PNAME[k]||(NPCS[k]?NPCS[k].n:'');
-const fill=s=>s.replace(/\{name\}/g,p.name).replace(/\{reso\}/g,reso());
+const fill=s=>s.replace(/\{name\}/g,p.name).replace(/\{reso\}/g,reso()).replace(/\{roster\}/g,(p.roster||[]).length);
 const whoOf=L=>typeof L.who==='function'?L.who():L.who;
 function runDialog(lines,done){if(!lines||!lines.length){done&&done();return}
  if(dlg){const prev=dlg.done;dlg.lines=dlg.lines.slice(0,dlg.i+1).concat(lines);dlg.done=()=>{prev&&prev();done&&done()};return}
@@ -474,8 +557,9 @@ function advance(){if(!dlg)return;
  showLine()}
 function stopTyper(){if(typer){clearInterval(typer.id);typer=null}}
 function showLine(){const L=dlg.lines[dlg.i],el=$('dlg'),who=whoOf(L),narr=!who;
+ if(L.set){p.flags=p.flags||{};Object.assign(p.flags,L.set)}
  el.dataset.mood=L.mood||(WD&&WD.kind==='town'?'warm':'cold');
- el.classList.toggle('narr',narr);el.classList.toggle('title',!!L.title);el.classList.toggle('port',!narr&&!!portOf(who));
+ el.classList.toggle('narr',narr);el.classList.toggle('title',!!L.title);el.classList.toggle('long',!!L.title&&L.t.length>8);el.classList.toggle('port',!narr&&!!portOf(who));
  el.classList.toggle('right',who==='me');el.classList.toggle('left',!!who&&who!=='me');
  if(!narr){drawPortrait($('dPort'),who,L.ex);$('dName').textContent=L.name||nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?NPCS[who].c:'#f2c66d')}
  if(L.fx){const f=L.fx;el.classList.remove('fx-shake','fx-flash');void el.offsetWidth;el.classList.add('fx-'+f);if(f==='shake')sfx(90,.3,'sawtooth',.05);if(f==='flash')sfx(1200,.4,'sine',.04)}
@@ -493,7 +577,7 @@ $('dlg').addEventListener('click',nextLine);
 
 /* ---------- 主線 ---------- */
 function setStory(n){if(p.story>=n)return;const before=chapterOf(p.story);p.story=n;toast('主線：'+QUESTS[n],'#f2c66d');
- const c=chapterOf(n);if(c!==before){if(c.at<11)runDialog(chapterCard(c));else if(c.at<14)p.pendCard=c.at}save()}
+ const c=chapterOf(n);if(c!==before){if(c.at<11)runDialog(chapterCard(c));else if(c.at<17)p.pendCard=c.at}save()}
 function pendingCards(){if(!p.pendCard)return [];const c=CHAPTERS.find(x=>x.at===p.pendCard);p.pendCard=null;if(!c)return [];
  return (c.at===11?[{t:'第二部',sub:'眾人之鐘',title:1,mood:'dream'}]:[]).concat(chapterCard(c))}
 function joinParty(cid){if(p.party.includes(cid)||p.party.length>=MAXPARTY)return;p.party.push(cid);

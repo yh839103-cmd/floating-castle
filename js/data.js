@@ -78,6 +78,20 @@ const ITEMS={
  g_storm:{n:'風暴巨劍',slot:'weapon',wt:'great',r:1,atk:72,crit:.03},
  d_storm:{n:'風暴雙刃',slot:'weapon',wt:'dagger',r:1,atk:41,crit:.13},
  b_storm:{n:'風暴長弓',slot:'weapon',wt:'bow',r:1,atk:52,crit:.07},
+ abyss:{n:'深淵劍',slot:'weapon',wt:'sword',r:1,atk:62,crit:.06},
+ g_abyss:{n:'深淵巨劍',slot:'weapon',wt:'great',r:1,atk:86,crit:.03},
+ d_abyss:{n:'深淵雙刃',slot:'weapon',wt:'dagger',r:1,atk:49,crit:.14},
+ b_abyss:{n:'深淵長弓',slot:'weapon',wt:'bow',r:1,atk:62,crit:.07},
+ forge:{n:'熔鑄劍',slot:'weapon',wt:'sword',r:1,atk:74,crit:.07},
+ g_forge:{n:'熔鑄巨劍',slot:'weapon',wt:'great',r:1,atk:102,crit:.04},
+ d_forge:{n:'熔鑄雙刃',slot:'weapon',wt:'dagger',r:1,atk:58,crit:.15},
+ b_forge:{n:'熔鑄長弓',slot:'weapon',wt:'bow',r:1,atk:74,crit:.08},
+ coral:{n:'珊瑚鱗甲',slot:'armor',r:1,def:52,hp:200},
+ magmaplate:{n:'熔岩板甲',slot:'armor',r:1,def:59,hp:230},
+ bellrobe:{n:'鐘守長袍',slot:'armor',r:1,def:66,hp:260,agi:4},
+ pearl:{n:'鯨歌珍珠',slot:'acc',r:2,agi:14,vit:14,hp:260},
+ ember:{n:'不熄之火',slot:'acc',r:2,str:20,vit:12,hp:240},
+ bellheart:{n:'初代鐘守之心',slot:'acc',r:2,str:18,agi:16,vit:16,hp:320,res:1},
  cogmail:{n:'齒輪鎧',slot:'armor',r:1,def:34,hp:120},
  petal:{n:'花瓣披風',slot:'armor',r:1,def:38,hp:140,agi:3},
  stormplate:{n:'雷紋重甲',slot:'armor',r:1,def:45,hp:170},
@@ -93,7 +107,8 @@ const ITEMS={
 const EQUIV={sword0:{great:'great0',dagger:'dag0',bow:'bow0'},fang:{great:'g_fang',dagger:'d_fang',bow:'b_fang'},sword1:{great:'g_steel',dagger:'d_steel',bow:'b_steel'},
  sword_s:{great:'great_s',dagger:'dag_s',bow:'bow_s'},reed:{great:'g_reed',dagger:'d_reed',bow:'b_reed'},
  frost:{great:'g_frost',dagger:'d_frost',bow:'b_frost'},rune:{great:'g_rune',dagger:'d_rune',bow:'b_rune'},sun:{great:'g_sun',dagger:'d_sun',bow:'b_sun'},sting:{great:'g_sting',dagger:'d_sting',bow:'b_sting'},
- cog:{great:'g_cog',dagger:'d_cog',bow:'b_cog'},storm:{great:'g_storm',dagger:'d_storm',bow:'b_storm'}};
+ cog:{great:'g_cog',dagger:'d_cog',bow:'b_cog'},storm:{great:'g_storm',dagger:'d_storm',bow:'b_storm'},
+ abyss:{great:'g_abyss',dagger:'d_abyss',bow:'b_abyss'},forge:{great:'g_forge',dagger:'d_forge',bow:'b_forge'}};
 const SHOP=['sword_s','armor_s','ring_s'];
 const POTION={n:'回復藥水',price:30,heal:70};
 const GIFTS={flower:{n:'野花束',price:40},sweet:{n:'蜂蜜點心',price:25},tea:{n:'高山茶葉',price:35}};
@@ -122,6 +137,12 @@ const FOES={
  thorn:{n:'荊棘人偶',hp:950,r:16,spd:120,dmg:72,xp:420,gold:[110,160],psn:3,drops:['petal']},
  hawk:{n:'雷鷹',hp:860,r:16,spd:235,dmg:80,xp:470,gold:[120,170],drops:['storm','stormplate']},
  knight:{n:'風暴騎士',hp:1400,r:18,spd:110,dmg:94,xp:540,gold:[140,200],armor:.35,drops:['storm','stormplate']},
+ jelly:{n:'深海水母',hp:1300,r:16,spd:70,dmg:96,xp:600,gold:[150,210],ranged:true,slow:1,shot:'#a8e8ff',drops:['abyss','coral']},
+ anchor:{n:'鏽錨亡靈',hp:1900,r:18,spd:100,dmg:110,xp:660,gold:[160,230],armor:.35,drops:['abyss','coral']},
+ magma:{n:'熔岩史萊姆',hp:1800,r:17,spd:90,dmg:116,xp:720,gold:[170,240],psn:3,drops:['forge','magmaplate']},
+ flame:{n:'火焰精',hp:1500,r:14,spd:120,dmg:112,xp:740,gold:[170,250],ranged:true,shot:'#ffaa44',drops:['forge','magmaplate']},
+ pend:{n:'鐘擺守衛',hp:2600,r:20,spd:90,dmg:134,xp:850,gold:[190,270],armor:.4,drops:['forge','bellrobe']},
+ crow:{n:'銅鴉',hp:1700,r:15,spd:245,dmg:124,xp:820,gold:[180,260],drops:['bellrobe','abyss']},
  kaz:{n:'銀狐 Kaz',hp:300,r:14,spd:190,dmg:16,xp:140,gold:[90,130],drops:['ring','charm']}};
 const BOSSES={
  hornking:{n:'原野之主 · 角兔王',hp:380,r:30,xp:90,gold:120,drop:'earring',ai:'golem',dm:.5},
@@ -129,6 +150,9 @@ const BOSSES={
  vine:{n:'霧沼之主 · 千觸藤后',hp:1700,r:48,xp:480,gold:650,drop:'crown',ai:'vine',dm:1,add:'frog'},
  whitewolf:{n:'雪原之主 · 白鬃巨狼',hp:2600,r:42,xp:900,gold:900,drop:'whitefang',ai:'golem',dm:1.5,sp:1.3},
  statue:{n:'遺跡之主 · 雙面石像',hp:3600,r:46,xp:1300,gold:1200,drop:'twinface',ai:'vine',dm:1.8,add:'golemling'},
+ whale:{n:'港灣之主 · 巨鯨幽影',hp:16000,r:52,xp:6200,gold:4600,drop:'pearl',ai:'vine',dm:4.2,add:'jelly'},
+ smithg:{n:'熔爐之主 · 鍛造巨人',hp:19000,r:48,xp:7200,gold:5200,drop:'ember',ai:'golem',dm:4.6,sp:1.3,psn:3},
+ keeper:{n:'鐘樓之主 · 初代鐘守',hp:23000,r:46,xp:8800,gold:6000,drop:'bellheart',ai:'golem',dm:5,sp:1.55},
  puppet:{n:'工坊之主 · 發條巨偶',hp:9000,r:44,xp:3400,gold:2800,drop:'spring',ai:'golem',dm:2.9,sp:1.25},
  mtree:{n:'花園之主 · 記憶之樹',hp:11000,r:50,xp:4200,gold:3300,drop:'seed',ai:'vine',dm:3.3,add:'moth'},
  twins:{n:'迴廊之主 · 雷鳴雙騎',hp:13500,r:46,xp:5200,gold:4000,drop:'thunder',ai:'golem',dm:3.7,sp:1.5},
@@ -157,7 +181,13 @@ const FLOORS=[
  {n:'倒懸花園',need:10,foes:['moth','thorn','moth'],boss:'mtree',lv:30,garden:true,
   pal:{g:'#5a6a5a',d:['#647a62','#4e5e4e','#6e866a','#465646'],fl:['rgba(255,170,210,.7)','rgba(220,200,255,.6)'],tree:['#4a3a5a','#8a4a7a','#e08ab8'],path:'rgba(220,190,210,.35)',rock:'#8a8090'}},
  {n:'風暴迴廊',need:10,foes:['hawk','knight','hawk'],boss:'twins',lv:34,storm:true,rocky:true,
-  pal:{g:'#3a4658',d:['#445266','#323e4e','#4c5a70','#2c3644'],fl:['rgba(160,200,255,.5)','rgba(255,240,150,.4)'],tree:['#24303e','#34465a','#4a6480'],path:'rgba(150,170,200,.35)',rock:'#5a6478'}}];
+  pal:{g:'#3a4658',d:['#445266','#323e4e','#4c5a70','#2c3644'],fl:['rgba(160,200,255,.5)','rgba(255,240,150,.4)'],tree:['#24303e','#34465a','#4a6480'],path:'rgba(150,170,200,.35)',rock:'#5a6478'}},
+ {n:'沉沒港灣',need:10,foes:['jelly','anchor','jelly'],boss:'whale',lv:38,fog:true,sea:true,
+  pal:{g:'#3a5a62',d:['#44666e','#32505a','#4c7078','#2a4650'],fl:['rgba(180,240,255,.5)','rgba(255,250,220,.4)'],tree:['#2a4a4a','#3a6060','#5a8a80'],path:'rgba(200,190,160,.4)',rock:'#6a7a7a'}},
+ {n:'熔爐心臟',need:10,foes:['magma','flame','magma'],boss:'smithg',lv:42,rocky:true,lava:true,
+  pal:{g:'#3a2a26',d:['#44302a','#30221e','#4e3830','#281a16'],fl:['rgba(255,140,60,.55)','rgba(255,220,120,.4)'],tree:['#2a2020','#4a2a20','#7a3a20'],path:'rgba(200,90,40,.35)',rock:'#5a3a2e'}},
+ {n:'寂靜鐘樓',need:10,foes:['pend','crow','crow'],boss:'keeper',lv:46,rocky:true,belfry:true,
+  pal:{g:'#4a4436',d:['#544c3c','#403a2e','#5e5644','#383226'],fl:['rgba(255,220,140,.5)','rgba(240,240,255,.35)'],tree:['#2e2a22','#4a4230','#7a6a44'],path:'rgba(220,190,120,.35)',rock:'#6a604a'}}];
 const MAXFLOOR=FLOORS.length-1;
 const getFloor=id=>id===-2?MEADOW:FLOORS[id];
 

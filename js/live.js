@@ -23,6 +23,8 @@ const ACH=[
  {id:'cozy',n:'溫暖的家',d:'家的舒適度達到 30',title:'有家的人',c:()=>comfort()>=30,pr:()=>[comfort(),30]},
  {id:'reso10',n:'眾人的希望',d:'鐘的共鳴達到 10',title:'眾人的希望',c:()=>p.story>=11&&reso()>=10,pr:()=>[Math.min(reso(),10),10]},
  {id:'part2a',n:'風暴的另一邊',d:'突破第 9 層',title:'看見地面的人',c:()=>p.story>=14,pr:()=>[Math.max(0,Math.min(p.story,14)-11),3]},
+ {id:'roster8',n:'大家的朋友',d:'完成全部 8 個鎮民委託',title:'大家的朋友',c:()=>p.roster.length>=8,pr:()=>[p.roster.length,8]},
+ {id:'part2',n:'第一聲鐘響',d:'看完第二部的結局',title:'敲響鐘的人',c:()=>p.story>=17,pr:()=>[Math.max(0,Math.min(p.story,17)-14),3]},
  {id:'part1',n:'書庫的見證者',d:'看完第一部的結局',title:'書庫的見證者',c:()=>p.story>=11,pr:()=>[Math.min(p.story,11),11]}];
 let achT=1;
 function checkAch(dt){achT-=dt;if(achT>0)return;achT=1;
@@ -45,6 +47,27 @@ function dprog(k,v,foe){if(!p.daily)return;for(const q of p.daily.list){if(q.cla
 const dReward=()=>({gold:80+p.lv*15,xp:p.lv*20});
 function claimDaily(i){const q=p.daily.list[i];if(!q||q.claimed||q.prog<q.n)return;q.claimed=true;const r=dReward();
  p.gold+=r.gold;p.pot+=1;gainXP(r.xp);p.stat.dailies++;toast('領取：'+r.gold+' 金幣、'+r.xp+' 經驗、藥水 ×1','#f2c66d');sfx(990,.25,'triangle',.05);save()}
+
+/* ---------- 委託與鐘繩名冊 ---------- */
+const REQS=[
+ {id:'chen',who:'漁夫老陳',t:'漁網破了，這個月都沒魚吃。分我幾條魚吧。',need:{crucian:3},gold:120},
+ {id:'martha',who:'孤兒院的瑪莎院長',t:'孩子們好久沒吃熱的東西了。',need:{food_grillfish:2},gold:180},
+ {id:'qing',who:'藥師小青',t:'霧沼的毒越來越多，草藥完全不夠用。',need:{herb:4},gold:140},
+ {id:'baker',who:'麵包店學徒阿麥',t:'凜姐教我做麵包，可是我沒有麥子。',need:{wheat:3},gold:140},
+ {id:'hawk',who:'守衛隊長霍克',t:'城外的怪物越來越多了，幫我們清掉一些。',kill:15,gold:200},
+ {id:'emma',who:'艾瑪奶奶',t:'我孫子最愛吃甜的……他已經不在了。我只是想再聞一次那個味道。',need:{gift_sweet:1},gold:100},
+ {id:'note',who:'吟遊詩人諾特',t:'我想寫一首關於浮城的歌。給我看看最稀有的魚吧，我需要靈感。',need:{rare:1},gold:260},
+ {id:'smithr',who:'鐵匠鋪老闆',t:'給我的狗一點肉吧，牠瘦得可憐。',need:{meat:3},gold:120}];
+function reqHas(q){if(q.kill)return (p.stat.kills-(p.reqKill||0))>=q.kill;
+ for(const k in q.need){const n=q.need[k];if(k==='rare'){if(Object.keys(p.mats).filter(m=>MATS[m]&&MATS[m].rare).reduce((s,m)=>s+p.mats[m],0)<n)return false}
+  else if(k.startsWith('food_')){if((p.foods[k.slice(5)]||0)<n)return false}else if(k.startsWith('gift_')){if((p.gifts[k.slice(5)]||0)<n)return false}else if((p.mats[k]||0)<n)return false}return true}
+function reqNeedText(q){if(q.kill)return '擊倒 '+q.kill+' 隻怪物（'+Math.min(q.kill,p.stat.kills-(p.reqKill||0))+'/'+q.kill+'）';
+ return Object.entries(q.need).map(([k,n])=>(k==='rare'?'任意稀有魚':k.startsWith('food_')?RECIPES.find(r=>r.id===k.slice(5)).n:k.startsWith('gift_')?GIFTS[k.slice(5)].n:matN(k))+' ×'+n).join('、')}
+function reqDone(id){const q=REQS.find(x=>x.id===id);if(!q||p.roster.includes(id)||!reqHas(q))return;
+ if(q.need)for(const k in q.need){let n=q.need[k];if(k==='rare'){for(const m of Object.keys(p.mats))while(n>0&&MATS[m]&&MATS[m].rare&&p.mats[m]>0){p.mats[m]--;n--}}
+  else if(k.startsWith('food_'))p.foods[k.slice(5)]-=n;else if(k.startsWith('gift_'))p.gifts[k.slice(5)]-=n;else p.mats[k]-=n}
+ if(q.kill)p.reqKill=p.stat.kills;
+ p.roster.push(id);p.gold+=q.gold;toast(q.who+' 把名字寫進了鐘繩名冊！（+'+q.gold+' 金幣）','#ffd36b');chat('系統',q.who+' 加入了鐘繩名冊','sys');sfx(880,.2,'triangle',.05);setTimeout(()=>sfx(1320,.3,'triangle',.05),140);save()}
 
 /* ---------- 機器人事件 ---------- */
 const INVITE=['嗨！一個人嗎？要不要一起走一段？','我也要往那邊，要組隊嗎？','缺一個打手，你來嗎？','看你很強的樣子，帶我一下好不好～'];

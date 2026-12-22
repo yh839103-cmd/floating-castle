@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),act:$('b-act')};
 let worldT=8;
-const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard'];
+const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -63,7 +63,7 @@ function interact(a){
  if(a.k==='road_v')return enterScene(-1);
  if(a.k==='home')return enterScene(-3);
  if(a.k==='inn')return openMenu(['inn','cook']);
- if(a.k==='board')return openMenu(['daily','board']);
+ if(a.k==='board')return openMenu(p.story>=14?['req','daily','board']:['daily','board']);
  openMenu([a.k])}
 function press(a){if(!S||S.mode!=='play'||paused())return;
  if(a==='pot'){usePotion();return}
@@ -74,7 +74,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(creating)return;
  if(dlg){if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
  if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
- if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','daily','ach']);return}
+ if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null});
@@ -85,7 +85,7 @@ cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clie
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 for(const k in btns)btns[k].addEventListener('pointerdown',e=>{e.preventDefault();press(k)});
-$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu(WD.house?['decor','bag','stat','eq','sk','party','rel','story','daily','ach']:['stat','eq','sk','bag','party','rel','story','daily','ach'])}});
+$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu((WD.house?['decor','bag','stat','eq','sk','party','rel','story','req','daily','ach']:['stat','eq','sk','bag','party','rel','story','req','daily','ach']).filter(t=>t!=='req'||p.story>=14))}});
 $('rotSkip').addEventListener('click',()=>$('rot').classList.remove('need'));
 
 function goFull(){try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)

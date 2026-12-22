@@ -22,7 +22,7 @@ const FURN={table:{n:'木桌',price:120,cf:3,w:56,h:36,c:'#8a5a32'},chair:{n:'�
 const matN=k=>MATS[k]?MATS[k].n:k;
 
 /* ---------- 存檔欄位 ---------- */
-function lifeInit(){p.mats=p.mats||{};p.foods=p.foods||{};p.seeds=p.seeds||{};p.furn=p.furn||{};p.home=p.home||{items:[]};p.garden=p.garden||[null,null,null,null];
+function lifeInit(){p.roster=p.roster||[];p.reqKill=p.reqKill==null?(p.stat.kills||0):p.reqKill;p.mats=p.mats||{};p.foods=p.foods||{};p.seeds=p.seeds||{};p.furn=p.furn||{};p.home=p.home||{items:[]};p.garden=p.garden||[null,null,null,null];
  p.buff=p.buff||null;p.stat.fish=p.stat.fish||0;p.stat.cook=p.stat.cook||0;p.stat.harvest=p.stat.harvest||0}
 const addMat=(k,n)=>{p.mats[k]=(p.mats[k]||0)+n};
 const comfort=()=>5+p.home.items.reduce((s,i)=>s+(FURN[i.f]?FURN[i.f].cf:0),0);
