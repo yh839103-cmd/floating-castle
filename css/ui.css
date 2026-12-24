@@ -113,3 +113,6 @@ body.pad :is(button,input,select,[data-go]):focus{outline:3px solid #8ff7ea;outl
 #optBtn2{display:none}#menuBtn.on+#optBtn2{display:grid;place-items:center;position:fixed;left:104px;top:96px;width:44px;height:44px;padding:0;border-radius:50%;border:2px solid rgba(242,198,109,.7);background:rgba(10,15,30,.7);color:var(--g1);z-index:3;cursor:pointer}
 body:has(#dlg.on) #optBtn2,body.mapping #optBtn2,body:has(#menu.on) #optBtn2{display:none!important}
 @media (max-height:500px){#opt{padding:0}.opanel{height:100%}.opanel header,.opanel footer{padding:4px 14px}.opanel h2{font-size:19px!important}.orow{min-height:48px}}
+
+.cprev{overflow:hidden}.cprev #pv{width:auto!important;height:min(58vh,520px)!important;max-width:100%;aspect-ratio:3/4;object-fit:contain}
+@media (max-height:500px){.cprev #pv{height:52vh!important}}

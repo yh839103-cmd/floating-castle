@@ -88,10 +88,11 @@ function dec(x,y,rx,o){const m=take('dec',()=>new T.Mesh(quad,decMat.clone())),u
  const b=o.add?T.AdditiveBlending:T.NormalBlending;if(m.material.blending!==b)m.material.blending=b;m.renderOrder=o.h?5:2;return m}
 
 /* ---------- 角色與怪物 ---------- */
-const CHARKEY=d=>[d.cls,d.cloak,d.hair,d.hs,d.old?1:0].join();
+const CHARKEY=d=>[d.cls,d.cloak,d.hair,d.hs,d.old?1:0,d.eye||''].join();
+const EYE0='#2f9e97';
 function view(o,make){let v=views.get(o);if(!v){v=make();v.o=o;views.set(o,v);scene.add(v.root)}v.seen=true;return v}
 function charView(o,d){const k=CHARKEY(d);let v=views.get(o);if(v&&v.key!==k){scene.remove(v.root);v.dispose();views.delete(o)}
- return view(o,()=>{const c=new Char(d);c.key=k;c.root.position.set(o.x*K,0,o.y*K);c.ang=o.face||0;return c})}
+ return view(o,()=>{const c=new Char(d,LOW||!!o.name&&o!==p&&!o.cid&&!o.party);c.key=k;c.root.position.set(o.x*K,0,o.y*K);c.ang=o.face||0;return c})}
 function place(v,x,y,face,dt,h){v.root.position.set(x*K,h||0,y*K);v.ang+=adiff(v.ang,face)*Math.min(1,dt*18);v.root.rotation.y=Math.PI/2-v.ang}
 const flash=(v,on,c)=>{const e=v.mat.emissive;if(on)e.set('#fff').multiplyScalar(1.6);else if(c)e.set(c);else e.set(0)};
 
@@ -104,7 +105,7 @@ const ACTS={
 let cineK=0;
 const IDLE={great:'2H_Melee_Idle'};
 function drawP(dt){
- const v=charView(p,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs}),A=p.act,pr=A?clamp(1-p.actT/p.actD,0,1):0;let h=0,face=p.face;
+ const v=charView(p,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0}),A=p.act,pr=A?clamp(1-p.actT/p.actD,0,1):0;let h=0,face=p.face;
  if(S.mode==='dead')v.once('Death_A');
  else if(A==='slash'){const L=ACTS[p.cls],a=L[p.combo%L.length],K0=p.stk,at=K0?K0.at:.4,q=pr<at?a[1]+(a[2]-a[1])*.62*Math.pow(pr/at,1.7):a[1]+(a[2]-a[1])*(.62+.38*(1-Math.pow(1-(pr-at)/(1-at),2.2)));v.pose(a[0],q,.05)}
  else if(A==='exec'){const q=clamp((pr-.28)/.3,0,1);h=pr<.56?Math.sin(clamp(pr/.56,0,1)*Math.PI*.82)*2.7:Math.max(0,1.45*(1-(pr-.56)/.09));v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':p.cls==='bow'?'1H_Ranged_Shoot':'1H_Melee_Attack_Chop',p.cls==='bow'?.05+pr*.5:.36+q*.34,.06)}
@@ -147,10 +148,10 @@ function enter(){reset();if(world){scene.remove(world.root);world.dispose()}
  curWD=WD;curS=S;lastT=S.t;camDist=14;shock=null;setLv(lv,true);for(const L of world.lights)L.i0=L.intensity}
 const lerpA=(a,b,k)=>a+adiff(a,b)*k;
 
-R3.preview=(g,cf)=>{if(!R3.ready)return false;const k=CHARKEY({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs});
- if(k!==pvKey){if(pvChar){pvChar.dispose()}pvChar=new Char({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs},LOW);pvKey=k}
- pvChar.base(IDLE[cf.cls]||'Idle',1);pvChar.root.rotation.y+=.012;if(!pvChar.fc)addFace(pvChar,{});animFace(pvChar,0,'smile',0,.016);
- studio.only(pvChar.root);studio.cam.fov=28;studio.cam.position.set(0,1.9,6.2);studio.cam.lookAt(0,1.2,0);studio.shoot(g.canvas,g.canvas.width,g.canvas.height);return true};
+R3.preview=(g,cf)=>{if(!R3.ready)return false;const k=CHARKEY({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs,eye:cf.eye});
+ if(k!==pvKey){if(pvChar){pvChar.dispose()}pvChar=new Char({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs,eye:cf.eye},LOW);pvKey=k}
+ pvChar.base(IDLE[cf.cls]||'Idle',1);pvChar.root.rotation.y+=.012;if(!pvChar.fc)addFace(pvChar,{});animFace(pvChar,0,'',0,.016);
+ studio.only(pvChar.root);studio.cam.fov=28;studio.cam.position.set(0,1.75,5.9);studio.cam.lookAt(0,1.24,0);studio.shoot(g.canvas,g.canvas.width,g.canvas.height);return true};
 
 let wait=null,odd=0;
 R3.render=()=>{
@@ -186,7 +187,7 @@ R3.render=()=>{
  if(!title)drawP(S.slow>0&&S.mode==='play'?Math.min(.05,dt*4.1):dt);
  for(const b of S.bots)drawB(b,dt);
  for(const o of NET.list)drawN(o,dt);
- for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs||0,old:a.npc==='elder'});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
+ for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:a.npc==='elder',eye:P.eye,skin:P.skin,glasses:P.glasses,nowpn:1});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
  for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.root.rotation.set(0,0,0);v.anim(e,S.t,dt);recoil(e,v);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
  if(B){const v=view(B,()=>makeBoss(B.type));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
@@ -305,8 +306,8 @@ function talkers(v,o){if(!dlg||!cine||(o!==cine.a&&o!==cine.npc&&o!==p))return f
 function hiddenBy(b){if(ck<.2||!cine||b===cine.a||b===cine.npc)return false;const a=cine.pos,h=cine.head,x=b.x*K,z=b.y*K,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<1}
 
 /* ---------- 介面畫布：每幀更新立繪、展示台與圖示佇列 ---------- */
-const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs};const P=PORT[w]||{};const c=COMP[w];return {cls:c?c.cls:w==='kaz'||w==='sel'?'sword':w==='gran'?'great':w==='tao'?'dagger':'heal',cloak:P.cloak||'#8a6a4a',hair:P.hair||'#444',hs:P.hs>4?0:P.hs===4?1:P.hs||0,old:w==='elder'||w==='gran'}};
-R3.deskOf=deskOf;R3.icon=(cv,kind,id)=>studio&&studio.icon(cv,kind,id,kind==='npc'?deskOf(id):null);R3.spin=d=>{if(studio)studio.yaw+=d};
+const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0};const P=PORT[w]||{};const c=COMP[w];return {cls:c?c.cls:w==='kaz'||w==='sel'?'sword':w==='gran'?'great':w==='tao'?'dagger':'heal',cloak:P.cloak||'#8a6a4a',hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:w==='elder'||w==='gran',eye:P.eye,skin:P.skin,glasses:P.glasses,scar:P.scar}};
+R3.studioDbg=()=>studio;R3.deskOf=deskOf;R3.icon=(cv,kind,id)=>studio&&studio.icon(cv,kind,id,kind==='npc'?deskOf(id):null);R3.spin=d=>{if(studio)studio.yaw+=d};
 let half=0;
 R3.ui=()=>{const n=performance.now();rdt=clamp((n-lastNow2)/1000,.001,.05);lastNow2=n;if(!studio||R3.skip)return;half^=1;
  if(dlg&&talkSt.who&&$('dlg').classList.contains('p3')&&!(LOW&&half)){const c=studio.char('port',deskOf(talkSt.who)),r=talkSt.who==='me';if(!c.fc)addFace(c,{old:deskOf(talkSt.who).old});studio.bust($('dPort'),c,{yaw:r?-.42:.42,talk:!!typer,ex:talkSt.ex,dt:rdt*(LOW?2:1)})}

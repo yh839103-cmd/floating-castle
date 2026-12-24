@@ -1,4 +1,5 @@
 // 把 KayKit（CC0）的角色與村莊模型烘成 assets/models.bin：頂點上色、共用骨架與動畫。
+// 遊戲角色造型已改由 js/r3d-hero.js 建模，這裡只取骨架、動作和場景；要連素材包的角色一起輸出請設 KAYKIT_CHARS=1
 // 用法：npm i @gltf-transform/core @gltf-transform/extensions pngjs
 //      node build-models.mjs <Adventurers repo> <Medieval Hexagon repo> <輸出檔>
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {PNG} from 'pngjs';import fs from 'fs';
@@ -30,7 +31,7 @@ const BONES='root hips spine chest upperarm.l lowerarm.l wrist.l hand.l handslot
 const CLIPS='Idle Running_A Walking_A 1H_Melee_Attack_Chop 1H_Melee_Attack_Slice_Diagonal 1H_Melee_Attack_Slice_Horizontal 1H_Melee_Attack_Stab 1H_Ranged_Shoot 1H_Ranged_Aiming 2H_Melee_Idle 2H_Melee_Attack_Slice 2H_Melee_Attack_Chop Dualwield_Melee_Attack_Slice Dualwield_Melee_Attack_Chop Blocking Dodge_Forward Jump_Full_Short Death_A Spellcast_Shoot Jump_Full_Short Cheer Sit_Floor_Idle Interact'.split(' ');
 const char=async(file,want)=>{const d=await io.read(A+'Characters/gltf/'+file+'.glb'),r=d.getRoot(),sk=r.listSkins()[0],J=sk.listJoints(),ib=sk.getInverseBindMatrices(),jmap=J.map(j=>BONES.indexOf(j.getName()));
  const node=n=>{const x=r.listNodes().find(a=>a.getName()===n);if(!x)throw n;return x};
- for(const [name,ns,o] of want)part(name,ns.map(n=>{const x=node(n),prim=x.getMesh().listPrimitives()[0];if(x.getSkin())return{prim,m:x.getWorldMatrix().slice&&[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],jmap};
+ if(process.env.KAYKIT_CHARS)for(const [name,ns,o] of want)part(name,ns.map(n=>{const x=node(n),prim=x.getMesh().listPrimitives()[0];if(x.getSkin())return{prim,m:x.getWorldMatrix().slice&&[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],jmap};
   const b=x.getParentNode(),ji=J.indexOf(b);return{prim,m:mul(inv(ib.getElement(ji,[])),x.getMatrix()),bone:BONES.indexOf(b.getName())}}),o);
  return {r,J,ib}};
 const K=await char('Knight',[['b_sword',['Knight_Body','Knight_ArmLeft','Knight_ArmRight','Knight_LegLeft','Knight_LegRight']],['cape_sword',['Knight_Cape']],['head0',['Knight_Head'],{head:1}],['w_sword',['1H_Sword']],['w_shield',['Round_Shield']],['w_great',['2H_Sword']]]);
