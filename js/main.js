@@ -131,7 +131,8 @@ function update(dt){
  {let best=null,bd=75;for(const a of lifeNearList()){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'&&!S.fish?best:null}
  fishUpdate(dt,ml);buffTick(dt);
  if(WD.kind==='field'){const A=WD.arena;if(S.mode==='play'&&S.gate&&!S.sealed&&!S.boss&&dist(p,A)<A.r-60)startBoss();
-  if(S.portal&&S.mode==='play'&&dist(p,S.portal)<38){toast(WD.home===-1?'回到晨霧村':'回到起始之鎮');goHome();return}
+  if(S.portal&&!S.portal.ok&&dist(p,S.portal)>60)S.portal.ok=1;
+  if(S.portal&&S.portal.ok&&S.mode==='play'&&dist(p,S.portal)<38){toast(WD.home===-1?'回到晨霧村':'回到起始之鎮');goHome();return}
   S.saveT-=dt;if(S.saveT<=0){S.saveT=30;save()}}
 
  for(const e of S.foes)foeUpdate(e,dt);
