@@ -1,5 +1,6 @@
 /* 百層浮城：讀取 assets/models.bin、組合角色（職業身體＋髮型＋斗篷＋武器合併成一個模型） */
 import * as T from './vendor/three.js';
+import {U} from './r3d-mat.js';
 let M=null;const cache=new Map(),clips={},bindW=[],boneIdx={};
 const LIN=Array.from({length:256},(_,i)=>{const c=i/255;return c<.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)});
 
@@ -35,24 +36,33 @@ function spikes(c){const b=boneIdx.head,l=[],o=new T.Object3D();for(const [az,el
   l.push({g:new T.ConeGeometry(.2*s,.62*s,5),c,p:[d.x*.5,1.78+d.y*.5,d.z*.48],r:[e.x,e.y,e.z],bone:b})}return merge(l)}
 
 function charGeo(d){const key=[d.cls,d.cloak,d.hair,d.hs,d.old?1:0].join();if(cache.has(key))return cache.get(key);
- const P=[],N=[],C=[],J=[],W=[],I=[],hair=new T.Color(d.hair),cloak=new T.Color(d.cloak);
- const add=(k,f)=>{const q=M.parts[k],b=P.length/3;for(let i=0;i<q.v;i++){P.push(q.P[i*3],q.P[i*3+1],q.P[i*3+2]);N.push(q.N[i*3],q.N[i*3+1],q.N[i*3+2]);const c=f?f(q,i):null;if(c)C.push(...c);else C.push(q.C[i*3],q.C[i*3+1],q.C[i*3+2]);for(let j=0;j<4;j++){J.push(q.J[i*4+j]);W.push(q.W[i*4+j]/255)}}for(const x of q.I)I.push(x+b)};
- const addG=g=>{const b=P.length/3,a=g.attributes;P.push(...a.position.array);N.push(...a.normal.array);C.push(...a.color.array);J.push(...a.skinIndex.array);W.push(...a.skinWeight.array);for(const x of g.index.array)I.push(x+b)};
+ const P=[],N=[],C=[],J=[],W=[],I=[],Mt=[],hair=new T.Color(d.hair),cloak=new T.Color(d.cloak);
+ const add=(k,f)=>{const q=M.parts[k],b=P.length/3,mt=/^b_(sword|great)|^w_(sword|shield|great|dagger)/.test(k)?1:0;for(let i=0;i<q.v;i++){Mt.push(mt);P.push(q.P[i*3],q.P[i*3+1],q.P[i*3+2]);N.push(q.N[i*3],q.N[i*3+1],q.N[i*3+2]);const c=f?f(q,i):null;if(c)C.push(...c);else C.push(q.C[i*3],q.C[i*3+1],q.C[i*3+2]);for(let j=0;j<4;j++){J.push(q.J[i*4+j]);W.push(q.W[i*4+j]/255)}}for(const x of q.I)I.push(x+b)};
+ const addG=g=>{const b=P.length/3,a=g.attributes;for(let i=0;i<a.position.count;i++)Mt.push(0);P.push(...a.position.array);N.push(...a.normal.array);C.push(...a.color.array);J.push(...a.skinIndex.array);W.push(...a.skinWeight.array);for(const x of g.index.array)I.push(x+b)};
  const ref=k=>{const q=M.parts[k];if(q.ref)return q.ref;let s=0,n=0;for(let i=0;i<q.v;i++)if(!q.H||q.H[i]){s+=q.C[i*3]*.3+q.C[i*3+1]*.6+q.C[i*3+2]*.1;n++}return q.ref=s/(n||1)};
  const cls=BODY[d.cls]?d.cls:'sword',body=BODY[cls],hd=d.old?'headOld':HEAD[d.hs||0]||'head0';
  add('b_'+body,cls==='dagger'?(q,i)=>{const r=q.C[i*3],g=q.C[i*3+1],b=q.C[i*3+2];return g>r*1.15?[g*.42,g*.36,g*.62]:[r*.8,g*.78,b*.85]}:null);
  add('cape_'+body,(q,i)=>tint(q.C,i*3,cloak,ref('cape_'+body)));
  add(hd,(q,i)=>q.H[i]?tint(q.C,i*3,hair,ref(hd)):null);if(d.hs===3&&!d.old)addG(spikes(d.hair));
  if(cls==='bow')addG(bowGeo());else{add('w_'+cls);if(cls==='sword')add('w_shield')}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setAttribute('skinIndex',new T.BufferAttribute(Uint8Array.from(J),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(W,4));g.setIndex(I);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setAttribute('skinIndex',new T.BufferAttribute(Uint8Array.from(J),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(W,4));g.setAttribute('aM',new T.Float32BufferAttribute(Mt,1));g.setIndex(I);
  if(cache.size>40){for(const [k,x] of cache){x.dispose();cache.delete(k);break}}cache.set(key,g);return g}
 
-/* 角色與怪物共用的材質：柔和邊光，讓角色從背景跳出來 */
-export function actorMat(o){const m=new T.MeshLambertMaterial({vertexColors:true,...o});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight+=vec3(1.,.93,.8)*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.32;\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'actor';return m}
+/* 角色與怪物共用的材質：PBR 加邊光；metal 會讓灰色的盔甲、武器帶金屬反光 */
+export function actorMat(o={}){const {metal,...r}=o,m=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,envMapIntensity:.9,...r});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);if(metal)s.vertexShader='attribute float aM;varying float vM;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;');s.fragmentShader=(metal?'varying float vM;':'')+'uniform vec3 uSunC,uHor;uniform float uRage;float gM;\n'+s.fragmentShader
+  .replace('#include <color_fragment>',`#include <color_fragment>\n{vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));gM=${metal?'vM*smoothstep(.34,.12,(mx-mn)/(mx+.001))*smoothstep(.05,.16,mx)':'0.'};}`)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.33,gM);').replace('#include <metalnessmap_fragment>','float metalnessFactor=gM*.8;')
+  .replace('#include <opaque_fragment>','{float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.2);outgoingLight+=(uSunC*.13+uHor*.12)*f*(.35+diffuseColor.rgb*1.3);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'actor'+(metal?1:0);return m}
+/* 毛髮：把表面往外疊很多層，每層依雜訊鏤空 */
+export function shells(g,n,len){const P=[],N=[],C=[],S=[],I=[],a=g.attributes,c=a.position.count;for(let k=1;k<=n;k++){const b=P.length/3;for(let i=0;i<c;i++){P.push(a.position.getX(i),a.position.getY(i),a.position.getZ(i));N.push(a.normal.getX(i),a.normal.getY(i),a.normal.getZ(i));C.push(a.color.getX(i),a.color.getY(i),a.color.getZ(i));{const z=a.position.getZ(i),y=a.position.getY(i),f=Math.min(1,Math.max(0,(z-.42)/.2))*Math.min(1,Math.max(0,(y-.5)/.15));S.push(k/n,len*(1-.88*f))}}for(let i=0;i<g.index.count;i++)I.push(g.index.getX(i)+b)}
+ const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));o.setAttribute('color',new T.Float32BufferAttribute(C,3));o.setAttribute('aS',new T.Float32BufferAttribute(S,2));o.setIndex(I);g.dispose();return o}
+export function furMat(){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.8});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='attribute vec2 aS;varying vec3 vO;varying float vS;uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>','vO=position;vS=aS.x;vec3 transformed=position+normalize(normal+vec3(sin(uT*2.+position.y*5.)*.08,-.35*aS.x,-.3*aS.x))*aS.x*aS.y;');
+ s.fragmentShader=`varying vec3 vO;varying float vS;uniform vec3 uSunC,uHor;float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n`+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float n=n3(vO*vec3(66.,50.,66.))*.7+n3(vO*21.)*.3;if(n<mix(.2,.7,vS))discard;diffuseColor.rgb*=mix(.55,1.12,vS)*(.86+.28*n3(vO*9.));}')
+ .replace('#include <opaque_fragment>','{float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);outgoingLight+=(uSunC*.15+uHor*.12)*f*vS*(.25+diffuseColor.rgb);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'fur';return m}
 
-export class Char{constructor(d){this.isChar=true;this.mat=actorMat();const bones=M.bones.map(b=>{const x=new T.Bone();x.name=b.n;x.position.fromArray(b.t);x.quaternion.fromArray(b.q);return x});
+export class Char{constructor(d){this.isChar=true;this.mat=actorMat({metal:true});const bones=M.bones.map(b=>{const x=new T.Bone();x.name=b.n;x.position.fromArray(b.t);x.quaternion.fromArray(b.q);return x});
   const m=this.mesh=new T.SkinnedMesh(charGeo(d),this.mat);M.bones.forEach((b,i)=>(b.p<0?m:bones[b.p]).add(bones[i]));this.sk=new T.Skeleton(bones,M.bones.map(b=>b.im));m.bind(this.sk,new T.Matrix4());
-  m.castShadow=true;m.receiveShadow=false;m.boundingSphere=new T.Sphere(new T.Vector3(0,1.2,0),2.6);m.scale.set(1.02,1.12,1.02);bones[boneIdx.head].scale.setScalar(.8); // 頭縮小、身體拉長，約 3 頭身
+  m.castShadow=true;m.receiveShadow=true;m.boundingSphere=new T.Sphere(new T.Vector3(0,1.2,0),2.6);m.scale.set(1.02,1.12,1.02);bones[boneIdx.head].scale.setScalar(.8); // 頭縮小、身體拉長，約 3 頭身
   this.root=new T.Group();this.root.add(m);this.mx=new T.AnimationMixer(m);this.ac={};this.cur=null;this.ang=0}
  act(n){return this.ac[n]||(this.ac[n]=this.mx.clipAction(clips[n]))}
  to(n,f){const a=this.act(n);if(this.cur===a)return a;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.play();if(this.cur){this.cur.fadeOut(f);a.fadeIn(f)}this.cur=a;return a}

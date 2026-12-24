@@ -3,5 +3,5 @@
 - KayKit : Adventurers Character Pack 1.0 — Kay Lousberg（www.kaylousberg.com）
 - KayKit : Medieval Hexagon Pack 1.0 — Kay Lousberg
 
-兔子、史萊姆、角兔王、弓、刺蝟頭、祭壇與地形是本專案自製的程式模型。
+兔子、史萊姆、角兔王、弓、刺蝟頭、樹木、祭壇、百層城與地形是本專案自製的程式模型；`tex/` 的貼圖由 `tools/bake-textures.py` 產生。
 `js/vendor/three.js` 是 Three.js r170（MIT 授權，https://threejs.org）。

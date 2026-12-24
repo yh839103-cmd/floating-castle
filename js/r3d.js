@@ -6,46 +6,51 @@ import {loadModels,Char,tint,merge} from './r3d-models.js';
 import {makeFoe,makeKing} from './r3d-foes.js';
 import {buildWorld} from './r3d-world.js';
 
-const K=1/25,SCENES=[-1,-2];
-const q=new URLSearchParams(location.search).get('gfx');
-const LOW=q?q==='low':matchMedia('(pointer:coarse)').matches;
-const gl=document.getElementById('gl');
-const R3=window.R3={ready:false,failed:false,active:false,yaw:0,pitch:.76,zoom:1,low:LOW};
+import {U,loadTex,skyMesh} from './r3d-mat.js';
+import {Post} from './r3d-post.js';
 
-let rd,scene,camera,sun,hemi,world=null,curWD=null,curS=null,lastT=0,pvScene,pvCam,pvChar=null,pvKey='',res=1,camDist=17;
-const U={uT:{value:0},uPS:{value:new T.Vector3()},uPd:{value:10}};
+const K=1/25,SCENES=[-1,-2];
+let pref=new URLSearchParams(location.search).get('gfx');try{pref=pref||localStorage.getItem('fc.gfx')}catch(e){}
+const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3},LN=['流暢','中','高','極致'];
+let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=TOUCH&&lv<2;
+const gl=document.getElementById('gl');
+const R3=window.R3={ready:false,failed:false,active:false,yaw:0,pitch:.5,zoom:1,low:LOW};
+
+let rd,scene,camera,sun,world=null,curWD=null,curS=null,lastT=0,pvScene,pvCam,pvChar=null,pvKey='',res=1,camDist=14,post,fxL,look3=0,bPitch=0,shock=null,kick=0,envRT=null,fill,lift=0;
 const views=new Map(),dying=[];
 const v3=new T.Vector3(),m4=new T.Matrix4(),qt=new T.Quaternion(),col=new T.Color();
 
 /* ---------- 啟動 ---------- */
 try{
- rd=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});
- rd.shadowMap.enabled=true;rd.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;
- scene=new T.Scene();scene.fog=new T.Fog('#fff',20,60);camera=new T.PerspectiveCamera(40,1,1,140);
- hemi=new T.HemisphereLight('#fff','#888',1.8);sun=new T.DirectionalLight('#fff',2.4);sun.castShadow=true;
- const sc=sun.shadow.camera,e=LOW?15:20;sc.left=sc.bottom=-e;sc.right=sc.top=e;sc.near=1;sc.far=70;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;
- scene.add(hemi,sun,sun.target);
- pvScene=new T.Scene();pvScene.add(new T.HemisphereLight('#dff','#776',2));const pl=new T.DirectionalLight('#ffe9c8',2.4);pl.position.set(2,4,5);pvScene.add(pl);
+ rd=new T.WebGLRenderer({canvas:gl,antialias:false,powerPreference:'high-performance'});rd.toneMapping=T.ACESFilmicToneMapping;
+ rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+ scene=new T.Scene();camera=new T.PerspectiveCamera(44,1,.3,900);
+ sun=new T.DirectionalLight('#fff',5);sun.castShadow=true;
+ const sc=sun.shadow.camera,e=LOW?22:30;sc.left=sc.bottom=-e;sc.right=sc.top=e;sc.near=1;sc.far=150;sun.shadow.mapSize.setScalar(LOW?1536:4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
+ fxL=new T.PointLight('#8fe8ff',0,11,1.6);fill=new T.DirectionalLight('#b9cdf5',1);scene.add(sun,sun.target,fxL,fill,fill.target);
+ pvScene=new T.Scene();pvScene.add(new T.HemisphereLight('#cfe4ff','#6a5a48',2.2));const pl=new T.DirectionalLight('#ffe0b0',4);pl.position.set(2.5,4,4);const pb2=new T.DirectionalLight('#7fc8ff',4);pb2.position.set(-3,3,-4);pvScene.add(pl,pb2);
  pvCam=new T.PerspectiveCamera(28,1,.1,30);pvCam.position.set(0,1.9,6.2);pvCam.lookAt(0,1.12,0);
+ post=new Post(rd,sun);
  gl.addEventListener('webglcontextlost',e=>{e.preventDefault();R3.ready=false});
  gl.addEventListener('webglcontextrestored',()=>{curWD=null;R3.ready=true});
- addEventListener('resize',size);size();
- loadModels(new URL('../assets/models.bin',import.meta.url)).then(()=>{initFx();R3.ready=true}).catch(fail);
+ addEventListener('resize',size);size();setLv(lv,true);
+ Promise.all([loadModels(new URL('../assets/models.bin',import.meta.url)),loadTex(new URL('../assets/tex/',import.meta.url),Math.min(8,rd.capabilities.getMaxAnisotropy()))]).then(()=>{U.uSunC.value.set('#ffd6a0').multiplyScalar(3);U.uHor.value.set('#c9c0c8');initFx();R3.ready=true}).catch(fail);
 }catch(e){fail(e)}
 function fail(e){console.error('3D 無法啟動，改用 2D',e);R3.failed=true}
-function size(){const d=Math.min(LOW?1.5:2,devicePixelRatio||1)*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function size(){const d=Math.min([1,1.25,1.5,2][lv],devicePixelRatio||1)*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(post)post.size(gl.width,gl.height)}
 
-/* 依實際幀率自動降解析度，還是太慢就關陰影 */
+/* 畫質：0 流暢、1 中、2 高、3 極致。自動模式太慢會往下調，按 G 可手動切換 */
+function setLv(n,quiet){lv=n;res=1;post.q={ao:n>0?1:0,vol:[0,10,16,24][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
+R3.gfx=()=>{auto=false;setLv((lv+1)%4);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
 let ft=0,fn=0,lastNow=0;
-function adapt(){const n=performance.now(),d=n-lastNow;lastNow=n;if(d>200)return;ft+=d;if(++fn<90)return;const a=ft/fn;ft=fn=0;
- if(a>24&&res>.6){res*=.85;size()}else if(a>30&&rd.shadowMap.enabled&&LOW){rd.shadowMap.enabled=false;sun.castShadow=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
+function adapt(){const n=performance.now(),d=n-lastNow;lastNow=n;if(!auto||d>400)return;ft+=d;if(++fn<80)return;const a=ft/fn;ft=fn=0;if(a>25){if(res>.8&&lv<3){res=.75;size()}else if(lv>0)setLv(lv-1);else if(res>.6){res*=.85;size()}}}
 
 /* ---------- 給遊戲用的介面 ---------- */
 R3.want=()=>!R3.failed&&!!WD&&SCENES.includes(WD.fi);
 R3.show=on=>{if(R3.active!==on){R3.active=on;gl.style.display=on?'block':'none'}};
 R3.rot=(mx,my)=>{const c=Math.cos(R3.yaw),s=Math.sin(R3.yaw);return [mx*c+my*s,my*c-mx*s]};
-R3.turn=(dx,dy)=>{R3.yaw=(R3.yaw-dx*.007)%(Math.PI*2);R3.pitch=clamp(R3.pitch+dy*.004,.5,1.15)};
-R3.wheel=d=>{R3.zoom=clamp(R3.zoom*(1+d*.001),.7,1.35)};
+R3.turn=(dx,dy)=>{R3.yaw=(R3.yaw-dx*.007)%(Math.PI*2);R3.pitch=clamp(R3.pitch+dy*.004,.1,1.2)};
+R3.wheel=d=>{R3.zoom=clamp(R3.zoom*(1+d*.001),.5,1.7)};
 /* 世界座標 → 螢幕座標（給名牌、傷害數字用），看不到就回 null */
 function scr(x,y,h){v3.set(x*K,h,y*K).project(camera);if(v3.z>1||Math.abs(v3.x)>1.15||Math.abs(v3.y)>1.15)return null;return {x:(v3.x+1)*W/2,y:(1-v3.y)*H/2}}
 
@@ -53,7 +58,7 @@ function scr(x,y,h){v3.set(x*K,h,y*K).project(camera);if(v3.z>1||Math.abs(v3.x)>
 let quad,decMat,parts,arrowG,orbG,coinG,bladeQ;const pools={dec:[],shot:[],orb:[]};const used={dec:0,shot:0,orb:0};
 const DEC_V=`varying vec2 vP;void main(){vP=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 /* uM：0 圓形/扇形地面標記、1 長條、2 劍光、3 柔光 */
-const DEC_F=`varying vec2 vP;uniform int uM;uniform vec3 uC;uniform vec4 uA;uniform vec3 uS;
+const DEC_F=`varying vec2 vP;uniform int uM;uniform vec3 uC;uniform vec4 uA;uniform vec3 uS;uniform float uG;
 void main(){float r=length(vP),a=atan(vP.y,vP.x),al=0.;vec3 c=uC;
  if(uM==0){if(r>1.||abs(a)>uA.x||r<uA.w)discard;float e=smoothstep(uS.z,0.,1.-r);if(uA.x<3.1)e=max(e,smoothstep(uS.z,0.,(uA.x-abs(a))*r));
   al=uS.x+e*uS.y;if(r<uA.y)al+=uA.z;}
@@ -62,29 +67,29 @@ void main(){float r=length(vP),a=atan(vP.y,vP.x),al=0.;vec3 c=uC;
   float inn=mix(.93,uS.z,sin(u*3.1416));if(h>3.1)inn=uS.z;float b=smoothstep(inn,.96,r)*(1.-smoothstep(.965,1.,r));
   al=b*tr*uA.z*1.7;c=mix(uC,vec3(1.),smoothstep(.45,.95,b));}
  else{al=pow(max(0.,1.-r),2.)*uA.z;}
- if(al<.004)discard;gl_FragColor=vec4(c,min(al,1.));
+ if(al<.004)discard;gl_FragColor=vec4(c*uG,min(al,1.));
  #include <colorspace_fragment>
 }`;
 function initFx(){
  quad=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);
- decMat=new T.ShaderMaterial({vertexShader:DEC_V,fragmentShader:DEC_F,transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uM:{value:0},uC:{value:new T.Color()},uA:{value:new T.Vector4()},uS:{value:new T.Vector3()}}});
- parts=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),260);parts.instanceMatrix.setUsage(T.DynamicDrawUsage);parts.setColorAt(0,col.set('#fff'));parts.frustumCulled=false;parts.count=0;scene.add(parts);
+ decMat=new T.ShaderMaterial({vertexShader:DEC_V,fragmentShader:DEC_F,transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uM:{value:0},uC:{value:new T.Color()},uA:{value:new T.Vector4()},uS:{value:new T.Vector3()},uG:{value:1}}});
+ parts=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:new T.Color(3.2,3.2,3.2)}),260);parts.instanceMatrix.setUsage(T.DynamicDrawUsage);parts.setColorAt(0,col.set('#fff'));parts.frustumCulled=false;parts.count=0;scene.add(parts);
  arrowG=merge([{g:new T.CylinderGeometry(.03,.03,1.1,5),c:'#c9a878',r:[Math.PI/2,0,0]},{g:new T.ConeGeometry(.1,.28,6),c:'#ffffff',p:[0,0,.62],r:[Math.PI/2,0,0]},{g:new T.BoxGeometry(.18,.02,.25),c:'#ffffff',p:[0,0,-.5]}]);
  orbG=new T.IcosahedronGeometry(1,1);coinG=new T.CylinderGeometry(.2,.2,.07,10).rotateX(Math.PI/2)}
 function take(k,make){const P=pools[k];let o=P[used[k]];if(!o){o=make();P.push(o);scene.add(o)}used[k]++;o.visible=true;return o}
 /* 地面標記／劍光。a 是 2D 的角度，w 是半角 */
 function dec(x,y,rx,o){const m=take('dec',()=>new T.Mesh(quad,decMat.clone())),u=m.material.uniforms,M=o.m||0;
  m.position.set(x*K,o.h||.05+used.dec*.0015,y*K);m.rotation.set(o.tilt||0,-(o.a||0),0,'YXZ');m.scale.set(rx*K,1,(o.ry||rx)*K);
- u.uM.value=M;u.uC.value.set(o.c);u.uA.value.set(o.w==null?3.2:o.w,o.prog||0,o.pa||0,M===2?o.dir||1:o.inner||0);u.uS.value.set(o.fill||0,o.edge||0,o.th||.06);
+ u.uM.value=M;u.uG.value=o.g||(M===2?2.4:o.add?1.7:1.5);u.uC.value.set(o.c);u.uA.value.set(o.w==null?3.2:o.w,o.prog||0,o.pa||0,M===2?o.dir||1:o.inner||0);u.uS.value.set(o.fill||0,o.edge||0,o.th||.06);
  const b=o.add?T.AdditiveBlending:T.NormalBlending;if(m.material.blending!==b)m.material.blending=b;m.renderOrder=o.h?5:2;return m}
 
 /* ---------- 角色與怪物 ---------- */
 const CHARKEY=d=>[d.cls,d.cloak,d.hair,d.hs,d.old?1:0].join();
 function view(o,make){let v=views.get(o);if(!v){v=make();v.o=o;views.set(o,v);scene.add(v.root)}v.seen=true;return v}
 function charView(o,d){const k=CHARKEY(d);let v=views.get(o);if(v&&v.key!==k){scene.remove(v.root);v.dispose();views.delete(o)}
- return view(o,()=>{const c=new Char(d,LOW);c.key=k;c.root.position.set(o.x*K,0,o.y*K);c.ang=o.face||0;return c})}
+ return view(o,()=>{const c=new Char(d);c.key=k;c.root.position.set(o.x*K,0,o.y*K);c.ang=o.face||0;return c})}
 function place(v,x,y,face,dt,h){v.root.position.set(x*K,h||0,y*K);v.ang+=adiff(v.ang,face)*Math.min(1,dt*18);v.root.rotation.y=Math.PI/2-v.ang}
-const flash=(v,on,c)=>{const e=v.mat.emissive;if(on)e.set('#fff').multiplyScalar(.75);else if(c)e.set(c);else e.set(0)};
+const flash=(v,on,c)=>{const e=v.mat.emissive;if(on)e.set('#fff').multiplyScalar(1.6);else if(c)e.set(c);else e.set(0)};
 
 /* 動作：[動畫, 開始比例, 結束比例]，比例對準各動畫真正揮擊的那一段 */
 const ACTS={
@@ -120,9 +125,11 @@ function drawB(b,dt){const v=charView(b,b);
 /* ---------- 每幀 ---------- */
 function reset(){for(const v of views.values()){scene.remove(v.root);v.dispose&&v.dispose()}views.clear();for(const d of dying)scene.remove(d.root);dying.length=0}
 function enter(){reset();if(world){scene.remove(world.root);world.dispose()}
- world=buildWorld(WD,{low:LOW,U,K});scene.add(world.root);const t=world.theme;
- scene.background=new T.Color(t.fog);scene.fog.color.set(t.fog);scene.fog.near=t.near;scene.fog.far=t.far;
- sun.color.set(t.sun);sun.intensity=t.sunI;hemi.color.set(t.sky);hemi.groundColor.set(t.gnd);hemi.intensity=t.hemiI;curWD=WD;curS=S;lastT=S.t;camDist=17}
+ world=buildWorld(WD,{K,lod:LOW?1:2});scene.add(world.root);const t=world.theme,D=U.uSunD.value.set(...t.dir).normalize();
+ sun.color.set(t.sun);U.uSunC.value.set(t.sun).multiplyScalar(t.sunK);U.uZen.value.set(t.zen);U.uHor.value.set(t.hor);U.uGlow.value.set(t.glow);U.uFogD.value=t.fog;U.uRage.value=0;
+ const es=new T.Scene(),em=skyMesh(true);es.add(em);const gd=new T.Mesh(new T.CircleGeometry(300,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:WD.village?'#4d5a34':'#54503a'}));gd.position.y=-14;es.add(gd);const pg=new T.PMREMGenerator(rd),old=envRT;U.uNoise.value.needsUpdate=false;envRT=pg.fromScene(es,.02,.1,600);scene.environment=envRT.texture;pg.dispose();if(old)old.dispose();em.geometry.dispose();gd.geometry.dispose();
+ curWD=WD;curS=S;lastT=S.t;camDist=14;shock=null;setLv(lv,true);for(const L of world.lights)L.i0=L.intensity}
+const lerpA=(a,b,k)=>a+adiff(a,b)*k;
 
 R3.preview=(g,cf)=>{if(!R3.ready)return false;const k=CHARKEY({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs});
  if(k!==pvKey){if(pvChar){pvScene.remove(pvChar.root);pvChar.dispose()}pvChar=new Char({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs},LOW);pvScene.add(pvChar.root);pvKey=k}
@@ -138,16 +145,23 @@ R3.render=()=>{
  for(const k in used)used[k]=0;for(const v of views.values())v.seen=false;
  const title=S.mode==='title';
 
- /* 鏡頭 */
- const B=S.boss&&S.boss.hp>0?S.boss:null,sh=S.shake*.02,tx=cam.x*K+(R()-.5)*sh,tz=cam.y*K+(R()-.5)*sh;
- camDist+=((B?22:17)*R3.zoom-camDist)*.06;const cp=Math.cos(R3.pitch)*camDist,cy=Math.sin(R3.pitch)*camDist;
- camera.position.set(tx+Math.sin(R3.yaw)*cp,.9+cy,tz+Math.cos(R3.yaw)*cp);camera.lookAt(tx,.9,tz);camera.updateMatrixWorld();
- const s=LOW?30/1024:40/2048,L=world.theme.dir;sun.target.position.set(Math.round(tx/s)*s,0,Math.round(tz/s)*s);sun.position.copy(sun.target.position).add(v3.set(L[0],L[1],L[2]));
+ /* 鏡頭：王出場時會壓低繞拍，打王時拉遠並降低角度 */
+ const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022,tt=U.uT.value,kk=Math.min(1,dt*3.2);
+ look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3,.08,1.25);
+ const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
+ camDist+=((B?intro?10.5:18.5:15)*R3.zoom-camDist)*Math.min(1,dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
+ camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
+ camera.lookAt(tx,ty,tz);camera.updateMatrixWorld();
+ U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
+ const ex=LOW?22:30,s=ex*2/sun.shadow.mapSize.x,D=U.uSunD.value;v3.set(fx-Math.sin(ry)*ex*.42,0,fz-Math.cos(ry)*ex*.42);
+ sun.target.position.copy(v3);sun.position.copy(v3).addScaledVector(D,70);sun.updateMatrixWorld();sun.target.updateMatrixWorld();m4.lookAt(sun.position,sun.target.position,sun.up);qt.setFromRotationMatrix(m4);const iq=qt.clone().invert();v3.applyQuaternion(iq);v3.x=Math.round(v3.x/s)*s;v3.y=Math.round(v3.y/s)*s;v3.applyQuaternion(qt);sun.target.position.copy(v3);sun.position.copy(v3).addScaledVector(D,70);
+ /* 王狂暴化：天色轉暗、地面裂開 */
+ const rg=U.uRage.value+=((B&&B.ph===2?1:0)-U.uRage.value)*Math.min(1,dt*.9),th=world.theme;sun.intensity=th.sunI*(1-rg*.72);scene.environmentIntensity=th.env*(1-rg*.42);fill.intensity=th.fill*(1-rg*.3);fill.target.position.set(fx,0,fz);fill.position.set(fx+Math.sin(ry)*10,9,fz+Math.cos(ry)*10);
  /* 擋在主角前面的樹和房子會鏤空 */
  v3.set(p.x*K,1.1,p.y*K).applyMatrix4(camera.matrixWorldInverse);U.uPd.value=title?-99:-v3.z;v3.applyMatrix4(camera.projectionMatrix);
  U.uPS.value.set((v3.x+1)/2*gl.width,(v3.y+1)/2*gl.height,gl.height*.17);
 
- world.update(S,dt);
+ world.update(S,dt,B);
  if(!title)drawP(dt);
  for(const b of S.bots)drawB(b,dt);
  for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs||0,old:a.npc==='elder'});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);v.update(dt)}
@@ -158,7 +172,19 @@ R3.render=()=>{
  for(const [o,v] of views)if(!v.seen){views.delete(o);if(o.hp!=null&&o.hp<=0&&!v.isChar){v.die=0;dying.push(v)}else{scene.remove(v.root);v.dispose&&v.dispose()}}
  for(let i=dying.length;i--;){const d=dying[i];d.die+=dt*(d.king?1.2:4);d.root.scale.setScalar(Math.max(.01,1-d.die));d.root.rotation.y+=dt*9;flash(d,true);if(d.die>=1){scene.remove(d.root);dying.splice(i,1);d.dispose&&d.dispose()}}
  for(const k in pools)for(let i=used[k];i<pools[k].length;i++)pools[k][i].visible=false;
- rd.render(scene,camera);overlay(title)};
+ for(const L of world.lights)if(L!==world.lights.boss)L.intensity=L.i0*(.86+.14*Math.sin(tt*9+L.position.x)*Math.sin(tt*5.3));
+ fxL.intensity*=Math.pow(.0004,dt);const F=post.f;F.uDash.value+=((p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
+ for(const r of S.rings)if(!r._s){r._s=1;const q=scr(r.x,r.y,.2);if(q)shock=[q.x/W,1-q.y/H,.02]}if(shock){shock[2]+=dt*1.5;if(shock[2]>1)shock=null}if(shock)F.uShock.value.set(...shock);else F.uShock.value.set(0,0,0);
+ ambience(B);if(!R3.skip)post.render(scene,camera);overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
+
+/* ---------- 音效加強：揮砍風聲、重擊、環境的風與水聲 ---------- */
+let NB=null,amb=null;
+function nz(){if(!NB&&AC){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
+function whoosh(f0,f1,d,v,q){if(!AC||!nz())return;try{const t=AC.currentTime,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;n.loop=true;n.loopStart=Math.random();f.type='bandpass';f.Q.value=q||1.2;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f).connect(g).connect(AC.destination);n.start(t,Math.random());n.stop(t+d)}catch(e){}}
+function thump(f,d,v){if(!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(34,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function ambience(B){if(!AC||!nz())return;if(!amb){try{const mk=(ty,f,q)=>{const n=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;n.loop=true;fl.type=ty;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;n.connect(fl).connect(g).connect(AC.destination);n.start();return {g:g.gain,f:fl.frequency}};amb={w:mk('bandpass',300,.6),r:mk('lowpass',900,.2)}}catch(e){return}}
+ const t=U.uT.value,on=musOn&&S.mode==='play'?1:0,near=WD.chasm?clamp(1-(p.y-300)/900,0,1):0;amb.w.g.setTargetAtTime(on*(.012+.009*Math.sin(t*.37)+U.uRage.value*.02),AC.currentTime,.4);amb.w.f.setTargetAtTime(280+130*Math.sin(t*.23),AC.currentTime,.5);amb.r.g.setTargetAtTime(on*near*.028,AC.currentTime,.4)}
+
 
 /* 地面標記：互動圈、劇情點、祭壇、紅圈預警 */
 function marks(B){const pu=Math.sin(S.t*5);
@@ -183,21 +209,21 @@ function ripple(x,y){for(let i=0;i<2;i++){const f=(S.t*.4+i*.5+x*.01)%1;dec(x,y,
 
 /* 劍光、粒子、箭、掉落物 */
 const SLC={9:'#ff8a3a',8:'#8fd05a',5:'#ffc27a',2:'#25d8ff',1:'#45ecff',0:'#7fdcff'};
-const shotMat=c=>new T.MeshBasicMaterial({color:c});
+const shotMat=c=>new T.MeshBasicMaterial({color:c});const GL=c=>col.set(c).multiplyScalar(4);
 function effects(dt){let n=0;
  const part=(x,h,y,s,c,r)=>{if(n>=260)return;m4.compose(v3.set(x*K,h,y*K),qt.setFromEuler(new T.Euler(r,r*1.3,0)),new T.Vector3(s,s,s));parts.setMatrixAt(n,m4);parts.setColorAt(n++,col.set(c))};
  for(const f of S.fx){const pr=f.t/f.d;
   if(f.k==='p'){if(f._v==null){f._v=1.5+R()*4;f._h=.5+R()*.8}part(f.x,Math.max(.08,f._h+f._v*f.t-8*f.t*f.t),f.y,Math.max(.02,(f.s||4)*K*1.1*(1-pr)),f.c,f.rot)}
-  else if(f.k==='slash'){if(f._n==null)f._n=(R()-.5)*.3;const full=f.w>=6.2,big=f.c===9||f.r>80;
+  else if(f.k==='slash'){if(f._n==null){f._n=(R()-.5)*.3;const bg=f.r>75;whoosh(bg?500:1100,bg?1500:3600,bg?.3:.18,bg?.13:.07);if(f.x===p.x&&f.y===p.y)kick=Math.min(3,kick+(bg?-1.6:-.7));fxL.color.set(SLC[f.c]||'#c8f4ff');fxL.position.set((f.x+Math.cos(f.a)*40)*K,1.5,(f.y+Math.sin(f.a)*40)*K);fxL.intensity=bg?60:34}const full=f.w>=6.2,big=f.c===9||f.r>80;
    dec(f.x,f.y,f.r*1.12,{m:2,c:SLC[f.c]||'#c8f4ff',w:full?3.15:f.w/2+.25,a:f.a+(full?pr*3:0),dir:f.dir||1,prog:full?.62:pr,pa:1.25*(1-pr*pr),th:big?.42:.5,h:big?.8:1.15,tilt:full?0:(f.dir||1)*.32+f._n});
    dec(f.x,f.y,f.r*.9,{m:3,c:SLC[f.c]||'#c8f4ff',pa:.35*(1-pr),add:true})}
   else if(f.k==='trail')for(const h of [.75,1.05])dec(f.x+Math.cos(f.a)*100,f.y+Math.sin(f.a)*100,104,{m:1,c:'#8ff7ea',ry:6*(1-pr)+1,a:f.a,fill:(1-pr)*.4,edge:(1-pr)*.7,th:.6,h,add:true});
   else if(f.k==='lv')for(let i=0;i<3;i++)dec(p.x,p.y,24+pr*60,{c:'#7dffe0',edge:1-pr,th:.2,h:.1+i*pr*1.3,add:true});
   else if(f.k==='heal')for(let i=0;i<2;i++)dec(f.x,f.y,16+pr*22,{c:'#7dff9b',edge:1-pr,th:.25,h:.1+(i+1)*pr*1.4,add:true})}
- for(const r of S.rains)for(let i=0;i<12;i++){const a=i*2.4+r.n,rr=(i*37)%r.r,f=(r.t*3+i*.13)%1,m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff')));m.geometry=arrowG;m.scale.setScalar(1);m.material.color.set('#fff3c8');m.position.set((r.x+Math.cos(a)*rr)*K,(1-f)*6,(r.y+Math.sin(a)*rr)*K);m.rotation.set(Math.PI/2,0,0,'YXZ')}
- for(const s of S.shots){const m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff'))),ar=s.k==='arrow';m.geometry=ar?arrowG:orbG;m.material.color.set(s.c);m.position.set(s.x*K,1.1,s.y*K);m.rotation.set(0,Math.PI/2-s.a,0,'YXZ');m.scale.setScalar(ar?(s.pierce?1.6:1):s.r*K*1.2);
+ for(const r of S.rains)for(let i=0;i<12;i++){const a=i*2.4+r.n,rr=(i*37)%r.r,f=(r.t*3+i*.13)%1,m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff')));m.geometry=arrowG;m.scale.setScalar(1);m.material.color.copy(GL('#fff3c8'));m.position.set((r.x+Math.cos(a)*rr)*K,(1-f)*6,(r.y+Math.sin(a)*rr)*K);m.rotation.set(Math.PI/2,0,0,'YXZ')}
+ for(const s of S.shots){const m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff'))),ar=s.k==='arrow';m.geometry=ar?arrowG:orbG;m.material.color.copy(GL(s.c));m.position.set(s.x*K,1.1,s.y*K);m.rotation.set(0,Math.PI/2-s.a,0,'YXZ');m.scale.setScalar(ar?(s.pierce?1.6:1):s.r*K*1.2);
   dec(s.x,s.y,s.r*4.5,{m:3,c:s.c,pa:.7,h:1.05,add:true});if(s.pierce)dec(s.x-Math.cos(s.a)*50,s.y-Math.sin(s.a)*50,54,{m:1,c:s.c,ry:4,a:s.a,fill:.5,h:1.1,add:true})}
- for(const o of S.orbs){const g=o.k==='gold',m=take('orb',()=>new T.Mesh(coinG,new T.MeshLambertMaterial()));m.geometry=g?coinG:orbG;m.scale.setScalar(g?1:.2);m.material.color.set(g?'#ffcf5a':'#6dff95');m.material.emissive.set(g?'#6a4408':'#1f7a3a');
+ for(const o of S.orbs){const g=o.k==='gold',m=take('orb',()=>new T.Mesh(coinG,new T.MeshStandardMaterial({metalness:.7,roughness:.3})));m.geometry=g?coinG:orbG;m.scale.setScalar(g?1:.2);m.material.color.set(g?'#ffcf5a':'#6dff95');m.material.emissive.set(g?'#6a4408':'#1f7a3a');
   m.position.set(o.x*K,.45+Math.sin(S.t*4+o.x)*.1,o.y*K);m.rotation.y=S.t*4+o.x;m.visible=o.t<=22||Math.floor(S.t*8)%2===0;dec(o.x,o.y,14,{m:3,c:g?'#ffcf5a':'#7dff9b',pa:.5,add:true})}
  if(p.poison>0&&S.mode==='play')for(let i=0;i<3;i++)part(p.x-8+i*8,2.1+((S.t*1.2+i*.3)%.7),p.y,.12,'#c58cff',S.t);
  if(p.venom>0)for(let i=0;i<2;i++){const a=p.face+(i?1.2:-1.2)+S.t*3;part(p.x+Math.cos(a)*20,.9,p.y+Math.sin(a)*20,.14,'#b46cff',S.t*3)}
@@ -216,8 +242,8 @@ function overlay(title){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)
   if(b.bubble){ctx.font=`700 13px ${FONT}`;const w=Math.min(220,ctx.measureText(b.bubble.s).width+16),y=q.y-40;ctx.globalAlpha=clamp(b.bubble.t*2,0,1);ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(q.x-w/2,y,w,22);ctx.beginPath();ctx.moveTo(q.x-5,y+22);ctx.lineTo(q.x+5,y+22);ctx.lineTo(q.x,y+28);ctx.fill();ctx.fillStyle='#1a2236';ctx.fillText(b.bubble.s,q.x,y+16,w-10);ctx.globalAlpha=1}}
  const tt=titleText(),me=tt&&S.mode==='play'&&scr(p.x,p.y,2.75);if(me)txt('【'+tt+'】',me,11,'#ffd36b');
  if(S.fish&&S.fish.st==='bite'){const q=scr(p.x,p.y,3);if(q)txt('！',q,28,'#ffd36b',5)}
- for(const n of S.nums){const pr=n.t/.9,q=scr(n.x,n.y+20,2+pr*1.5);if(!q)continue;ctx.globalAlpha=1-pr*pr;txt(n.v,q,n.big?25:n.small?14:18,n.c,4)}
+ for(const n of S.nums){if(!n._h){n._h=1;if(!n.small)thump(n.big?150:190,n.big?.28:.14,n.big?.34:.16)}const pr=n.t/.9,q=scr(n.x,n.y+20,2+pr*1.5);if(!q)continue;ctx.globalAlpha=1-pr*pr;txt(n.v,q,n.big?25:n.small?14:18,n.c,4)}
  ctx.globalAlpha=1}
 /* 小地圖上的鏡頭方向 */
-R3.info=()=>({calls:rd.info.render.calls,tris:rd.info.render.triangles,geos:rd.info.memory.geometries});
+R3.info=()=>({lv,res,stat:post.stat,geos:rd.info.memory.geometries});
 R3.compass=()=>{const x=W-60+(p.x/WD.size-.5)*92,y=98+(p.y/WD.size-.5)*92,a=-Math.PI/2-R3.yaw;ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,17,a-.5,a+.5);ctx.closePath();ctx.fill()};

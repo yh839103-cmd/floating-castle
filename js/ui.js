@@ -291,6 +291,7 @@ function draw(){
  else if(WD.village){ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z);ctx.strokeStyle=GRASS.path;ctx.lineCap='round';ctx.lineWidth=64;ctx.beginPath();ctx.moveTo(550,0);ctx.lineTo(550,Z);ctx.moveTo(235,330);ctx.lineTo(550,470);ctx.lineTo(865,310);ctx.moveTo(230,800);ctx.lineTo(550,560);ctx.stroke()}
  else if(WD.kind==='town'){ctx.fillStyle=WD.grass;ctx.fillRect(0,0,Z,Z);ctx.fillStyle=WD.pat;ctx.fillRect(110,90,Z-220,Z-160);ctx.fillRect(600,Z-80,100,80)}
  else{ctx.fillStyle=WD.pat;ctx.fillRect(0,0,Z,Z)}
+ if(WD.chasm){const c=WD.chasm;ctx.fillStyle='#b9a9b8';ctx.fillRect(0,0,Z,c.y);ctx.fillStyle='#8a8478';ctx.fillRect(WD.arena.x-c.w-14,WD.arena.y,c.w*2+28,c.y-WD.arena.y)}
  ctx.strokeStyle='#5b4a4e';ctx.lineWidth=12;ctx.strokeRect(0,0,Z,Z);
  const list=[],dr=(y,f)=>list.push([y,f]);
  if(WD.kind==='field'){const A=WD.arena;

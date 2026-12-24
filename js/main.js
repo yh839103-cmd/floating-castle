@@ -75,6 +75,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(dlg){if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
  if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
  if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
+ if(k==='g'&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;look=null});

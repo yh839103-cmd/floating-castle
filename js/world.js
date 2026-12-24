@@ -18,7 +18,12 @@ function makeField(id){
  for(const pl of pools.slice(0,3))nodes.push({k:'fish',n:'釣魚',ft:'swamp',x:pl.x,y:pl.y-pl.ry-18,px:pl.x,py:pl.y});
  if(F.snow){lake={x:1480,y:1300,r:110,ice:true};nodes.push({k:'fish',n:'冰釣',ft:'snow',x:lake.x,y:lake.y-lake.r*.66-22,px:lake.x,py:lake.y-lake.r*.66+26})}
  const sol=trees.concat(rocks,pillars).filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40);if(lake)sol.push({x:lake.x,y:lake.y,r:lake.r*.66/.8});
- return {kind:'field',fi:id,home:id===-2?-1:0,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
+ let chasm=null;
+ if(id===-2){ // 新手原野北側是深谷，祭壇懸在雲海上，只能走石橋過去
+  chasm={y:836,w:50};const ok=t=>t.y>875+t.r&&!(Math.abs(t.x-1000)<150&&t.y<960);for(const L of [trees,rocks])for(let i=L.length;i--;)if(!ok(L[i]))L.splice(i,1);
+  for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&!ok(sol[i]))sol.splice(i,1);for(const n of nodes)if(n.y<880)n.y=880+(n.y%60);
+  sol.push({x:890,y:862,r:34},{x:1110,y:862,r:34})}
+ return {kind:'field',fi:id,home:id===-2?-1:0,chasm,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
   solids:sol,pat:makePattern(F.pal),pal:F.pal}}
 
 function edgeTrees(size,gaps,n){const trees=[];
@@ -70,4 +75,7 @@ function moveC(e,dx,dy){e.x+=dx;e.y+=dy;
   if(s.rect){const cx=clamp(e.x,s.x,s.x+s.w),cy=clamp(e.y,s.y,s.y+s.h),ddx=e.x-cx,ddy=e.y-cy,d=Math.hypot(ddx,ddy);
    if(d<e.r){if(d>0){e.x=cx+ddx/d*e.r;e.y=cy+ddy/d*e.r}else{e.y=s.y+s.h+e.r}}continue}
   const m=e.r+s.r*.8,ddx=e.x-s.x,ddy=e.y-s.y,d=Math.hypot(ddx,ddy);if(d<m&&d>0){e.x=s.x+ddx/d*m;e.y=s.y+ddy/d*m}}
- e.x=clamp(e.x,40,WD.size-40);e.y=clamp(e.y,40,WD.size-40)}
+ e.x=clamp(e.x,40,WD.size-40);e.y=clamp(e.y,40,WD.size-40);if(WD.chasm)onLand(e)}
+/* 深谷：站在陸地、石橋或祭壇以外時，拉回最近的可走處 */
+function onLand(e){const c=WD.chasm,A=WD.arena,d=Math.hypot(e.x-A.x,e.y-A.y),R=A.r+8;if(e.y>=c.y||d<=R||(e.y>A.y&&Math.abs(e.x-A.x)<=c.w))return;
+ const o=[[e.x,c.y],[A.x+(e.x-A.x)/d*R,A.y+(e.y-A.y)/d*R],[clamp(e.x,A.x-c.w,A.x+c.w),clamp(e.y,A.y,c.y)]].sort((a,b)=>Math.hypot(a[0]-e.x,a[1]-e.y)-Math.hypot(b[0]-e.x,b[1]-e.y))[0];e.x=o[0];e.y=o[1]}
