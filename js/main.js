@@ -77,12 +77,16 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;look=null});
+let look=null; // 轉鏡頭：手機右半邊拖曳、滑鼠右鍵拖曳
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{if(window.R3&&R3.active)R3.wheel(e.deltaY)},{passive:true});
 cv.addEventListener('pointerdown',e=>{if(!S||S.mode!=='play'||paused())return;
- if(e.pointerType==='mouse'){press('atk');return}
- if(e.clientX<W*.6&&!joy)joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});
-cv.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}});
-const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
+ if(e.pointerType==='mouse'){if(e.button===2){look={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}else press('atk');return}
+ if((e.clientX>=W*.5||joy)&&!look){look={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+ if(e.clientX<W*.5&&!joy)joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointermove',e=>{if(look&&e.pointerId===look.id){if(window.R3&&R3.active)R3.turn(e.clientX-look.x,e.clientY-look.y);look.x=e.clientX;look.y=e.clientY;return}if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}});
+const endJoy=e=>{if(look&&e.pointerId===look.id)look=null;if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 for(const k in btns)btns[k].addEventListener('pointerdown',e=>{e.preventDefault();press(k)});
 $('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu((WD.house?['decor','bag','stat','eq','sk','party','rel','story','req','daily','ach']:['stat','eq','sk','bag','party','rel','story','req','daily','ach']).filter(t=>t!=='req'||p.story>=14))}});
@@ -104,6 +108,7 @@ function update(dt){
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>8){mx=dx/Math.max(l,50);my=dy/Math.max(l,50)}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
+ if(window.R3&&R3.active)[mx,my]=R3.rot(mx,my);
  playerUpdate(dt,mx,my,ml);
  checkTriggers();if(dlg)return;liveUpdate(dt);
 
@@ -149,11 +154,11 @@ function update(dt){
  const ck=Math.min(1,dt*7),Bo=S.boss&&S.boss.hp>0?S.boss:null,tx=Bo?p.x+(Bo.x-p.x)*.45:p.x,ty=Bo?p.y+(Bo.y-p.y)*.5:p.y;cam.x+=(tx-cam.x)*ck;cam.y+=(ty-cam.y)*ck}
 
 function titleUpdate(dt){S.t+=dt;for(const b of S.bots)botUpdate(b,dt);for(const c of CHAT)c.t+=dt;
- cam.x=650+Math.sin(S.t*.15)*260;cam.y=640+Math.cos(S.t*.12)*220}
+ cam.x=550+Math.sin(S.t*.15)*200;cam.y=560+Math.cos(S.t*.12)*140}
 
 /* ---------- 主迴圈 ---------- */
 try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-newChar();enterScene(0,true);refreshTitle();
+newChar();enterScene(-1,true);refreshTitle();
 let last=performance.now();
 function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
  try{if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);

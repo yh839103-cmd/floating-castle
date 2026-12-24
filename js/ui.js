@@ -278,6 +278,8 @@ function drawTele(b){const prog=clamp(1-b.t/b.wind,0,1);ctx.fillStyle='rgba(255,
 
 /* ---------- 主繪圖 ---------- */
 function draw(){
+ const D3=window.R3,on=!!(D3&&S&&WD&&D3.want());if(D3)D3.show(on&&D3.ready);
+ if(on){if(D3.ready)D3.render();else{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);if(S.mode!=='title'){ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在載入 3D 場景…',W/2,H/2)}}return drawOver()}
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);
  if(!S||!WD)return;
  const sx=(R()-.5)*S.shake,sy=(R()-.5)*S.shake,ox=Math.round(W/2-cam.x+sx),oy=Math.round(H/2-cam.y+sy);
@@ -361,10 +363,13 @@ function draw(){
  if(WD.kind==='field'&&WD.F.rocky&&!WD.F.ink){ctx.fillStyle='rgba(20,30,25,.12)';ctx.fillRect(0,0,W,H)}
  if(WD.kind==='field'&&WD.F.fog){ctx.fillStyle='rgba(190,200,210,.08)';ctx.fillRect(0,0,W,H);
   for(let i=0;i<5;i++){const x=((S.t*12+i*260)%(W+400))-200,y=(i*97)%H;const g=ctx.createRadialGradient(x,y,10,x,y,220);g.addColorStop(0,'rgba(210,220,225,.18)');g.addColorStop(1,'rgba(210,220,225,0)');ctx.fillStyle=g;ctx.fillRect(x-220,y-220,440,440)}}
+drawOver()}
+/* 血條、選單、小地圖等 2D 介面，2D 與 3D 場景共用 */
+function drawOver(){
  if(S.mode==='title')return;
  const low=p.hp/p.max<.3?.25+Math.sin(S.t*6)*.1:0,hv=Math.max(S.hurt,low);
  if(hv>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(200,0,0,${hv})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
- drawHUD();lifeHUD();
+ drawHUD();lifeHUD();if(window.R3&&R3.active)R3.compass();
  if(joy){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.ox,joy.oy,50,0,TAU);ctx.stroke();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.min(50,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);circ(joy.ox+Math.cos(a)*l,joy.oy+Math.sin(a)*l,22,'rgba(95,224,208,.5)')}}
 
 function drawHUD(){

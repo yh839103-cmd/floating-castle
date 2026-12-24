@@ -5,7 +5,14 @@
 - 線上遊玩：https://yh839103-cmd.github.io/floating-castle/
 - 手機用 Chrome 打開後，選單點「安裝應用程式」就能裝到桌面，以全螢幕橫向遊玩。
 
+## 3D 版（3d 分支，第一階段）
+- 晨霧村、新手原野、四職業主角、村長、兔子、史萊姆、角兔王已改成 3D；其他場景仍是 2D，會自動切換
+- 舊存檔格式不變，可直接沿用
+- 手機自動用流暢模式並依幀率調整解析度，電腦用高畫質；網址加 `?gfx=low` 或 `?gfx=high` 可強制指定
+- 裝置不支援 WebGL 時自動退回 2D
+
 ## 操作
+- 轉鏡頭：手機在右半邊拖曳；電腦按住滑鼠右鍵拖曳，滾輪縮放
 - 手機：左半邊拖曳移動，右下按鈕攻擊與放技能，左上「角色」打開選單
 - 鍵盤：WASD 移動、J 攻擊、K 突刺、L 迴旋斬、空白鍵翻滾、Q 藥水、E 互動、I 角色選單
 
@@ -15,6 +22,9 @@
 - `js/world.js`：城鎮與樓層地圖
 - `js/actors.js`：玩家、怪物、BOSS、機器人、戰鬥
 - `js/ui.js`：繪圖、HUD、選單
+- `js/r3d.js`：3D 繪圖層主程式（鏡頭、特效、名牌），只讀遊戲狀態
+- `js/r3d-models.js`：讀模型、組合角色；`js/r3d-foes.js`：怪物模型；`js/r3d-world.js`：場景
+- `assets/models.bin`：CC0 模型（來源見 `assets/CREDITS.md`，用 `tools/build-models.mjs` 產生）
 - `js/story.js`：主線、對話、人際關係
 - `js/create.js`：建立角色
 - `js/live.js`：機器人事件、成就與稱號、每日任務

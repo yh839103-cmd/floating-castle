@@ -19,6 +19,7 @@ $('cGo').addEventListener('click',()=>{
  enterScene(-1);save();
  runDialog(chapterCard(CHAPTERS[0]).concat(DLG.intro),()=>{toast('主線：'+QUESTS[0],'#f2c66d');chat('系統','歡迎來到百層浮城，'+p.name,'sys')})});
 function drawPreview(){
+ if(window.R3&&R3.ready)return;
  const sv=ctx;ctx=pvx;pvx.setTransform(1,0,0,1,0,0);pvx.clearRect(0,0,240,240);
  const g=pvx.createRadialGradient(120,130,10,120,130,110);g.addColorStop(0,'rgba(95,224,208,.25)');g.addColorStop(1,'rgba(95,224,208,0)');pvx.fillStyle=g;pvx.fillRect(0,0,240,240);
  pvx.setTransform(2.8,0,0,2.8,120,128);
