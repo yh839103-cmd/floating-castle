@@ -89,7 +89,7 @@ function drawMini(){const M3=window.R3&&R3.ready&&R3.mini;if(!M3||WD.house)retur
  g.rotate(p.face+yaw+Math.PI/2);const q=big?1:.8;g.scale(q,q);g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=5;g.beginPath();g.moveTo(0,-10.5);g.lineTo(7.5,8);g.lineTo(0,4.2);g.lineTo(-7.5,8);g.closePath();g.fillStyle='#fffdf4';g.fill();g.shadowBlur=0;g.lineWidth=1.6;g.strokeStyle='#1f9d92';g.stroke();g.restore();
  /* 北方標記與展開提示 */
  {const a=-Math.PI/2+yaw,x=cx+Math.cos(a)*(r+3),y=cy+Math.sin(a)*(r+3);g.beginPath();g.arc(x,y,big?8.5:7,0,7);g.fillStyle='#0d1326';g.fill();g.lineWidth=1.3;g.strokeStyle='#e8bf70';g.stroke();g.fillStyle='#ffe6ae';g.textAlign='center';g.font=`900 ${big?11:9}px ${FONT}`;g.fillText('北',x,y+(big?4:3.2))}
- if(big){const t='展開地圖 M';g.font=`700 13px ${FONT}`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(6,9,20,.75)';g.strokeText(t,cx,cy+r+28);g.fillStyle='#f6d9a0';g.fillText(t,cx,cy+r+28)}
+ if(big){const t='展開地圖 '+keyN(BIND.map);g.font=`700 13px ${FONT}`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(6,9,20,.75)';g.strokeText(t,cx,cy+r+28);g.fillStyle='#f6d9a0';g.fillText(t,cx,cy+r+28)}
  return true}
 /* 遊戲沒有取得鍵盤時提醒（例如剛點過旁邊的聊天視窗） */
 let noFocus=0;function focusHint(){if(matchMedia('(pointer:coarse)').matches||document.hasFocus()){noFocus=0;return}if(++noFocus<30)return;const t='點一下遊戲畫面，鍵盤才會有反應';ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;const w=ctx.measureText(t).width+44,y=H*.2;ctx.fillStyle='rgba(10,14,28,.86)';ctx.fillRect((W-w)/2,y-26,w,42);ctx.fillStyle='#e8bf70';ctx.fillRect((W-w)/2,y+14,w,2);ctx.fillStyle='#fff';ctx.fillText(t,W/2,y+1)}

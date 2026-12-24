@@ -44,6 +44,8 @@ function size(){const d=Math.min([1,1.25,1.5,2][lv],devicePixelRatio||1)*res;rd.
 /* 畫質：0 流暢、1 中、2 高、3 極致。自動模式太慢會往下調，按 G 可手動切換 */
 function setLv(n,quiet){lv=n;res=1;post.q={ao:n>0?1:0,vol:[0,10,16,24][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
 R3.gfx=()=>{auto=false;setLv((lv+1)%4);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
+R3.setGfx=n=>{auto=n<0;if(n<0)setLv(TOUCH?0:3,true);else setLv(n,true);try{n<0?localStorage.removeItem('fc.gfx'):localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
+Object.defineProperties(R3,{lv:{get:()=>lv},auto:{get:()=>auto}});
 let ft=0,fn=0,lastNow=0;
 function adapt(){const n=performance.now(),d=n-lastNow;lastNow=n;if(!auto||d>400)return;ft+=d;if(++fn<80)return;const a=ft/fn;ft=fn=0;if(a>25){if(res>.8&&lv<3){res=.75;size()}else if(lv>0)setLv(lv-1);else if(res>.6){res*=.85;size()}}}
 
@@ -51,7 +53,7 @@ function adapt(){const n=performance.now(),d=n-lastNow;lastNow=n;if(!auto||d>400
 R3.want=()=>!R3.failed&&!!WD&&SCENES.includes(WD.fi);
 R3.show=on=>{if(R3.active!==on){R3.active=on;gl.style.display=on?'block':'none'}};
 R3.rot=(mx,my)=>{const c=Math.cos(R3.yaw),s=Math.sin(R3.yaw);return [mx*c+my*s,my*c-mx*s]};
-R3.turn=(dx,dy)=>{R3.yaw=(R3.yaw-dx*.007)%(Math.PI*2);R3.pitch=clamp(R3.pitch+dy*.004,.1,1.2)};
+R3.turn=(dx,dy)=>{dx*=SET.cam;dy*=SET.inv?-SET.cam:SET.cam;R3.yaw=(R3.yaw-dx*.007)%(Math.PI*2);R3.pitch=clamp(R3.pitch+dy*.004,.1,1.2)};
 R3.wheel=d=>{R3.zoom=clamp(R3.zoom*(1+d*.001),.5,1.7)};
 /* 世界座標 → 螢幕座標（給名牌、傷害數字用），看不到就回 null */
 function scr(x,y,h){v3.set(x*K,h,y*K).project(camera);if(v3.z>1||Math.abs(v3.x)>1.15||Math.abs(v3.y)>1.15)return null;return {x:(v3.x+1)*W/2,y:(1-v3.y)*H/2}}
@@ -163,7 +165,7 @@ R3.render=()=>{
  const title=S.mode==='title';
 
  /* 鏡頭：王出場時會壓低繞拍，打王時拉遠並降低角度 */
- const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022,tt=U.uT.value,kk=Math.min(1,dt*3.2);
+ const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022*SET.shake,tt=U.uT.value,kk=Math.min(1,dt*3.2);
  look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55+cineK*.62:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3-cineK*.26,.08,1.25);
  const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
  camDist+=((B?intro?10.5*(B.r/30):18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
@@ -203,10 +205,10 @@ R3.render=()=>{
 /* ---------- 音效加強：揮砍風聲、重擊、環境的風與水聲 ---------- */
 let NB=null,amb=null;
 function nz(){if(!NB&&AC){NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
-function whoosh(f0,f1,d,v,q){if(!AC||!nz())return;try{const t=AC.currentTime,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;n.loop=true;n.loopStart=Math.random();f.type='bandpass';f.Q.value=q||1.2;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f).connect(g).connect(AC.destination);n.start(t,Math.random());n.stop(t+d)}catch(e){}}
-function thump(f,d,v){if(!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(34,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
-function ambience(B){if(!AC||!nz())return;if(!amb){try{const mk=(ty,f,q)=>{const n=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;n.loop=true;fl.type=ty;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;n.connect(fl).connect(g).connect(AC.destination);n.start();return {g:g.gain,f:fl.frequency}};amb={w:mk('bandpass',300,.6),r:mk('lowpass',900,.2)}}catch(e){return}}
- const t=U.uT.value,on=musOn&&S.mode==='play'?1:0,near=WD.chasm?clamp(1-(p.y-300)/900,0,1):0;amb.w.g.setTargetAtTime(on*(.012+.009*Math.sin(t*.37)+U.uRage.value*.02),AC.currentTime,.4);amb.w.f.setTargetAtTime(280+130*Math.sin(t*.23),AC.currentTime,.5);amb.r.g.setTargetAtTime(on*near*.028,AC.currentTime,.4)}
+function whoosh(f0,f1,d,v,q){if(!AC||!nz())return;try{const t=AC.currentTime,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;n.loop=true;n.loopStart=Math.random();f.type='bandpass';f.Q.value=q||1.2;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);n.connect(f).connect(g).connect(BUS.sfx);n.start(t,Math.random());n.stop(t+d)}catch(e){}}
+function thump(f,d,v){if(!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(34,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(BUS.sfx);o.start(t);o.stop(t+d)}catch(e){}}
+function ambience(B){if(!AC||!nz())return;if(!amb){try{const mk=(ty,f,q)=>{const n=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NB;n.loop=true;fl.type=ty;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;n.connect(fl).connect(g).connect(BUS.amb);n.start();return {g:g.gain,f:fl.frequency}};amb={w:mk('bandpass',300,.6),r:mk('lowpass',900,.2)}}catch(e){return}}
+ const t=U.uT.value,on=S.mode==='play'?1:0,near=WD.chasm?clamp(1-(p.y-300)/900,0,1):0;amb.w.g.setTargetAtTime(on*(.012+.009*Math.sin(t*.37)+U.uRage.value*.02),AC.currentTime,.4);amb.w.f.setTargetAtTime(280+130*Math.sin(t*.23),AC.currentTime,.5);amb.r.g.setTargetAtTime(on*near*.028,AC.currentTime,.4)}
 
 
 /* 地面標記：互動圈、劇情點、祭壇、紅圈預警 */

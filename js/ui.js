@@ -283,7 +283,7 @@ function draw(){
  if(on){if(D3.ready)D3.render();else{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);if(S.mode!=='title'){ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在載入 3D 場景…',W/2,H/2)}}return drawOver()}
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);
  if(!S||!WD)return;
- const sx=(R()-.5)*S.shake,sy=(R()-.5)*S.shake,ox=Math.round(W/2-cam.x+sx),oy=Math.round(H/2-cam.y+sy);
+ const sx=(R()-.5)*S.shake*SET.shake,sy=(R()-.5)*S.shake*SET.shake,ox=Math.round(W/2-cam.x+sx),oy=Math.round(H/2-cam.y+sy);
  ctx.save();ctx.translate(ox,oy);
  const Z=WD.size;
  ctx.fillStyle='rgba(230,170,140,.12)';for(let i=0;i<8;i++){ell(-300+i*380,Z+120+(i%3)*60,180,26);ell(-200,i*300,120,22);ell(Z+200,i*280+100,130,22)}
@@ -428,8 +428,8 @@ function desc(it,id){const a=[],pl=id?p.plus[id]||0:0;
  if(it.def||(it.slot==='armor'&&pl))a.push('防禦 +'+((it.def||0)+(it.slot==='armor'?pl:0)));
  const hp=(it.hp||0)+(it.slot==='armor'?pl*6:it.slot==='acc'?pl*5:0);if(hp)a.push('HP +'+hp);
  if(it.str)a.push('力量 +'+it.str);if(it.agi)a.push('敏捷 +'+it.agi);if(it.vit)a.push('體質 +'+it.vit);if(it.crit)a.push('暴擊 +'+Math.round(it.crit*100)+'%');if(it.res)a.push('免疫中毒');return a.join(' · ')}
-function openMenu(tabs){mSet=tabs;mTab=tabs[0];menuOpen=true;$('menu').classList.add('on');joy=null;for(const k in keys)keys[k]=false;renderMenu()}
-function closeMenu(){menuOpen=false;$('menu').classList.remove('on');save()}
+function openMenu(tabs){mSet=tabs;mTab=tabs[0];menuOpen=true;$('menu').classList.add('on');joy=null;for(const k in keys)keys[k]=false;renderMenu();snd('open')}
+function closeMenu(){menuOpen=false;$('menu').classList.remove('on');save();snd('close')}
 function renderMenu(){
  const keep=[...document.querySelectorAll('#mBody [data-keep]')].map(e=>[e.dataset.keep,e.scrollTop]);
  $('mNav').innerHTML=mSet.map(t=>`<button data-t="${t}" class="${t===mTab?'on':''}">${TABN[t]}</button>`).join('');
@@ -440,7 +440,7 @@ function renderMenu(){
   <p class="pts">可分配屬性點：<b>${p.pts}</b>（每升一級 +3）</p>
   ${AT.map(([k,n,d])=>`<div class="attr"><div><strong>${n}</strong><small>${d}</small></div><span>${p.st[k]}</span><button data-add="${k}" ${p.pts?'':'disabled'} aria-label="加一點${n}">＋</button></div>`).join('')}</div>
   <div><h3>能力值</h3>${[['攻擊力',p.atk],['防禦力',p.def+'（受傷 −'+Math.round(Math.min(.6,p.def*.015)*100)+'%）'],['HP',Math.ceil(p.hp)+' / '+p.max],['暴擊率',Math.round(p.crit*100)+'%'],['移動速度',p.spd],['金幣',p.gold],['已突破樓層',p.cleared.length?p.cleared.map(f=>'第 '+f+' 層').join('、'):'還沒有']].map(([a,b])=>`<div class="row"><span>${a}</span><b>${b}</b></div>`).join('')}
-  <button class="wide" data-music="1">背景音樂：${musOn?'開':'關'}</button>
+  <button class="wide" data-music="1">設定（聲音、畫面、按鍵）</button>
   ${WD.kind==='field'&&!S.sealed?`<button class="wide" data-town="1">使用回城水晶，回到${WD.home===-1?'晨霧村':'起始之鎮'}</button>`:''}</div></div>`}
  else if(mTab==='eq'){
   const SL=[['weapon','武器'],['armor','防具'],['acc','飾品']];
@@ -519,7 +519,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(richClick(d))return;
  if(d.add&&p.pts>0){p.base[d.add]++;p.pts--;recalc();sfx(700,.08,'sine',.04)}
  else if(d.eq){const it=ITEMS[d.eq];if(!canEquip(d.eq))return;p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}
- else if(d.music){setMusic(!musOn)}
+ else if(d.music){closeMenu();openOpt()}
  else if(d.req){reqDone(d.req)}
  else if(d.eat){eat(d.eat)}
  else if(d.cook){cook(d.cook)}

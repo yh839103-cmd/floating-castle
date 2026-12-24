@@ -47,7 +47,7 @@ function setClassButtons(){const C=CLASSES[p.cls].sk;btns.s1.firstElementChild.t
  btns.atk.firstElementChild.textContent=p.cls==='bow'?'射擊':'攻擊'}
 
 /* ---------- 輸入 ---------- */
-const paused=()=>menuOpen||!!dlg||creating||mapOpen;
+const paused=()=>menuOpen||!!dlg||creating||mapOpen||optOpen;
 function rest(){p.talked={};p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
 function interact(a){
  if(a.npc)return talkNPC(a.npc);
@@ -72,20 +72,24 @@ function press(a){if(!S||S.mode!=='play'||paused())return;
  if(a==='pot'){usePotion();return}
  if(a==='act'){if(S.fish)return fishPress();if(S.placing)return placeFurn();if(S.near)interact(S.near);return}
  p.buf=a;p.bufT=.32}
-const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'jump',shift:'dg',q:'pot',e:'act',f:'act',t:'lock'};
 /* 用實體鍵位判斷，中文輸入法開著也能操作 */
 const keyOf=e=>{const c=e.code||'',m=/^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(c);return m?m[1].toLowerCase():c==='Space'?' ':(e.key||'').toLowerCase()};
 addEventListener('pointerdown',()=>{try{window.focus()}catch(e){}},true);
 addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=keyOf(e);
+ if(waitKey){e.preventDefault();bindKey(k);return}
+ if(optOpen){if(k==='escape'){e.preventDefault();closeOpt()}return}
  if(creating)return;
- if(dlg){const L=dlg.lines[dlg.i];if(L&&L.ch&&!typer&&L.ch[+k-1]){e.preventDefault();pickChoice(+k-1);return}if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
- if(mapOpen){if(k==='escape'||k==='m'){e.preventDefault();closeMap()}return}
- if(k==='m'&&!e.repeat&&S&&S.mode==='play'&&!menuOpen){openMap();return}
- if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
- if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
+ const a=actOf(k);
+ if(dlg){const L=dlg.lines[dlg.i];if(L&&L.ch&&!typer&&L.ch[+k-1]){e.preventDefault();pickChoice(+k-1);return}if([' ','enter'].includes(k)||['atk','act','jump'].includes(a)){e.preventDefault();nextLine()}return}
+ if(mapOpen){if(k==='escape'||a==='map'){e.preventDefault();closeMap()}return}
+ if(menuOpen){if(k==='escape'||a==='menu'){e.preventDefault();closeMenu()}return}
+ if(k==='escape'){e.preventDefault();if(S&&S.mode==='play'&&S.placing){S.placing=null;return}openOpt();return}
+ if(!S||S.mode!=='play')return;
+ if(a==='map'){if(!e.repeat)openMap();return}
+ if(a==='menu'){e.preventDefault();openMenu(menuTabs());return}
  if(k==='enter'&&NET.open()){e.preventDefault();return}
- if(k==='g'&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
- keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
+ if(k==='g'&&!a&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
+ keys[k]=true;if(a&&!['up','down','left','right'].includes(a)&&!e.repeat)press(a);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[keyOf(e)]=false;keys[(e.key||'').toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;look=null});
 let look=null; // 轉鏡頭：手機右半邊拖曳、滑鼠右鍵拖曳
@@ -100,7 +104,7 @@ cv.addEventListener('pointermove',e=>{if(look&&e.pointerId===look.id){if(window.
 const endJoy=e=>{if(look&&e.pointerId===look.id)look=null;if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 for(const k in btns)btns[k].addEventListener('pointerdown',e=>{e.preventDefault();press(k)});
-$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu((WD.house?['decor','bag','stat','eq','sk','party','rel','story','req','daily','ach']:['stat','eq','sk','bag','party','rel','story','req','daily','ach']).filter(t=>t!=='req'||p.story>=14))}});
+$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu(menuTabs())}});
 $('rotSkip').addEventListener('click',()=>$('rot').classList.remove('need'));
 
 function goFull(){try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)
@@ -116,7 +120,7 @@ $('revive').addEventListener('click',()=>{const lost=Math.floor(p.gold*.3);p.gol
 function update(dt){
  const rt=dt;if(S.slow>0){S.slow-=dt;dt*=.24}S.t+=dt;S.shake*=Math.pow(.0008,dt);S.hurt=Math.max(0,S.hurt-dt);
  if(S.banner){S.banner.t+=dt;if(S.banner.t>S.banner.d)S.banner=null}
- let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ let mx=heldA('right')-heldA('left'),my=heldA('down')-heldA('up');
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>8){mx=dx/Math.max(l,50);my=dy/Math.max(l,50)}}
  if(PAD.x||PAD.y){mx=PAD.x;my=PAD.y}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
@@ -152,7 +156,7 @@ function update(dt){
  S.rings=S.rings.filter(r=>r.r<380);
  for(const o of S.orbs){o.t+=dt;if(S.mode!=='play')continue;const d=dist(o,p);
   if(o.k==='gold'&&d<90){const a=angTo(o,p);o.x+=Math.cos(a)*420*dt;o.y+=Math.sin(a)*420*dt}
-  if(d<28){o.t=99;if(o.k==='gold'){p.gold+=o.v;dprog('gold',o.v);num(p.x,p.y-30,'+'+o.v+' 金','#f2c66d',false,true);sfx(1200,.06,'square',.02)}
+  if(d<28){o.t=99;if(o.k==='gold'){p.gold+=o.v;dprog('gold',o.v);num(p.x,p.y-30,'+'+o.v+' 金','#f2c66d',false,true);snd('coin')}
    else{const h=Math.min(18,p.max-p.hp);p.hp+=h;if(h)num(p.x,p.y-26,'+'+h,'#7dff9b')}}}
  S.orbs=S.orbs.filter(o=>o.t<25);
  for(const f of S.fx){f.t+=dt;if(f.k==='p'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=Math.pow(.05,dt);f.vy*=Math.pow(.05,dt);f.rot+=dt*6}}
@@ -170,10 +174,10 @@ function titleUpdate(dt){S.t+=dt;for(const b of S.bots)botUpdate(b,dt);for(const
 
 /* ---------- 主迴圈 ---------- */
 try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-newChar();enterScene(-1,true);refreshTitle();
+newChar();enterScene(-1,true);refreshTitle();keyHint();addEventListener('pointerdown',()=>{if(!AC){initAudio();if(S.mode==='title')music('village')}},true);
 let last=performance.now();
 function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
- try{padTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
-  NET.tick(dt);draw();if(creating)drawPreview()}catch(err){console.error(err)}
+ try{if(!SET.hs)hitstop=0;padTick(dt);audioTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
+  NET.tick(dt);draw();fpsHud();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
