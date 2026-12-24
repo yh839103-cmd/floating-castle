@@ -6,13 +6,13 @@ import {loadModels,Char,tint,merge} from './r3d-models.js';
 import {makeFoe,makeKing} from './r3d-foes.js';
 import {buildWorld} from './r3d-world.js';
 
-import {U,loadTex,skyMesh} from './r3d-mat.js';
+import {U,OPT,loadTex,skyMesh} from './r3d-mat.js';
 import {Post} from './r3d-post.js';
 
 const K=1/25,SCENES=[-1,-2];
 let pref=new URLSearchParams(location.search).get('gfx');try{pref=pref||localStorage.getItem('fc.gfx')}catch(e){}
 const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3},LN=['流暢','中','高','極致'];
-let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=TOUCH&&lv<2;
+let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=lv<2&&(TOUCH||pref==='low');OPT.low=LOW;
 const gl=document.getElementById('gl');
 const R3=window.R3={ready:false,failed:false,active:false,yaw:0,pitch:.5,zoom:1,low:LOW};
 
@@ -23,10 +23,10 @@ const v3=new T.Vector3(),m4=new T.Matrix4(),qt=new T.Quaternion(),col=new T.Colo
 /* ---------- 啟動 ---------- */
 try{
  rd=new T.WebGLRenderer({canvas:gl,antialias:false,powerPreference:'high-performance'});rd.toneMapping=T.ACESFilmicToneMapping;
- rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+ rd.shadowMap.enabled=true;rd.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;
  scene=new T.Scene();camera=new T.PerspectiveCamera(44,1,.3,900);
  sun=new T.DirectionalLight('#fff',5);sun.castShadow=true;
- const sc=sun.shadow.camera,e=LOW?22:30;sc.left=sc.bottom=-e;sc.right=sc.top=e;sc.near=1;sc.far=150;sun.shadow.mapSize.setScalar(LOW?1536:4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
+ const sc=sun.shadow.camera,e=LOW?17:30;sc.left=sc.bottom=-e;sc.right=sc.top=e;sc.near=1;sc.far=150;sun.shadow.mapSize.setScalar(LOW?1024:4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
  fxL=new T.PointLight('#8fe8ff',0,11,1.6);fill=new T.DirectionalLight('#b9cdf5',1);scene.add(sun,sun.target,fxL,fill,fill.target);
  pvScene=new T.Scene();pvScene.add(new T.HemisphereLight('#cfe4ff','#6a5a48',2.2));const pl=new T.DirectionalLight('#ffe0b0',4);pl.position.set(2.5,4,4);const pb2=new T.DirectionalLight('#7fc8ff',4);pb2.position.set(-3,3,-4);pvScene.add(pl,pb2);
  pvCam=new T.PerspectiveCamera(28,1,.1,30);pvCam.position.set(0,1.9,6.2);pvCam.lookAt(0,1.12,0);
@@ -137,7 +137,10 @@ R3.preview=(g,cf)=>{if(!R3.ready)return false;const k=CHARKEY({cls:cf.cls,cloak:
  const n=Math.min(240,innerHeight);rd.setViewport(0,0,n,n);rd.setScissor(0,0,n,n);rd.setScissorTest(true);rd.setClearColor(0x1a2745,1);rd.render(pvScene,pvCam);rd.setScissorTest(false);
  const s=rd.getPixelRatio();g.setTransform(1,0,0,1,0,0);g.drawImage(gl,0,gl.height-n*s,n*s,n*s,0,0,240,240);rd.setViewport(0,0,innerWidth,innerHeight);return true};
 
+let wait=null,odd=0;
 R3.render=()=>{
+ if(curWD!==WD&&wait!==WD&&S.mode!=='title'){wait=WD;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在建立 3D 場景…',W/2,H/2);return}
+ wait=null;if(LOW){odd^=1;rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=!!odd||curWD!==WD}
  if(S.mode==='title'&&!creating)return; // 標題畫面蓋住全部，不用畫
  if(creating)R3.preview(pvx,CF);
  if(curWD!==WD||curS!==S)enter();
@@ -153,7 +156,7 @@ R3.render=()=>{
  camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
  camera.lookAt(tx,ty,tz);camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
- const ex=LOW?22:30,s=ex*2/sun.shadow.mapSize.x,D=U.uSunD.value;v3.set(fx-Math.sin(ry)*ex*.42,0,fz-Math.cos(ry)*ex*.42);
+ const ex=LOW?17:30,s=ex*2/sun.shadow.mapSize.x,D=U.uSunD.value;v3.set(fx-Math.sin(ry)*ex*.42,0,fz-Math.cos(ry)*ex*.42);
  sun.target.position.copy(v3);sun.position.copy(v3).addScaledVector(D,70);sun.updateMatrixWorld();sun.target.updateMatrixWorld();m4.lookAt(sun.position,sun.target.position,sun.up);qt.setFromRotationMatrix(m4);const iq=qt.clone().invert();v3.applyQuaternion(iq);v3.x=Math.round(v3.x/s)*s;v3.y=Math.round(v3.y/s)*s;v3.applyQuaternion(qt);sun.target.position.copy(v3);sun.position.copy(v3).addScaledVector(D,70);
  /* 王狂暴化：天色轉暗、地面裂開 */
  const rg=U.uRage.value+=((B&&B.ph===2?1:0)-U.uRage.value)*Math.min(1,dt*.9),th=world.theme;sun.intensity=th.sunI*(1-rg*.72);scene.environmentIntensity=th.env*(1-rg*.42);fill.intensity=th.fill*(1-rg*.3);fill.target.position.set(fx,0,fz);fill.position.set(fx+Math.sin(ry)*10,9,fz+Math.cos(ry)*10);

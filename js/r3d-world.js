@@ -1,7 +1,7 @@
 /* 百層浮城：3D 場景。地形高度場、岩壁、樹林、石橋與祭壇、瀑布、遠方的百層城、村莊房屋與菜園 */
 import * as T from './vendor/three.js';
 import {geo,merge} from './r3d-models.js';
-import {U,TEX,groundMat,arenaMat,propMat,leafMat,grassField,fallMat,cloudSea,skyMesh} from './r3d-mat.js';
+import {U,OPT,TEX,groundMat,arenaMat,propMat,leafMat,grassField,fallMat,cloudSea,skyMesh} from './r3d-mat.js';
 import {bunny} from './r3d-foes.js';
 
 const THEMES={
@@ -31,11 +31,11 @@ export function buildWorld(WD,{K,lod}){
  U.uDom.value.set(x0,y0,1/dw,1/dh);
 
  /* ---- 路徑遮罩與地表分布 ---- */
- const N=1024,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,N,N);g.setTransform(N/dw*K,0,0,N/dh*K,-x0*N/dw,-y0*N/dh);g.strokeStyle='#fff';g.lineCap=g.lineJoin='round';g.filter='blur(3px)';
+ const N=OPT.low?512:1024,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,N,N);g.setTransform(N/dw*K,0,0,N/dh*K,-x0*N/dw,-y0*N/dh);g.strokeStyle='#fff';g.lineCap=g.lineJoin='round';g.filter=OPT.low?'blur(1.5px)':'blur(3px)';
  g.lineWidth=58;g.beginPath();if(vill){g.moveTo(550,-700);g.lineTo(550,Z+700);g.moveTo(235,330);g.lineTo(550,470);g.lineTo(865,310);g.moveTo(230,810);g.lineTo(550,560);g.moveTo(850,790);g.quadraticCurveTo(720,700,550,680)}
  else{g.moveTo(1000,1760);g.bezierCurveTo(810,1420,1190,1130,1000,820);g.moveTo(985,1500);g.quadraticCurveTo(840,1380,760,1250)}g.stroke();
  if(vill){g.fillStyle='#fff';for(const [x,y,q] of [[550,440,78],[235,345,60],[865,318,60],[230,822,50]]){g.beginPath();g.arc(x,y,q,0,7);g.fill()}}else{g.fillStyle='#fff';g.beginPath();g.arc(1000,1690,64,0,7);g.arc(1000,850,75,0,7);g.fill()}
- const pm=g.getImageData(0,0,N,N).data,sp=new Uint8Array(N*N*4),HN=512,hf=new Uint16Array(HN*HN),HF=new Float32Array(HN*HN);
+ const pm=g.getImageData(0,0,N,N).data,sp=new Uint8Array(N*N*4),HN=OPT.low?256:512,hf=new Uint16Array(HN*HN),HF=new Float32Array(HN*HN);
  for(let j=0;j<HN;j++)for(let i=0;i<HN;i++){const H=sh.h(x0+(i+.5)/HN*dw,y0+(j+.5)/HN*dh);HF[j*HN+i]=H;hf[j*HN+i]=T.DataUtils.toHalfFloat(H)}
  const Hat=(x,y)=>{const i=Math.min(HN-1,Math.max(0,((x-x0)/dw*HN)|0)),j=Math.min(HN-1,Math.max(0,((y-y0)/dh*HN)|0));return HF[j*HN+i]};
  const aoR=new Float32Array(N*N);const aoAt=(x,y,rr,a)=>{const cx=(x*K-x0)/dw*N,cy=(y*K-y0)/dh*N,R=rr*K/dw*N;for(let j=Math.max(0,cy-R|0);j<Math.min(N,cy+R);j++)for(let i=Math.max(0,cx-R|0);i<Math.min(N,cx+R);i++){const q=Math.hypot(i-cx,j-cy)/R;if(q<1){const k=j*N+i;aoR[k]=Math.max(aoR[k],a*(1-q)**1.3)}}};
@@ -48,7 +48,7 @@ export function buildWorld(WD,{K,lod}){
  const isPath=(x,y)=>{const i=((x*K-x0)/dw*N)|0,j=((y*K-y0)/dh*N)|0;return pm[(j*N+i)*4]>70};
 
  /* ---- 地形 ---- */
- {const n=lod>1?340:220,G=new T.PlaneGeometry(dw,dh,n,n).rotateX(-Math.PI/2),a=G.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i)+(x0+x1)/2,y=a.getZ(i)+(y0+y1)/2;a.setXYZ(i,x,sh.h(x,y),y)}G.computeVertexNormals();
+ {const n=lod>1?340:150,G=new T.PlaneGeometry(dw,dh,n,n).rotateX(-Math.PI/2),a=G.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i)+(x0+x1)/2,y=a.getZ(i)+(y0+y1)/2;a.setXYZ(i,x,sh.h(x,y),y)}G.computeVertexNormals();
   const I=G.index.array,out=[];for(let i=0;i<I.length;i+=3)if(Math.max(a.getY(I[i]),a.getY(I[i+1]),a.getY(I[i+2]))>-25)out.push(I[i],I[i+1],I[i+2]);G.setIndex(out);add(G,gM)}
  root.add(cloudSea(z/2,z/2));const sky=skyMesh(false);root.add(sky);
 
@@ -57,30 +57,30 @@ export function buildWorld(WD,{K,lod}){
   const m=new Map(),nn=new Float32Array(a.count*3);G.computeVertexNormals();const na=G.attributes.normal;for(let i=0;i<a.count;i++){const key=[a.getX(i),a.getY(i),a.getZ(i)].map(x=>x.toFixed(3)).join();const e=m.get(key)||[0,0,0];e[0]+=na.getX(i);e[1]+=na.getY(i);e[2]+=na.getZ(i);m.set(key,e)}for(let i=0;i<a.count;i++){const e=m.get([a.getX(i),a.getY(i),a.getZ(i)].map(x=>x.toFixed(3)).join()),l=Math.hypot(...e)||1;nn.set([e[0]/l,e[1]/l,e[2]/l],i*3)}G.setAttribute('normal',new T.BufferAttribute(nn,3));return G};
  const rk=[[],[],[]],stone=(x,y,s,o)=>rk[(r()*3)|0].push({x,z:y,h:(o&&o.h!=null?o.h:Hat(x,y))+s*.12,a:r()*6.3,rx:(r()-.5)*.5,s:[s*(.85+r()*.4),s*(.65+r()*.5)*(o&&o.t||1),s*(.85+r()*.4)]});
  for(const o of WD.rocks){stone(o.x*K,o.y*K,o.r*K*1.25);if(r()<.7)stone(o.x*K+(r()-.5)*1.6,o.y*K+(r()-.5)*1.6,o.r*K*.45)}
- for(let i=0;i<(lod>1?2600:1300);i++){const x=x0+r()*dw,y=y0+r()*dh,m=sh.land(x,y);if(m>-2.6&&m<1.1&&!(vill&&Math.abs(x-22)<3)&&!(!vill&&Math.abs(x-sh.ax)<3.4&&y>30)){if(m<0&&r()<.62)stone(x,y,.8+r()*1.5,{t:1.5});else if(m>=0&&r()<.16)stone(x,y,.3+r()*.8)}}
+ for(let i=0;i<(lod>1?2600:800);i++){const x=x0+r()*dw,y=y0+r()*dh,m=sh.land(x,y);if(m>-2.6&&m<1.1&&!(vill&&Math.abs(x-22)<3)&&!(!vill&&Math.abs(x-sh.ax)<3.4&&y>30)){if(m<0&&r()<.62)stone(x,y,.8+r()*1.5,{t:1.5});else if(m>=0&&r()<.16)stone(x,y,.3+r()*.8)}}
  for(let i=0;i<60;i++){const x=x0+r()*dw,y=y0+r()*dh;if(Hat(x,y)>1.2)stone(x,y,.5+r()*1.7)}
  if(WD.pond)for(let i=0;i<44;i++){const a=i/44*6.283,o=WD.pond,s=.24+r()*.34;stone((o.x+Math.cos(a)*(o.r+3))*K,(o.y+Math.sin(a)*(o.r*.66+3))*K,s,{h:-.05})}
- rk.forEach((l,i)=>inst(boulder(11+i*7,lod>1?4:3),rM,l));
+ rk.forEach((l,i)=>inst(boulder(11+i*7,lod>1?4:2),rM,l,lod>1));
 
  /* ---- 樹：彎曲樹幹＋上百片葉叢卡片 ---- */
  const tree=(seed,tall)=>{const q=rng(seed),W=[],P=[],Nn=[],C=[],UV=[],I=[],H=tall?4.6:3.7,bl=[];let px=0,pz=0;const lean=[(q()-.5)*.5,(q()-.5)*.5];
   for(let i=0;i<4;i++){const h=H/4,rb=.3*(1-i*.17),x=lean[0]*(i/4)**1.5*2,zz=lean[1]*(i/4)**1.5*2;W.push({g:new T.CylinderGeometry(rb*.78,rb*(i?1:1.45),h*1.08,8),c:i%2?'#4d3b2c':'#574434',p:[(px+x)/2,h*(i+.5),(pz+zz)/2]});px=x;pz=zz}
   const nb=tall?6:7;for(let i=0;i<nb;i++){const a=i*2.4+q(),d=tall?.45+q()*.35:(i?1.0+q()*.45:.1),y=tall?H*.62+i*.62:H+(i?(q()-.25)*.9:1.15),R=tall?1.15-i*.11:1.08+q()*.4,b=[px+Math.cos(a)*d,y,pz+Math.sin(a)*d,R];bl.push(b);const s=new T.Vector3(px*.6,H*.62,pz*.6),e=new T.Vector3(b[0],b[1],b[2]),d2=e.clone().sub(s),l=d2.length(),qq=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d2.normalize()));W.push({g:new T.CylinderGeometry(.045,.12,l,5),c:'#4a392b',p:[(s.x+e.x)/2,(s.y+e.y)/2,(s.z+e.z)/2],r:[qq.x,qq.y,qq.z]})}
   const cy=bl.reduce((s,b)=>s+b[1],0)/nb,m=new T.Matrix4(),v=new T.Vector3(),n=new T.Vector3(),n2=new T.Vector3();
-  for(const b of bl){const c=(lod>1?34:20);for(let i=0;i<c;i++){const y=1-(i+.5)/c*2,a=i*2.39996+q(),rr=Math.sqrt(1-y*y);n.set(Math.cos(a)*rr,y,Math.sin(a)*rr);const R=b[3]*(.62+q()*.36),sz=(.78+q()*.45)*b[3]*.78;v.set(b[0]+n.x*R,b[1]+n.y*R*.82,b[2]+n.z*R);m.makeRotationFromEuler(new T.Euler(q()*6.3,q()*6.3,q()*6.3));n2.set(v.x-px,(v.y-cy)*1.1+.55,v.z-pz).normalize().lerp(n,.45).normalize();const k=P.length/3,sh2=(.62+.45*ss(cy-1.6,cy+1.6,v.y))*(.86+q()*.28);
+  for(const b of bl){const c=(lod>1?34:15);for(let i=0;i<c;i++){const y=1-(i+.5)/c*2,a=i*2.39996+q(),rr=Math.sqrt(1-y*y);n.set(Math.cos(a)*rr,y,Math.sin(a)*rr);const R=b[3]*(.62+q()*.36),sz=(.78+q()*.45)*b[3]*(lod>1?.78:1.08);v.set(b[0]+n.x*R,b[1]+n.y*R*.82,b[2]+n.z*R);m.makeRotationFromEuler(new T.Euler(q()*6.3,q()*6.3,q()*6.3));n2.set(v.x-px,(v.y-cy)*1.1+.55,v.z-pz).normalize().lerp(n,.45).normalize();const k=P.length/3,sh2=(.62+.45*ss(cy-1.6,cy+1.6,v.y))*(.86+q()*.28);
     for(const [ux,uy] of [[0,0],[1,0],[1,1],[0,1]]){const w=new T.Vector3((ux-.5)*sz*1.5,(uy-.5)*sz*1.5,0).applyMatrix4(m).add(v);P.push(w.x,w.y,w.z);Nn.push(n2.x,n2.y,n2.z);UV.push(ux,uy);C.push(sh2,sh2,sh2)}I.push(k,k+1,k+2,k,k+2,k+3)}}
   const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));G.setAttribute('uv',new T.Float32BufferAttribute(UV,2));G.setAttribute('color',new T.Float32BufferAttribute(C,3));G.setIndex(I);return [merge(W),G]};
  const kinds=[tree(5,0),tree(23,0),tree(41,1)],tl=[[],[],[]];
  const hue=()=>{const q=r();return q<.12?'#ffc27a':q<.2?'#ffd98e':['#cfe0a0','#dfe8b4','#b9d49a','#e8e3a4'][(r()*4)|0]};
  const plant=(x,y,s,h)=>tl[(r()*3)|0].push({x,z:y,h:h-.08,a:r()*6.3,s:[s,s*(.9+r()*.3),s],c:hue()});
  for(const o of WD.trees)plant(o.x*K,o.y*K,o.r*K*.92,0);
- for(let i=0,c=0;i<4000&&c<(lod>1?210:110);i++){const x=x0+r()*dw,y=y0+r()*dh,m=sh.land(x,y),H=Hat(x,y);if(m<2.4||H<.35||(vill&&Math.abs(x-22)<5)||(y>z-1&&r()<.75))continue;plant(x,y,.85+r()*.75,H);c++}
+ for(let i=0,c=0;i<4000&&c<(lod>1?210:60);i++){const x=x0+r()*dw,y=y0+r()*dh,m=sh.land(x,y),H=Hat(x,y);if(m<2.4||H<.35||(vill&&Math.abs(x-22)<5)||(y>z-1&&r()<.75))continue;plant(x,y,.85+r()*.75,H);c++}
  kinds.forEach(([w,l],i)=>{inst(w,pM,tl[i].map(e=>({...e,c:null})));const o=inst(l,lM,tl[i]);if(o)o.castShadow=true});
 
  /* ---- 草海與花 ---- */
- const grass=grassField(lod>1?62000:30000,46);keep(grass.geometry);keep(grass.material);root.add(grass);
- const fl=[[],[],[]],fc=vill?['#fff1c0','#f59ac0','#ffffff']:['#ffd35a','#f0709a','#c9a8ff'];for(let i=0;i<(lod>1?420:200)*(vill?.6:1);i++){const cx=r()*Z,cy=(vill?0:830)+r()*(Z-(vill?0:830)),k=(fbm(cx*.006,cy*.006)*5|0)%3,n=3+(r()*5|0);for(let j=0;j<n;j++){const x=cx+(r()-.5)*70,y=cy+(r()-.5)*70;if(x>10&&y>10&&x<Z-10&&y<Z-10&&!isPath(x,y)&&!block(x,y)&&sh.land(x*K,y*K)>.6)fl[k].push({x:x*K,z:y*K,h:Hat(x*K,y*K),a:r()*6,s:.9+r()*.7,rx:(r()-.5)*.4})}}
- fl.forEach((l,k)=>inst(merge([{g:new T.CylinderGeometry(.01,.016,.55,3),c:'#5a8a34',p:[0,.27,0]},...[0,1,2,3,4,5].map(i=>({g:new T.SphereGeometry(.075,6,4),c:fc[k],p:[Math.cos(i*1.047)*.085,.56,Math.sin(i*1.047)*.085],r:[0,-i*1.047,.35],s:[1,.28,.62]})),{g:new T.SphereGeometry(.045,6,5),c:'#e8a020',p:[0,.58,0]}]),pM,l,false));
+ const grass=grassField(lod>1?62000:26000,lod>1?46:34);keep(grass.geometry);keep(grass.material);root.add(grass);
+ const fl=[[],[],[]],fc=vill?['#fff1c0','#f59ac0','#ffffff']:['#ffd35a','#f0709a','#c9a8ff'];for(let i=0;i<(lod>1?420:110)*(vill?.6:1);i++){const cx=r()*Z,cy=(vill?0:830)+r()*(Z-(vill?0:830)),k=(fbm(cx*.006,cy*.006)*5|0)%3,n=3+(r()*5|0);for(let j=0;j<n;j++){const x=cx+(r()-.5)*70,y=cy+(r()-.5)*70;if(x>10&&y>10&&x<Z-10&&y<Z-10&&!isPath(x,y)&&!block(x,y)&&sh.land(x*K,y*K)>.6)fl[k].push({x:x*K,z:y*K,h:Hat(x*K,y*K),a:r()*6,s:.9+r()*.7,rx:(r()-.5)*.4})}}
+ fl.forEach((l,k)=>inst(merge([{g:new T.CylinderGeometry(.01,.016,.55,3),c:'#5a8a34',p:[0,.27,0]},...[0,1,2,3,4,5].map(i=>({g:new T.SphereGeometry(.075,lod>1?6:4,lod>1?4:2),c:fc[k],p:[Math.cos(i*1.047)*.085,.56,Math.sin(i*1.047)*.085],r:[0,-i*1.047,.35],s:[1,.28,.62]})),{g:new T.SphereGeometry(.045,6,5),c:'#e8a020',p:[0,.58,0]}]),pM,l,false));
 
  /* ---- 瀑布 ---- */
  const fall=(x,y,h,w,ry,len,out)=>{const G=new T.PlaneGeometry(w,1,14,34),a=G.attributes.position,uv=G.attributes.uv;for(let i=0;i<a.count;i++){const q=1-(a.getY(i)+.5),X=a.getX(i),d=q*(len+2)-2;const drop=Math.max(0,d);a.setXYZ(i,X*(1+q*.35),h-drop,d<0?d*.9:(out||1.5)*(1-Math.exp(-drop*.45))+.35*Math.cos(X/w*3.1));uv.setXY(i,X/w+.5,q*(len/9))}G.computeVertexNormals();const m=add(G,fM,false,false);m.position.set(x,0,y);m.rotation.y=ry;m.renderOrder=3;
@@ -89,7 +89,7 @@ export function buildWorld(WD,{K,lod}){
 
  /* ---- 遠景：浮島與百層城 ---- */
  const tl2=[],rMd=keep(groundMat('rock'));rMd.side=T.DoubleSide;
- const isle=(x,y,h,R,seed)=>{const q=90,m=26,P=[],I=[];for(let j=0;j<=m;j++)for(let i=0;i<=q;i++){const a=i/q*6.2832,f=j/m,top=f<.3,k=top?f/.3:1-(f-.3)/.7;const e=.78+.5*fbm(Math.cos(a)*1.6+seed,Math.sin(a)*1.6+seed);const rr=R*e*(top?k:Math.pow(k,.75)*(1+.25*(fbm(Math.cos(a)*4+seed,Math.sin(a)*4+f*9)-.5)));const Y=top?h+(1-k*k)*R*.12+(fbm(Math.cos(a)*k*3+seed,Math.sin(a)*k*3)-.5)*R*.12:h-(1-k)*R*1.5*(1+.5*fbm(a*2+seed,f*4));P.push(x+Math.cos(a)*rr,Y,y+Math.sin(a)*rr);if(i<q&&j<m){const c=j*(q+1)+i;I.push(c,c+1,c+q+1,c+1,c+q+2,c+q+1)}}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setIndex(I);G.computeVertexNormals();const o=add(G,rM,false,false);o.material=rMd;return o};
+ const isle=(x,y,h,R,seed)=>{const q=lod>1?90:44,m=lod>1?26:14,P=[],I=[];for(let j=0;j<=m;j++)for(let i=0;i<=q;i++){const a=i/q*6.2832,f=j/m,top=f<.3,k=top?f/.3:1-(f-.3)/.7;const e=.78+.5*fbm(Math.cos(a)*1.6+seed,Math.sin(a)*1.6+seed);const rr=R*e*(top?k:Math.pow(k,.75)*(1+.25*(fbm(Math.cos(a)*4+seed,Math.sin(a)*4+f*9)-.5)));const Y=top?h+(1-k*k)*R*.12+(fbm(Math.cos(a)*k*3+seed,Math.sin(a)*k*3)-.5)*R*.12:h-(1-k)*R*1.5*(1+.5*fbm(a*2+seed,f*4));P.push(x+Math.cos(a)*rr,Y,y+Math.sin(a)*rr);if(i<q&&j<m){const c=j*(q+1)+i;I.push(c,c+1,c+q+1,c+1,c+q+2,c+q+1)}}const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setIndex(I);G.computeVertexNormals();const o=add(G,rM,false,false);o.material=rMd;return o};
  const far=vill?[[-30,-46,-2,11],[78,-58,5,14],[100,10,-4,12],[-58,20,0,15]]:[[4,-46,1,12],[84,-50,3,14],[125,-10,-3,13],[-46,-8,-1,13],[62,-86,13,12],[14,-96,18,10]];
  far.forEach(([x,y,h,R],i)=>{isle(x,y,h,R,i*3.7+1);for(let k=0;k<7;k++){const a=r()*6.3,d=r()*R*.55;tl2.push({x:x+Math.cos(a)*d,z:y+Math.sin(a)*d,h:h+R*.06,a:r()*6,s:1.1+r()*.8,c:hue()})}if(i%3<2)fall(x+(r()-.5)*4,y+R*.8,h+.6,3+r()*2,0,20+h,1.2)});
  function castle(cx,cy,base,S){const L=[],G=[],B=(gg,c,p,rr,s)=>L.push({g:gg,c,p:[cx+p[0]*S,base+p[1]*S,cy+p[2]*S],r:rr,s:Array.isArray(s)?s.map(v=>v*S):(s||1)*S}),W=(a,R,y,s)=>G.push({g:new T.BoxGeometry(s*.5,s,.3),c:'#fff',p:[cx+Math.sin(a)*R*S,base+y*S,cy+Math.cos(a)*R*S],r:[0,a,0],s:S});let y=0;const cs=['#8f8894','#a39a9f','#7f7a8c'];
@@ -102,7 +102,7 @@ export function buildWorld(WD,{K,lod}){
  inst(kinds[0][0],pM,tl2.map(e=>({...e,c:null})),false,false);inst(kinds[0][1],lM,tl2,false,false);
 
  /* ---- 祭壇、石橋、巨環 ---- */
- let aM=null,cryM=null,ringM=null;const lights=[];const lamp=(x,y,h,c,i,d)=>{const L=new T.PointLight(c,i,d,1.8);L.position.set(x,h,y);root.add(L);lights.push(L);return L};
+ let aM=null,cryM=null,ringM=null;const lights=[];const lamp=(x,y,h,c,i,d)=>{if(lod<2&&i)i*=.001;const L=new T.PointLight(c,i,d,1.8);L.position.set(x,h,y);root.add(L);lights.push(L);return L};
  if(WD.arena){const A=WD.arena,ax=A.x*K,ay=A.y*K,R=12.35,S1=[],S4=[],G1=[];aM=keep(arenaMat(R));const d=add(new T.CircleGeometry(R,128).rotateX(-Math.PI/2),aM,false,true);d.position.set(ax,.004,ay);
   S1.push({g:new T.CylinderGeometry(R,R+.12,.7,96,1,true),c:'#fff',p:[ax,-.35,ay]},{g:new T.CylinderGeometry(R+.75,R+.95,.5,96),c:'#fff',p:[ax,-.62,ay]},{g:new T.CylinderGeometry(R+.55,R-.2,1.6,96),c:'#fff',p:[ax,-1.6,ay]});
   for(let i=0;i<24;i++){const a=i/24*6.283+.13;S1.push({g:new T.BoxGeometry(1.1,2.6,1.2),c:'#fff',p:[ax+Math.sin(a)*(R-.1),-3.1,ay+Math.cos(a)*(R-.1)],r:[0,a,0]})}
@@ -157,7 +157,7 @@ export function buildWorld(WD,{K,lod}){
  /* ---- 薄霧、水氣、飄落的光點 ---- */
  const mc=document.createElement('canvas');mc.width=mc.height=128;{const q=mc.getContext('2d');for(let i=0;i<16;i++){const x=36+r()*56,y=36+r()*56,rr=16+r()*20,k=q.createRadialGradient(x,y,1,x,y,rr);k.addColorStop(0,'rgba(255,255,255,.28)');k.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=k;q.fillRect(0,0,128,128)}}
  const mt=keep(new T.CanvasTexture(mc)),sm=(o,c)=>keep(new T.SpriteMaterial({map:mt,color:c,transparent:true,opacity:o,depthWrite:false,fog:false}));
- const mA=sm(.2,vill?'#ffe9d2':'#ffd2aa'),pA=sm(.42,'#e6e2ee'),mist=[];for(let i=0;i<(lod>1?22:12);i++){const s=new T.Sprite(mA);s.scale.set(9+r()*8,3+r()*2.5,1);s.renderOrder=4;root.add(s);mist.push({s,x:r()*60,z:r()*46,h:.6+r()*1.3,v:.2+r()*.4})}
+ const mA=sm(.2,vill?'#ffe9d2':'#ffd2aa'),pA=sm(.42,'#e6e2ee'),mist=[];for(let i=0;i<(lod>1?22:7);i++){const s=new T.Sprite(mA);s.scale.set(9+r()*8,3+r()*2.5,1);s.renderOrder=4;root.add(s);mist.push({s,x:r()*60,z:r()*46,h:.6+r()*1.3,v:.2+r()*.4})}
  puff.forEach(e=>{const s=new T.Sprite(pA);s.scale.setScalar(e.s);s.position.set(e.x,e.h,e.z);s.renderOrder=4;root.add(s);e.o=s;e.p=r()*6});
  const MN=220,moM=glowM('#ffdca0',2.4),motes=inst(new T.OctahedronGeometry(.026,0),moM,Array.from({length:MN},()=>({x:0,z:0,s:1})),false,false),mo=new T.Matrix4(),ms=Array.from({length:MN},()=>[r()*44,r()*7,r()*36,r()*6]);motes.frustumCulled=false;
  const wrap=(v,c,s)=>c+((((v-c)%s)+s)%s)-s/2;

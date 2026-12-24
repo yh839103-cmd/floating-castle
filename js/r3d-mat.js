@@ -1,7 +1,7 @@
 /* 百層浮城：共用的 uniform、貼圖、天空與材質（岩石地形、道具、樹葉、草） */
 import * as T from './vendor/three.js';
 export const U={uT:{value:0},uPS:{value:new T.Vector3()},uPd:{value:-99},uRage:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uGlow:{value:new T.Color()},uFogD:{value:.01},uNoise:{value:null},uSplat:{value:null},uHgt:{value:null},uDom:{value:new T.Vector4()},uC:{value:new T.Vector3()},uWalk:{value:new T.Vector3()},uCloudY:{value:-14}};
-export const TEX={};
+export const TEX={};export const OPT={low:false}; // low：手機用的精簡材質與模型
 export async function loadTex(base,aniso){await Promise.all(['rock','rock_n','grass','grass_n','dirt','dirt_n','stone','stone_n','noise','arena','arena_n','arena_m','leaf'].map(n=>new Promise((ok,no)=>new T.TextureLoader().load(new URL(n+'.webp',base).href,t=>{t.wrapS=t.wrapT=/arena|leaf/.test(n)?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=aniso;if(!/_n$|_m$|noise/.test(n))t.colorSpace=T.SRGBColorSpace;TEX[n]=t;ok()},undefined,()=>no(Error('tex '+n))))));U.uNoise.value=TEX.noise}
 
 /* ---------- 天空：畫天空、霧的顏色、環境反射都用同一組 ---------- */
@@ -52,13 +52,13 @@ export function groundMat(mode){const m=new T.MeshStandardMaterial({roughness:1,
  return patch(m,'g-'+mode,s=>{world(s);s.fragmentShader=HEAD+`uniform sampler2D tG,tGn,tD,tDn,tR,tRn,uSplat;uniform vec4 uDom;vec3 gN;float gR;\n`+s.fragmentShader
   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT)
   .replace('#include <map_fragment>',`{vec3 N=normalize(vWN);vec3 p=vWP;vec3 w=tw(N);float n1=texture2D(uNoise,p.xz*.021).r,n2=texture2D(uNoise,p.xz*.11).g;
-  float rs=${mode==='stone'?'.36':'.13'};vec3 rk=triC(tR,p,w,rs);${mode==='stone'?'':'rk=mix(rk,triC(tR,p+7.,w,rs*.31),.45);'}rk*=mix(vec3(.82,.84,.95),vec3(1.16,1.06,.9),texture2D(uNoise,vec2(p.y*.05,(p.x+p.z)*.012)).r);
-  vec3 rn=triN(tRn,p,w,N,rs,${mode==='stone'?'.85':'1.1'});
-  vec3 g=mix(texture2D(tG,p.xz*.19).rgb,texture2D(tG,p.zx*.047+.3).rgb,.5);g*=mix(vec3(.72,.86,.62),vec3(1.3,1.14,.78),n1)*(.75+.5*n2);vec3 gn=normalize(N+vec3(tn(tGn,p.xz*.19).x,0.,tn(tGn,p.xz*.19).y)*.55);
+  float rs=${mode==='stone'?'.36':'.13'};vec3 rk=triC(tR,p,w,rs);${mode==='stone'||OPT.low?'':'rk=mix(rk,triC(tR,p+7.,w,rs*.31),.45);'}rk*=mix(vec3(.82,.84,.95),vec3(1.16,1.06,.9),texture2D(uNoise,vec2(p.y*.05,(p.x+p.z)*.012)).r);
+  vec3 rn=${OPT.low&&mode==='ground'?'N':`triN(tRn,p,w,N,rs,${mode==='stone'?'.85':'1.1'})`};
+  vec3 g=${OPT.low?'texture2D(tG,p.xz*.11).rgb':'mix(texture2D(tG,p.xz*.19).rgb,texture2D(tG,p.zx*.047+.3).rgb,.5)'};g*=mix(vec3(.72,.86,.62),vec3(1.3,1.14,.78),n1)*(.75+.5*n2);vec3 gn=${OPT.low?'N':'normalize(N+vec3(tn(tGn,p.xz*.19).x,0.,tn(tGn,p.xz*.19).y)*.55)'};
   float gk;vec4 sp=vec4(0.);
   ${mode==='ground'?`sp=texture2D(uSplat,(p.xz-uDom.xy)*uDom.zw);gk=smoothstep(.66,.84,N.y+(n2-.5)*.3);`:mode==='rock'?`gk=smoothstep(.62,.86,N.y+(n2-.5)*.55)*smoothstep(-9.,-3.,p.y);g=mix(g,vec3(.16,.2,.05)*(.6+n2),.5);`:`gk=smoothstep(.55,.72,n1*.6+n2*.35+N.y*.17+step(p.y,-.6)*.12-.06);g=vec3(.13,.17,.05)*(.5+n2);`}
   vec3 c=mix(rk,g,gk);gN=normalize(mix(rn,gn,gk));gR=mix(.86,.97,gk);
-  ${mode==='ground'?`float pk=smoothstep(.32,.68,sp.r+(n2-.5)*.45);vec3 dc=mix(texture2D(tD,p.xz*.3).rgb,texture2D(tD,p.zx*.12).rgb,.35)*vec3(.98,1.05,.88);dc=mix(dc,vec3(dot(dc,vec3(.33)))*vec3(1.12,.98,.72),.45);c=mix(c,dc,pk*step(.5,N.y));gN=normalize(mix(gN,N+vec3(tn(tDn,p.xz*.3).x,0.,tn(tDn,p.xz*.3).y)*.8,pk));c*=1.-sp.b*.62;`:''}
+  ${mode==='ground'?`float pk=smoothstep(.32,.68,sp.r+(n2-.5)*.45);vec3 dc=${OPT.low?'texture2D(tD,p.xz*.26).rgb':'mix(texture2D(tD,p.xz*.3).rgb,texture2D(tD,p.zx*.12).rgb,.35)'}*vec3(.98,1.05,.88);dc=mix(dc,vec3(dot(dc,vec3(.33)))*vec3(1.12,.98,.72),.45);c=mix(c,dc,pk*step(.5,N.y));${OPT.low?'':'gN=normalize(mix(gN,N+vec3(tn(tDn,p.xz*.3).x,0.,tn(tDn,p.xz*.3).y)*.8,pk));'}c*=1.-sp.b*.62;`:''}
   diffuseColor.rgb*=c;}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;')
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN*(gl_FrontFacing?1.:-1.),0.)).xyz);')})}

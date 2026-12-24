@@ -48,8 +48,8 @@ export class Post{constructor(rd,sun){this.rd=rd;this.sun=sun;this.q={ao:1,vol:2
  render(scene,cm){const rd=this.rd,s=this.s;rd.setRenderTarget(this.main);rd.clear();rd.render(scene,cm);this.stat=[rd.info.render.calls,rd.info.render.triangles];const ac=rd.autoClear;rd.autoClear=false;const sa=rd.shadowMap.autoUpdate;rd.shadowMap.autoUpdate=false;
   s.tDepth.value=this.main.depthTexture;s.uIP.value.copy(cm.projectionMatrixInverse);s.uCW.value.copy(cm.matrixWorld);s.uPr.value.copy(cm.projectionMatrix);s.uPx.value.set(1/this.w,1/this.h);
   const hs=this.sun.shadow.map,vo=hs?this.q.vol:0,A=this.aoM;if(A.defines.AO!==this.q.ao||A.defines.VOL!==vo){A.defines.AO=this.q.ao;A.defines.VOL=vo;A.needsUpdate=true}
-  if(hs){A.uniforms.tSh.value=hs.texture;A.uniforms.uSM.value.copy(this.sun.shadow.matrix)}this.pass(A,this.a);
-  const B=this.blM.uniforms;B.t.value=this.a.texture;B.uD.value.set(2/this.w,0);this.pass(this.blM,this.b);B.t.value=this.b.texture;B.uD.value.set(0,2/this.h);this.pass(this.blM,this.a);
+  if(!this.q.ao&&!this.q.vol){if(!this.blank){this.blank=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);this.blank.needsUpdate=true}}else{if(hs){A.uniforms.tSh.value=hs.texture;A.uniforms.uSM.value.copy(this.sun.shadow.matrix)}this.pass(A,this.a);
+  const B=this.blM.uniforms;B.t.value=this.a.texture;B.uD.value.set(2/this.w,0);this.pass(this.blM,this.b);B.t.value=this.b.texture;B.uD.value.set(0,2/this.h);this.pass(this.blM,this.a)}
   let src=this.main;const D=this.dnM.uniforms;this.bl.forEach((t,i)=>{D.t.value=src.texture;D.uPx.value.set(1/src.width,1/src.height);D.uF.value=i?0:1;this.pass(this.dnM,t);src=t});
   const P=this.upM.uniforms;for(let i=5;i>0;i--){P.t.value=this.bl[i].texture;P.uPx.value.set(1/this.bl[i].width,1/this.bl[i].height);this.pass(this.upM,this.bl[i-1])}
-  const F=this.f;F.tC.value=this.main.texture;F.tB.value=this.bl[0].texture;F.tA.value=this.a.texture;F.uAsp.value=this.w/this.h;this.pass(this.fnM,null);rd.autoClear=ac;rd.shadowMap.autoUpdate=sa}}
+  const F=this.f;F.tC.value=this.main.texture;F.tB.value=this.bl[0].texture;F.tA.value=this.q.ao||this.q.vol?this.a.texture:this.blank;F.uAsp.value=this.w/this.h;this.pass(this.fnM,null);rd.autoClear=ac;rd.shadowMap.autoUpdate=sa}}

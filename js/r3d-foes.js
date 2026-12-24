@@ -1,7 +1,8 @@
 /* 百層浮城：第一階段的怪物模型（兔子、史萊姆、角兔王），原創低多邊形造型 */
 import * as T from './vendor/three.js';
+import {OPT} from './r3d-mat.js';
 import {merge,actorMat,shells,furMat} from './r3d-models.js';
-const K=1/25,sph=(a,b)=>new T.SphereGeometry(1,Math.round((a||12)*1.8),Math.round((b||9)*1.8)),cone=(r,h,n)=>new T.ConeGeometry(r,h,n||8);
+const K=1/25,sph=(a,b)=>new T.SphereGeometry(1,Math.round((a||12)*(OPT.low?.9:1.8)),Math.round((b||9)*(OPT.low?.9:1.8))),cone=(r,h,n)=>new T.ConeGeometry(r,h,n||8);
 const G={};const once=(k,f)=>G[k]||(G[k]=f());
 
 /* 兔子基本形，面向 +z。king 會換成角兔王的配色與裝飾 */
@@ -16,7 +17,7 @@ export function bunny(king,plain){const F=king?'#d9c4a2':'#eadfcd',L='#fff8ec',D
   for(let i=0;i<11;i++){const a=i/11*Math.PI*2;body.push({g:cone(.13,.4,5),c:i%2?D:'#6e5038',p:[Math.sin(a)*.38,.68+Math.cos(a)*.24,.14],r:[-1.1+Math.cos(a)*.2,0,-Math.sin(a)*1.1]})} // 鬃毛
   for(let i=0;i<9;i++){const a=(i/9)*Math.PI*2;body.push({g:cone(.07,.26,4),c:i%3?'#5f9a4a':'#e8c04a',p:[Math.sin(a)*.27,1.13,.33+Math.cos(a)*.24],r:[Math.cos(a)*.75,0,-Math.sin(a)*.75]})} // 葉冠
   for(const s of [-1,1])body.push({g:new T.BoxGeometry(.17,.05,.06),c:'#4a3222',p:[s*.2,1.03,.66],r:[0,0,s*.4]},{g:new T.DodecahedronGeometry(.2),c:'#7d8a72',p:[s*.36,.82,-.1]},{g:sph(7,5),c:'#6fa552',p:[s*.36,.95,-.1],s:[.18,.09,.18]})}
- const hairy=l=>l.filter(o=>o.g.type==='SphereGeometry'&&(o.c===F||o.c===L)),n=king?22:12,ln=king?.1:.075;
+ const hairy=l=>l.filter(o=>o.g.type==='SphereGeometry'&&(o.c===F||o.c===L)),n=OPT.low?(king?9:5):king?22:12,ln=king?.1:.075;
  return {body:merge(body),ear:merge(ear),hind:merge(hind),fore:merge(fore),...(plain?{}:{fBody:shells(merge(hairy(body)),n,ln),fHind:shells(merge(hairy(hind)),n,ln),fFore:shells(merge(hairy(fore)),n,ln*.7),fEar:shells(merge(hairy(ear)),8,ln*.35)})}}
 
 class Bunny{constructor(king){const g=once(king?'king':'rabbit',()=>bunny(king));this.king=king;this.mat=actorMat();const mk=(x,y,z)=>{const m=new T.Mesh(x,this.mat);m.castShadow=true;m.position.set(0,y,z);return m};
