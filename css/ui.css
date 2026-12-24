@@ -85,3 +85,13 @@ body:has(#dlg.on) :is(#pad,#menuBtn),body.mapping :is(#pad,#menuBtn),body:has(#m
 #cTog{position:fixed;left:14px;top:146px;z-index:4;display:none;border-radius:22px}
 body:has(#dlg.on) :is(#chat,#cTog),body:has(#menu.on) :is(#chat,#cTog),body.mapping :is(#chat,#cTog){display:none}
 @media (pointer:coarse),(max-height:500px){#cTog.show{display:block}#chat.show{display:none}#chat.show.on{display:block;left:116px;top:96px;bottom:auto;width:min(360px,46vw);z-index:6}#cLog{max-height:96px}}
+
+#b-lk{width:50px;height:50px;right:112px;bottom:158px;font-size:12px!important;border-color:rgba(143,247,234,.6)!important}
+body.pad :is(button,input,select,[data-go]):focus{outline:3px solid #8ff7ea;outline-offset:3px;box-shadow:0 0 18px rgba(143,247,234,.5)}
+/* 旁白也可能有選項：對話框本體隱藏，只留選項 */
+#dlg.narr .dbox:has(#dCh button){display:block!important;background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;min-height:0}
+#dlg.narr .dbox:has(#dCh button)::before,#dlg.narr .dbox:has(#dCh button)::after{display:none!important}
+#dlg.narr .dbox:has(#dCh button)>:not(#dCh){visibility:hidden}
+#dlg.narr .dbox:has(#dCh button){inset:0!important;width:100%!important;transform:none!important;pointer-events:none}
+#dlg.narr #dCh{position:absolute;left:50%;right:auto;bottom:7vh;transform:translateX(-50%);pointer-events:auto}
+#dlg.narr:has(#dCh button) #dNarr{translate:0 -13vh}

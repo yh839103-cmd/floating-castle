@@ -95,15 +95,19 @@ const flash=(v,on,c)=>{const e=v.mat.emissive;if(on)e.set('#fff').multiplyScalar
 
 /* 動作：[動畫, 開始比例, 結束比例]，比例對準各動畫真正揮擊的那一段 */
 const ACTS={
- sword:[['1H_Melee_Attack_Slice_Horizontal',.12,.45],['1H_Melee_Attack_Slice_Diagonal',.26,.56],['1H_Melee_Attack_Chop',.4,.68]],
- great:[['2H_Melee_Attack_Slice',.2,.6],['2H_Melee_Attack_Chop',.3,.66]],
- dagger:[['Dualwield_Melee_Attack_Slice',.38,.55],['Dualwield_Melee_Attack_Slice',.55,.78],['Dualwield_Melee_Attack_Slice',.38,.55],['Dualwield_Melee_Attack_Chop',.28,.55]],
+ sword:[['1H_Melee_Attack_Slice_Horizontal',.12,.5],['1H_Melee_Attack_Slice_Diagonal',.26,.6],['1H_Melee_Attack_Stab',.12,.5],['1H_Melee_Attack_Chop',.34,.72]],
+ great:[['2H_Melee_Attack_Slice',.2,.6],['2H_Melee_Attack_Slice',.2,.6],['2H_Melee_Attack_Chop',.24,.7]],
+ dagger:[['Dualwield_Melee_Attack_Slice',.38,.55],['Dualwield_Melee_Attack_Slice',.55,.78],['Dualwield_Melee_Attack_Slice',.38,.55],['Dualwield_Melee_Attack_Slice',.55,.78],['Dualwield_Melee_Attack_Chop',.24,.62]],
  bow:[['1H_Ranged_Shoot',.05,.5]],heal:[['Spellcast_Shoot',.15,.6]]};
+let cineK=0;
 const IDLE={great:'2H_Melee_Idle'};
 function drawP(dt){
  const v=charView(p,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs}),A=p.act,pr=A?clamp(1-p.actT/p.actD,0,1):0;let h=0,face=p.face;
  if(S.mode==='dead')v.once('Death_A');
- else if(A==='slash'){const L=ACTS[p.cls],a=L[p.combo%L.length];v.pose(a[0],a[1]+(a[2]-a[1])*pr,.05)}
+ else if(A==='slash'){const L=ACTS[p.cls],a=L[p.combo%L.length],K0=p.stk,at=K0?K0.at:.4,q=pr<at?a[1]+(a[2]-a[1])*.62*Math.pow(pr/at,1.7):a[1]+(a[2]-a[1])*(.62+.38*(1-Math.pow(1-(pr-at)/(1-at),2.2)));v.pose(a[0],q,.05)}
+ else if(A==='exec'){const q=clamp((pr-.28)/.3,0,1);h=pr<.56?Math.sin(clamp(pr/.56,0,1)*Math.PI*.82)*2.7:Math.max(0,1.45*(1-(pr-.56)/.09));v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':p.cls==='bow'?'1H_Ranged_Shoot':'1H_Melee_Attack_Chop',p.cls==='bow'?.05+pr*.5:.36+q*.34,.06)}
+ else if(A==='plunge')v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',p.jv>0?.4:.55,.06);
+ else if(A==='land')v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',.62+pr*.12,.03);
  else if(A==='rush')v.pose('1H_Melee_Attack_Stab',.2+.12*pr,.05);
  else if(A==='spin'){v.pose('1H_Melee_Attack_Slice_Horizontal',.3,.06);face=p.face+pr*TAU*2;v.ang=face}
  else if(A==='roll'){v.pose('Dodge_Forward',.05+pr*.9,.04);face=Math.atan2(p.vy,p.vx)}
@@ -117,7 +121,7 @@ function drawP(dt){
  else v.base(IDLE[p.cls]||'Idle',1);
  {const q=cine&&dlg&&cine.other(p);if(q)face=Math.atan2(q.y-p.y,q.x-p.x);place(v,p.x,p.y,face,dlg?rdt:dt,Math.max(h,p.jz||0));talkers(v,p)||v.update(dt);v.root.scale.setScalar(map.on?2.1:1)}
  flash(v,p.flash>0,p.rage>0?'#5a1c08':p.venom>0?'#2a1046':null);
- v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&S.mode==='play'&&Math.floor(S.t*20)%2);
+ v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&A!=='exec'&&!(p.counter>0)&&S.mode==='play'&&Math.floor(S.t*20)%2);
  if(p.rage>0)dec(p.x,p.y,38,{m:3,c:'#ff6a3a',pa:.6+Math.sin(S.t*12)*.2,add:true});
  if(A==='block')dec(p.x,p.y,34,{c:p.actD-p.actT<.22?'#ffe27a':'#c8e6ff',w:1,a:p.face,edge:.9,fill:.12,th:.16,h:1.1,add:true});
  return v}
@@ -160,9 +164,9 @@ R3.render=()=>{
 
  /* 鏡頭：王出場時會壓低繞拍，打王時拉遠並降低角度 */
  const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022,tt=U.uT.value,kk=Math.min(1,dt*3.2);
- look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3,.08,1.25);
+ look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55+cineK*.62:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3-cineK*.26,.08,1.25);
  const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
- camDist+=((B?intro?10.5*(B.r/30):18.5:15)*R3.zoom-camDist)*Math.min(1,dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
+ camDist+=((B?intro?10.5*(B.r/30):18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
  camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
  camera.lookAt(tx,ty,tz);const mapOn=map.on;if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
@@ -177,19 +181,21 @@ R3.render=()=>{
  U.uPS.value.set((v3.x+1)/2*gl.width,(v3.y+1)/2*gl.height,gl.height*(ck>.3?.5:.17));if(mapOn)U.uC.value.set(map.x,0,map.z);U.uFogD.value=world.theme.fog*(mapOn?.22:1);
 
  world.update(S,dt,B);
- if(!title)drawP(dt);
+ if(!title)drawP(S.slow>0&&S.mode==='play'?Math.min(.05,dt*4.1):dt);
  for(const b of S.bots)drawB(b,dt);
  for(const o of NET.list)drawN(o,dt);
  for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs||0,old:a.npc==='elder'});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
- for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.anim(e,S.t,dt);flash(v,e.flash>0);
+ for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.root.rotation.set(0,0,0);v.anim(e,S.t,dt);recoil(e,v);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
- if(B){const v=view(B,()=>makeBoss(B.type));v.anim(B,S.t,dt);flash(v,B.flash>0,B.ph===2?'#4a1206':null)}
+ if(B){const v=view(B,()=>makeBoss(B.type));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
+  if(B.brk>0){for(let i=0;i<5;i++){const a=S.t*3+i*TAU/5;dec(B.x+Math.cos(a)*B.r*.8,B.y+Math.sin(a)*B.r*.8,7,{m:3,c:'#ffe27a',pa:1.2,h:B.r*.105+.4,add:true})}dec(B.x,B.y,B.r+34,{c:'#ffe27a',edge:.9,fill:.08,th:.08,add:true})}}
+ lockCam(rdt);
  if(!map.on&&ck<.4)marks(B);effects(dt);
  for(const [o,v] of views)if(!v.seen){views.delete(o);if(o.hp!=null&&o.hp<=0&&!v.isChar){v.die=0;dying.push(v)}else{scene.remove(v.root);v.dispose&&v.dispose()}}
  for(let i=dying.length;i--;){const d=dying[i];d.die+=dt*(d.king?1.2:4);d.root.scale.setScalar(Math.max(.01,1-d.die));d.root.rotation.y+=dt*9;flash(d,true);if(d.die>=1){scene.remove(d.root);dying.splice(i,1);d.dispose&&d.dispose()}}
  for(const k in pools)for(let i=used[k];i<pools[k].length;i++)pools[k][i].visible=false;
  for(const L of world.lights)if(L!==world.lights.boss)L.intensity=L.i0*(.86+.14*Math.sin(tt*9+L.position.x)*Math.sin(tt*5.3));
- fxL.intensity*=Math.pow(.0004,dt);const F=post.f;F.uDash.value+=((p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
+ fxL.intensity*=Math.pow(.0004,dt);const F=post.f;cineK+=((S.cine>0?1:0)-cineK)*Math.min(1,rdt*(S.cine>0?9:4));F.uDash.value+=((S.slow>0&&S.mode==='play'?.55:p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
  for(const r of S.rings)if(!r._s){r._s=1;const q=scr(r.x,r.y,.2);if(q)shock=[q.x/W,1-q.y/H,.02]}if(shock){shock[2]+=dt*1.5;if(shock[2]>1)shock=null}if(shock)F.uShock.value.set(...shock);else F.uShock.value.set(0,0,0);
  F.uDof.value=mapOn?.55:ck*.95;F.uDofD.value=mapOn?map.d:cine?cine.d:4;if(mapOn)F.uExp.value*=1.05;
  ambience(B);if(!R3.skip)post.render(scene,camera);if(mapOn){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);pins()}else if(ck>.25){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)}else overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
@@ -222,6 +228,11 @@ function marks(B){const pu=Math.sin(S.t*5);
  for(const c of S.clouds)dec(c.x,c.y,c.r,{m:3,c:'#aa6edc',pa:.8});
  for(const r of S.rings){const a=1-r.r/380;dec(r.x,r.y,r.r+10,{c:'#ffaa50',edge:a,th:20/r.r,inner:Math.max(0,1-40/r.r),add:true});dec(r.x,r.y,r.r+6,{c:'#ffd9a0',edge:a*.6,th:14/r.r,h:.5,add:true})}
  for(const r of S.rains)dec(r.x,r.y,r.r,{c:'#8ff7ea',edge:.6,fill:.1,th:.04})}
+/* 受擊：往被打的方向後仰再彈回 */
+const ax3=new T.Vector3();function recoil(e,v,k=1){if(!(e.hurtT>0))return;const q=e.hurtT/(e.hurtK>.3?.34:.2);ax3.set(Math.sin(e.hurtD),0,-Math.cos(e.hurtD));v.root.rotateOnWorldAxis(ax3,e.hurtK*k*Math.sin(Math.min(1,q)*Math.PI*.9+.1));const s=1-.1*k*q;v.root.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s))}
+/* 鎖定：鏡頭慢慢轉到主角背後，讓目標留在前方 */
+function lockCam(dt){const t=S.lock;if(!t||!lockOk(t)||map.on||dlg)return;const d=dist(p,t),a=angTo(p,t),y=Math.atan2(-Math.cos(a),-Math.sin(a));let q=(y-R3.yaw)%TAU;if(q>Math.PI)q-=TAU;if(q<-Math.PI)q+=TAU;if(p.act!=='exec')R3.yaw+=q*(1-Math.exp(-dt*2.6*clamp((d-t.r-30)/110,0,1)));
+ dec(t.x,t.y,t.r+15+Math.sin(S.t*5)*1.5,{c:'#8ff7ea',edge:.9,fill:.05,th:.07,h:.12,add:true})}
 function ripple(x,y){for(let i=0;i<2;i++){const f=(S.t*.4+i*.5+x*.01)%1;dec(x,y,8+f*26,{c:'#ffffff',edge:(1-f)*.4,th:.12,h:.13})}}
 
 /* 劍光、粒子、箭、掉落物 */
@@ -231,9 +242,10 @@ function effects(dt){let n=0;
  const part=(x,h,y,s,c,r)=>{if(n>=260)return;m4.compose(v3.set(x*K,h,y*K),qt.setFromEuler(new T.Euler(r,r*1.3,0)),new T.Vector3(s,s,s));parts.setMatrixAt(n,m4);parts.setColorAt(n++,col.set(c))};
  for(const f of S.fx){const pr=f.t/f.d;
   if(f.k==='p'){if(f._v==null){f._v=1.5+R()*4;f._h=.5+R()*.8}part(f.x,Math.max(.08,f._h+f._v*f.t-8*f.t*f.t),f.y,Math.max(.02,(f.s||4)*K*1.1*(1-pr)),f.c,f.rot)}
-  else if(f.k==='slash'){if(f._n==null){f._n=(R()-.5)*.3;const bg=f.r>75;whoosh(bg?500:1100,bg?1500:3600,bg?.3:.18,bg?.13:.07);if(f.x===p.x&&f.y===p.y)kick=Math.min(3,kick+(bg?-1.6:-.7));fxL.color.set(SLC[f.c]||'#c8f4ff');fxL.position.set((f.x+Math.cos(f.a)*40)*K,1.5,(f.y+Math.sin(f.a)*40)*K);fxL.intensity=bg?60:34}const full=f.w>=6.2,big=f.c===9||f.r>80;
+  else if(f.k==='slash'){if(f._n==null){f._n=(R()-.5)*.3;const bg=f.r>75;whoosh(bg?500:1100,bg?1500:3600,bg?.3:.18,bg?.13:.07);if(f.own)kick=Math.min(3,kick+(bg?-1.6:-.7));fxL.color.set(SLC[f.c]||'#c8f4ff');fxL.position.set((f.x+Math.cos(f.a)*40)*K,1.5,(f.y+Math.sin(f.a)*40)*K);fxL.intensity=bg?60:34}const full=f.w>=6.2,big=f.c===9||f.r>80;
    dec(f.x,f.y,f.r*1.12,{m:2,c:SLC[f.c]||'#c8f4ff',w:full?3.15:f.w/2+.25,a:f.a+(full?pr*3:0),dir:f.dir||1,prog:full?.62:pr,pa:1.25*(1-pr*pr),th:big?.42:.5,h:big?.8:1.15,tilt:full?0:(f.dir||1)*.32+f._n});
    dec(f.x,f.y,f.r*.9,{m:3,c:SLC[f.c]||'#c8f4ff',pa:.35*(1-pr),add:true})}
+  else if(f.k==='imp'){const q=1-pr,L=(14+pr*46)*f.s;dec(f.x,f.y,20*f.s*(.7+pr*.6),{m:3,c:f.c,pa:1.5*q,h:1.05,add:true});for(const o of [0,1.571]){dec(f.x,f.y,o?L*.5:L,{m:1,c:f.c,ry:(o?1.6:2.4)*q*f.s+.2,a:f.a+o,fill:q,edge:q,th:.7,h:1.1,add:true})}}
   else if(f.k==='trail')for(const h of [.75,1.05])dec(f.x+Math.cos(f.a)*100,f.y+Math.sin(f.a)*100,104,{m:1,c:'#8ff7ea',ry:6*(1-pr)+1,a:f.a,fill:(1-pr)*.4,edge:(1-pr)*.7,th:.6,h,add:true});
   else if(f.k==='lv')for(let i=0;i<3;i++)dec(p.x,p.y,24+pr*60,{c:'#7dffe0',edge:1-pr,th:.2,h:.1+i*pr*1.3,add:true});
   else if(f.k==='heal')for(let i=0;i<2;i++)dec(f.x,f.y,16+pr*22,{c:'#7dff9b',edge:1-pr,th:.25,h:.1+(i+1)*pr*1.4,add:true})}
@@ -263,6 +275,8 @@ function overlay(title){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)
  if(p.bubble){const q=scr(p.x,p.y,2.75+p.jz);if(q)talk(p.bubble,q.x,q.y-(titleText()?22:6))}
  const tt=titleText(),me=tt&&S.mode==='play'&&scr(p.x,p.y,2.75);if(me)txt('【'+tt+'】',me,11,'#ffd36b');
  if(S.fish&&S.fish.st==='bite'){const q=scr(p.x,p.y,3);if(q)txt('！',q,28,'#ffd36b',5)}
+ if(lockOk(S.lock)){const t=S.lock,q=scr(t.x,t.y,t===S.boss?t.r*.075+.6:1);if(q){const z=t===S.boss?13:9;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(Math.PI/4);ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=5;ctx.strokeRect(-z/2,-z/2,z,z);ctx.strokeStyle='#8ff7ea';ctx.lineWidth=2.5;ctx.strokeRect(-z/2,-z/2,z,z);ctx.restore()}}
+ if(S.boss&&S.boss.hp>0&&S.boss.brk>.25&&!S.boss.exd){const q=scr(S.boss.x,S.boss.y,S.boss.r*.12+1.2);if(q)txt('處決',q,20+Math.sin(S.t*9)*2,'#ffe27a',5)}
  for(const n of S.nums){if(!n._h){n._h=1;if(!n.small)thump(n.big?150:190,n.big?.28:.14,n.big?.34:.16)}const pr=n.t/.9,q=scr(n.x,n.y+20,2+pr*1.5);if(!q)continue;ctx.globalAlpha=1-pr*pr;txt(n.v,q,n.big?25:n.small?14:18,n.c,4)}
  ctx.globalAlpha=1}
 R3.info=()=>({lv,res,stat:post.stat,geos:rd.info.memory.geometries});

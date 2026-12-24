@@ -1,7 +1,7 @@
 /* 百層浮城：存檔、場景切換、輸入、主迴圈 */
 const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
-const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act')};
+const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk')};
 let worldT=8;
 const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
@@ -68,10 +68,11 @@ function interact(a){
  openMenu([a.k])}
 function press(a){if(!S||S.mode!=='play'||paused())return;
  if(a==='jump'){jump();return}
+ if(a==='lock'){lockKey();return}
  if(a==='pot'){usePotion();return}
  if(a==='act'){if(S.fish)return fishPress();if(S.placing)return placeFurn();if(S.near)interact(S.near);return}
- p.buf=a;p.bufT=.28}
-const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'jump',shift:'dg',q:'pot',e:'act',f:'act'};
+ p.buf=a;p.bufT=.32}
+const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'jump',shift:'dg',q:'pot',e:'act',f:'act',t:'lock'};
 /* 用實體鍵位判斷，中文輸入法開著也能操作 */
 const keyOf=e=>{const c=e.code||'',m=/^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(c);return m?m[1].toLowerCase():c==='Space'?' ':(e.key||'').toLowerCase()};
 addEventListener('pointerdown',()=>{try{window.focus()}catch(e){}},true);
@@ -92,7 +93,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(window.R3&&R3.active)R3.wheel(e.deltaY)},{passive:true});
 cv.addEventListener('pointerdown',e=>{if(!S||S.mode!=='play'||paused())return;
  if(e.button!==2&&miniHit(e.clientX,e.clientY)){openMap();return}
- if(e.pointerType==='mouse'){if(e.button===2){look={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}else press('atk');return}
+ if(e.pointerType==='mouse'){if(e.button===2){look={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}else if(e.button===1){e.preventDefault();press('lock')}else press('atk');return}
  if((e.clientX>=W*.5||joy)&&!look){look={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  if(e.clientX<W*.5&&!joy)joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointermove',e=>{if(look&&e.pointerId===look.id){if(window.R3&&R3.active)R3.turn(e.clientX-look.x,e.clientY-look.y);look.x=e.clientX;look.y=e.clientY;return}if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}});
@@ -113,13 +114,14 @@ $('revive').addEventListener('click',()=>{const lost=Math.floor(p.gold*.3);p.gol
 
 /* ---------- 更新 ---------- */
 function update(dt){
- S.t+=dt;S.shake*=Math.pow(.0008,dt);S.hurt=Math.max(0,S.hurt-dt);
+ const rt=dt;if(S.slow>0){S.slow-=dt;dt*=.24}S.t+=dt;S.shake*=Math.pow(.0008,dt);S.hurt=Math.max(0,S.hurt-dt);
  if(S.banner){S.banner.t+=dt;if(S.banner.t>S.banner.d)S.banner=null}
  let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>8){mx=dx/Math.max(l,50);my=dy/Math.max(l,50)}}
+ if(PAD.x||PAD.y){mx=PAD.x;my=PAD.y}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
  if(window.R3&&R3.active)[mx,my]=R3.rot(mx,my);
- playerUpdate(dt,mx,my,ml);jumpUpdate(dt);if(p.emote&&(ml>.1||p.act))p.emote=null;
+ playerUpdate(rt,mx,my,ml);jumpUpdate(rt);combatTick(rt);if(p.emote&&(ml>.1||p.act))p.emote=null;
  checkTriggers();if(dlg)return;liveUpdate(dt);
 
  {let best=null,bd=75;for(const a of lifeNearList()){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'&&!S.fish?best:null}
@@ -135,11 +137,11 @@ function update(dt){
  S.bots=S.bots.filter(b=>!b.down||b.party);
  S.respawn=S.respawn.map(t=>t-dt).filter(t=>{if(t<=0){spawnFoe(pick(WD.F.foes));return false}return true});
  S.botRespawn=S.botRespawn.map(t=>t-dt).filter(t=>{if(t<=0){const F=WD.F;const nb=wanderBot(WD.start.x+(R()-.5)*80,WD.start.y-40,rint(F.lv,F.lv+4));S.bots.push(nb);say(nb,'我回來了');return false}return true});
- const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0){if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt)}}
+ const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0&&!brokenTick(B,dt)){if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt)}}
 
  for(const s of S.shots){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.team==='e'){for(const al of allies())if(dist(s,al)<al.r+s.r){const hit=hurtAlly(al,s.dmg,s.a,{poison:s.poison,slow:s.slow});if(hit||al!==p){s.life=0;break}}}
-  else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);if(s.src===p&&s.sk)gainMast(s.sk,1);
+  else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){{HIT={po:s.po||(s.sk==='s1'?14:4),fin:s.fin||(s.sk==='s1'?1:0)};damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);HIT={po:4,fin:0}}if(s.src===p&&s.sk)gainMast(s.sk,1);
    if(s.pierce){(s.hits=s.hits||new Set()).add(e)}else{s.life=0;break}}}}
  S.shots=S.shots.filter(s=>s.life>0);
  for(const r of S.rains){r.t+=dt;if(r.t>=r.n*.28){r.n++;let hit=0;for(const e of targets())if(dist(e,r)<r.r+e.r){damageFoe(e,1.1*p.atk*atkMul()*mm('s2'),angTo(r,e),60,p);hit++}if(hit)gainMast('s2',1);sfx(500,.06,'triangle',.02)}}
@@ -171,7 +173,7 @@ try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navig
 newChar();enterScene(-1,true);refreshTitle();
 let last=performance.now();
 function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
- try{if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
+ try{padTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
   NET.tick(dt);draw();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
