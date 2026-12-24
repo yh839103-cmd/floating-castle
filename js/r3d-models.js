@@ -63,6 +63,7 @@ export function furMat(){const m=new T.MeshStandardMaterial({vertexColors:true,r
 export class Char{constructor(d){this.isChar=true;this.mat=actorMat({metal:true});const bones=M.bones.map(b=>{const x=new T.Bone();x.name=b.n;x.position.fromArray(b.t);x.quaternion.fromArray(b.q);return x});
   const m=this.mesh=new T.SkinnedMesh(charGeo(d),this.mat);M.bones.forEach((b,i)=>(b.p<0?m:bones[b.p]).add(bones[i]));this.sk=new T.Skeleton(bones,M.bones.map(b=>b.im));m.bind(this.sk,new T.Matrix4());
   m.castShadow=true;m.receiveShadow=true;m.boundingSphere=new T.Sphere(new T.Vector3(0,1.2,0),2.6);m.scale.set(1.02,1.12,1.02);bones[boneIdx.head].scale.setScalar(.8); // 頭縮小、身體拉長，約 3 頭身
+  this.head=bones[boneIdx.head];const hq=M.parts[d.old?'headOld':HEAD[d.hs||0]||'head0'];if(hq.fz==null){let z=.3;for(let i=0;i<hq.v;i++)if(Math.abs(hq.P[i*3])<.09&&Math.abs(hq.P[i*3+1]-1.385)<.07)z=Math.max(z,hq.P[i*3+2]);hq.fz=z+.012}this.faceZ=hq.fz;this.toHead=v=>v.applyMatrix4(M.bones[boneIdx.head].im);
   this.root=new T.Group();this.root.add(m);this.mx=new T.AnimationMixer(m);this.ac={};this.cur=null;this.ang=0}
  act(n){return this.ac[n]||(this.ac[n]=this.mx.clipAction(clips[n]))}
  to(n,f){const a=this.act(n);if(this.cur===a)return a;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.play();if(this.cur){this.cur.fadeOut(f);a.fadeIn(f)}this.cur=a;return a}

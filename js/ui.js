@@ -278,7 +278,8 @@ function drawTele(b){const prog=clamp(1-b.t/b.wind,0,1);ctx.fillStyle='rgba(255,
 
 /* ---------- 主繪圖 ---------- */
 function draw(){
- const D3=window.R3,on=!!(D3&&S&&WD&&D3.want());if(D3)D3.show(on&&D3.ready);
+ const D3=window.R3,on=!!(D3&&S&&WD&&D3.want()),mp=!!(D3&&D3.ready&&D3.map.on);if(D3){D3.show((on||mp)&&D3.ready);if(D3.ready&&S&&S.mode!=='title')D3.ui()}
+ if(mp&&!on){D3.renderDio();return}
  if(on){if(D3.ready)D3.render();else{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);if(S.mode!=='title'){ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在載入 3D 場景…',W/2,H/2)}}return drawOver()}
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);
  if(!S||!WD)return;
@@ -367,7 +368,7 @@ function draw(){
 drawOver()}
 /* 血條、選單、小地圖等 2D 介面，2D 與 3D 場景共用 */
 function drawOver(){
- if(S.mode==='title')return;
+ if(S.mode==='title'||(window.R3&&R3.active&&(dlg||R3.map.on)))return;
  const low=p.hp/p.max<.3?.25+Math.sin(S.t*6)*.1:0,hv=Math.max(S.hurt,low);
  if(hv>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(200,0,0,${hv})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
  drawHUD();lifeHUD();if(window.R3&&R3.active)R3.compass();
@@ -389,7 +390,7 @@ function drawHUD(){
  else if(S.sos&&!S.sealed)q='救援 '+S.sos.b.name+'（剩 '+Math.ceil(S.sos.t)+' 秒）';else if(S.portal)q='走進傳送門回城';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
  ctx.textAlign='right';ctx.font=`700 14px ${FONT}`;const tw=ctx.measureText(q).width;ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(W-14-tw-20,14,tw+20,30);ctx.fillStyle='#f2c66d';ctx.fillText(q,W-24,34);
  const ms=92,mx=W-14-ms,my=52,k=ms/WD.size;
- ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(mx,my,ms,ms);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(mx+.5,my+.5,ms-1,ms-1);
+ ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(mx,my,ms,ms);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(mx+.5,my+.5,ms-1,ms-1);ctx.textAlign='center';ctx.font=`700 11px ${FONT}`;ctx.fillStyle='rgba(242,198,109,.95)';ctx.fillText('展開地圖 M',mx+ms/2,my+ms+15);
  if(WD.kind==='field'){const A=WD.arena;ctx.fillStyle=S.gate?'rgba(95,224,208,.7)':'rgba(255,90,90,.6)';ctx.beginPath();ctx.arc(mx+A.x*k,my+A.y*k,A.r*k,0,TAU);ctx.fill();
   ctx.fillStyle='#ff6b6b';for(const e of S.foes)ctx.fillRect(mx+e.x*k-1.5,my+e.y*k-1.5,3,3)}
  else{ctx.fillStyle='rgba(255,255,255,.25)';for(const b of WD.bld)ctx.fillRect(mx+b.x*k,my+b.y*k,b.w*k,b.h*k);ctx.fillStyle='#f2c66d';for(const a of WD.acts)ctx.fillRect(mx+a.x*k-1.5,my+a.y*k-1.5,3,3)}
@@ -426,6 +427,7 @@ function desc(it,id){const a=[],pl=id?p.plus[id]||0:0;
 function openMenu(tabs){mSet=tabs;mTab=tabs[0];menuOpen=true;$('menu').classList.add('on');joy=null;for(const k in keys)keys[k]=false;renderMenu()}
 function closeMenu(){menuOpen=false;$('menu').classList.remove('on');save()}
 function renderMenu(){
+ const keep=[...document.querySelectorAll('#mBody [data-keep]')].map(e=>[e.dataset.keep,e.scrollTop]);
  $('mNav').innerHTML=mSet.map(t=>`<button data-t="${t}" class="${t===mTab?'on':''}">${TABN[t]}</button>`).join('');
  const G=`<p class="pts">金幣 <span class="gold">${p.gold}</span>　藥水 <b>${p.pot}</b></p>`;let h='';
  if(mTab==='stat'){
@@ -507,9 +509,10 @@ function renderMenu(){
  else if(mTab==='board'){
   h=`<div class="cols"><div><h3>冒險者須知</h3>${['HP 歸零會回到起始之鎮，並掉落三成金幣。','地面出現紅色區域，代表 BOSS 要攻擊了，翻滾可以無敵閃過。','毒沼蛙的紫色口水會讓人中毒，喝藥水可以解毒。','泥甲蟹的殼很硬，傷害會被減少三成五。','在旅店休息會存檔；回城、突破樓層時也會自動存檔。'].map(s=>`<div class="row"><span>${s}</span></div>`).join('')}</div>
   <div><h3>最近的世界頻道</h3>${CHAT.slice(-5).reverse().map(c=>`<div class="row"><span>${c.who==='系統'?'':c.who+'：'}${c.msg}</span></div>`).join('')||'<p class="hint">很安靜。</p>'}</div></div>`}
- $('mBody').innerHTML=h}
+ if(window.R3&&R3.ready&&RICH[mTab])h=RICH[mTab](h);$('mBody').innerHTML=h;$('mBody').dataset.tab=mTab;$('menu').dataset.tab=mTab;$('mTitle').textContent=TABN[mTab];$('mGold').textContent=p.gold.toLocaleString();enrich();for(const [k,v] of keep){const e=document.querySelector(`#mBody [data-keep="${k}"]`);if(e)e.scrollTop=v}}
 
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(richClick(d))return;
  if(d.add&&p.pts>0){p.base[d.add]++;p.pts--;recalc();sfx(700,.08,'sine',.04)}
  else if(d.eq){const it=ITEMS[d.eq];if(!canEquip(d.eq))return;p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}
  else if(d.music){setMusic(!musOn)}

@@ -544,7 +544,7 @@ function drawPortrait(c,w,ex){const P=portOf(w),g=c.getContext('2d');g.setTransf
  g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(cx-18,cy-50,18,6,-.3,0,TAU);g.fill()}
 
 /* ---------- 對話演出 ---------- */
-let dlg=null,typer=null;
+let dlg=null,typer=null,dAuto=false,autoT=0;const dLog=[];
 const nameOf=k=>k==='me'?p.name:PNAME[k]||(NPCS[k]?NPCS[k].n:'');
 const fill=s=>s.replace(/\{name\}/g,p.name).replace(/\{reso\}/g,reso()).replace(/\{roster\}/g,(p.roster||[]).length);
 const whoOf=L=>typeof L.who==='function'?L.who():L.who;
@@ -553,7 +553,7 @@ function runDialog(lines,done){if(!lines||!lines.length){done&&done();return}
  dlg={lines,i:-1,done};const el=$('dlg');el.classList.add('on');requestAnimationFrame(()=>el.classList.add('in'));joy=null;for(const k in keys)keys[k]=false;advance()}
 function advance(){if(!dlg)return;
  for(;;){dlg.i++;const L=dlg.lines[dlg.i];if(!L)break;if(L.if&&!L.if())continue;if(L.go&&!L.t){dlg.lines=DLG[L.go];dlg.i=-1;continue}break}
- if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;stopTyper();const el=$('dlg');el.classList.remove('in','on','port','narr','left','right','title');d&&d();return}
+ if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;stopTyper();clearTimeout(autoT);if(window.R3&&R3.ready)R3.hush();const el=$('dlg');el.classList.remove('in','on','cine','p3','port','narr','left','right','title');d&&d();return}
  showLine()}
 function stopTyper(){if(typer){clearInterval(typer.id);typer=null}}
 function showLine(){const L=dlg.lines[dlg.i],el=$('dlg'),who=whoOf(L),narr=!who;
@@ -561,19 +561,25 @@ function showLine(){const L=dlg.lines[dlg.i],el=$('dlg'),who=whoOf(L),narr=!who;
  el.dataset.mood=L.mood||(WD&&WD.kind==='town'?'warm':'cold');
  el.classList.toggle('narr',narr);el.classList.toggle('title',!!L.title);el.classList.toggle('long',!!L.title&&L.t.length>8);el.classList.toggle('port',!narr&&!!portOf(who));
  el.classList.toggle('right',who==='me');el.classList.toggle('left',!!who&&who!=='me');
- if(!narr){drawPortrait($('dPort'),who,L.ex);$('dName').textContent=L.name||nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?NPCS[who].c:'#f2c66d')}
+ const mode3=window.R3&&R3.ready?R3.speak(who,L.ex):'';el.classList.toggle('cine',mode3==='cine');el.classList.toggle('p3',mode3==='port');
+ if(L.t)dLog.push([narr?'':L.name||nameOf(who),fill(L.t)]);
+ if(!narr){if(!mode3)drawPortrait($('dPort'),who,L.ex);$('dName').textContent=L.name||nameOf(who);$('dName').style.color=who==='me'?'#8ff7ea':who==='eve'?'#e8f4ff':(NPCS[who]&&NPCS[who].c!=='#e8e2d6'?`color-mix(in srgb,${NPCS[who].c} 38%,#ffe6b4)`:'#f2c66d')}
  if(L.fx){const f=L.fx;el.classList.remove('fx-shake','fx-flash');void el.offsetWidth;el.classList.add('fx-'+f);if(f==='shake')sfx(90,.3,'sawtooth',.05);if(f==='flash')sfx(1200,.4,'sine',.04)}
  const tgt=narr?$('dNarr'):$('dText'),full=fill(L.t);$('dSub').textContent=L.sub?fill(L.sub):'';if(L.title){sfx(110,1.2,'sine',.05);setTimeout(()=>sfx(165,1.4,'sine',.04),250)}$('dText').textContent='';$('dNarr').textContent='';$('dCh').innerHTML='';$('dHint').style.visibility='hidden';
  stopTyper();let n=0;typer={full,tgt,id:setInterval(()=>{n+=narr?1:2;tgt.textContent=full.slice(0,n);if(n>=full.length)finishType()},narr?45:28)};
  if(narr)sfx(220,.25,'sine',.015)}
 function finishType(){if(!typer)return;typer.tgt.textContent=typer.full;stopTyper();const L=dlg&&dlg.lines[dlg.i];if(!L)return;
- const ch=$('dCh');if(L.ch){L.ch.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c.t;b.addEventListener('click',e=>{e.stopPropagation();pickChoice(i)});ch.appendChild(b)})}
+ const ch=$('dCh');clearTimeout(autoT);if(dAuto&&!L.ch)autoT=setTimeout(()=>{if(dAuto&&dlg&&!typer)nextLine()},900+(L.t||'').length*55);
+ if(L.ch){L.ch.forEach((c,i)=>{const b=document.createElement('button');b.append(document.createElement('i'),c.t);b.addEventListener('click',e=>{e.stopPropagation();pickChoice(i)});ch.appendChild(b)})}
  else $('dHint').style.visibility='visible'}
 function pickChoice(i){const c=dlg.lines[dlg.i].ch[i];sfx(660,.08,'sine',.04);
  if(c.set){p.flags=p.flags||{};Object.assign(p.flags,c.set)}if(c.aff)for(const k in c.aff)addAff(k,c.aff[k]);if(c.do)c.do();
  if(c.go){dlg.lines=DLG[c.go];dlg.i=-1}advance()}
-function nextLine(){if(!dlg)return;if(typer){finishType();return}if(dlg.lines[dlg.i].ch)return;advance()}
+function nextLine(){if(!dlg||$('dLogBox').classList.contains('on'))return;clearTimeout(autoT);if(typer){finishType();return}if(dlg.lines[dlg.i].ch)return;advance()}
 $('dlg').addEventListener('click',nextLine);
+$('dAuto').addEventListener('click',e=>{e.stopPropagation();dAuto=!dAuto;$('dAuto').classList.toggle('on',dAuto);if(dAuto&&dlg&&!typer&&!dlg.lines[dlg.i].ch)nextLine()});
+$('dHist').addEventListener('click',e=>{e.stopPropagation();const b=$('dLogBox');b.textContent='';for(const [n,t] of dLog.slice(-60)){const r=document.createElement('p'),s=document.createElement('b');s.textContent=n;r.append(s,t);b.append(r)}b.classList.add('on');b.scrollTop=b.scrollHeight});
+$('dLogBox').addEventListener('click',e=>{e.stopPropagation();$('dLogBox').classList.remove('on')});
 
 /* ---------- 主線 ---------- */
 function setStory(n){if(p.story>=n)return;const before=chapterOf(p.story);p.story=n;toast('主線：'+QUESTS[n],'#f2c66d');

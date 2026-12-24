@@ -47,7 +47,7 @@ function setClassButtons(){const C=CLASSES[p.cls].sk;btns.s1.firstElementChild.t
  btns.atk.firstElementChild.textContent=p.cls==='bow'?'射擊':'攻擊'}
 
 /* ---------- 輸入 ---------- */
-const paused=()=>menuOpen||!!dlg||creating;
+const paused=()=>menuOpen||!!dlg||creating||mapOpen;
 function rest(){p.talked={};p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
 function interact(a){
  if(a.npc)return talkNPC(a.npc);
@@ -72,7 +72,9 @@ function press(a){if(!S||S.mode!=='play'||paused())return;
 const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'dg',shift:'dg',q:'pot',e:'act',f:'act'};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(creating)return;
- if(dlg){if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
+ if(dlg){const L=dlg.lines[dlg.i];if(L&&L.ch&&!typer&&L.ch[+k-1]){e.preventDefault();pickChoice(+k-1);return}if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
+ if(mapOpen){if(k==='escape'||k==='m'){e.preventDefault();closeMap()}return}
+ if(k==='m'&&!e.repeat&&S&&S.mode==='play'&&!menuOpen){openMap();return}
  if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
  if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
  if(k==='g'&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
@@ -83,6 +85,7 @@ let look=null; // 轉鏡頭：手機右半邊拖曳、滑鼠右鍵拖曳
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(window.R3&&R3.active)R3.wheel(e.deltaY)},{passive:true});
 cv.addEventListener('pointerdown',e=>{if(!S||S.mode!=='play'||paused())return;
+ if(e.button!==2&&e.clientX>W-116&&e.clientY>46&&e.clientY<166){openMap();return}
  if(e.pointerType==='mouse'){if(e.button===2){look={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}else press('atk');return}
  if((e.clientX>=W*.5||joy)&&!look){look={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  if(e.clientX<W*.5&&!joy)joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});

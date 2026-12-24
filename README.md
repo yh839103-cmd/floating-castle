@@ -10,6 +10,8 @@
 - 舊存檔格式不變，可直接沿用
 - 畫面以電腦為主：HDR 光暈、體積光、環境遮蔽、PBR 材質、草海、瀑布、雲海、毛髮；四檔畫質（流暢／中／高／極致）會依幀率自動調整，按 `G` 手動切換，網址可加 `?gfx=low|mid|high|ultra`
 - 新手原野的祭壇懸在深谷上，由石橋連接；可走範圍由 `js/world.js` 的 `chasm`、`onLand` 控制
+- 對話：角色在場時鏡頭會推近並輪流切換，不在場就用 3D 立繪；可自動播放、看紀錄，數字鍵選選項
+- 地圖：按 `M` 或點小地圖打開沙盤，拖曳旋轉、滾輪縮放、右鍵平移，所有村鎮和樓層都能看
 - 裝置不支援 WebGL 時自動退回 2D
 
 ## 操作
@@ -26,6 +28,7 @@
 - `js/r3d.js`：3D 繪圖層主程式（鏡頭、特效、名牌），只讀遊戲狀態
 - `js/r3d-models.js`：讀模型、組合角色；`js/r3d-foes.js`：怪物模型；`js/r3d-world.js`：場景；`js/r3d-mat.js`：天空、地形與草的材質；`js/r3d-post.js`：後製
 - `assets/tex/`：自製程式貼圖，用 `tools/bake-textures.py` 產生
+- `js/r3d-items.js`：物品模型與介面攝影棚；`js/r3d-map.js`：2D 場景的地圖沙盤；`js/ui-rich.js`、`css/ui.css`：商店等選單與地圖的版面
 - `assets/models.bin`：CC0 模型（來源見 `assets/CREDITS.md`，用 `tools/build-models.mjs` 產生）
 - `js/story.js`：主線、對話、人際關係
 - `js/create.js`：建立角色

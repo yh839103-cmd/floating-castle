@@ -25,11 +25,12 @@ export class Post{constructor(rd,sun){this.rd=rd;this.sun=sun;this.q={ao:1,vol:2
   this.blM=mat(`uniform sampler2D t;uniform vec2 uD;varying vec2 vUv;void main(){vec4 c=texture2D(t,vUv);vec3 a=vec3(c.rg,1.)*.25;for(int i=1;i<5;i++){float w=.25-.045*float(i);for(int s=-1;s<2;s+=2){vec4 q=texture2D(t,vUv+uD*float(i*s));float k=w*exp(-abs(q.b-c.b)*4./(.4+c.b*.04));a+=vec3(q.rg,1.)*k;}}gl_FragColor=vec4(a.rg/a.b,c.b,1.);}`,{t:v(null),uD:v(new T.Vector2())});
   this.dnM=mat(`uniform sampler2D t;uniform vec2 uPx;uniform float uF;varying vec2 vUv;vec3 s(float x,float y){vec3 c=texture2D(t,vUv+vec2(x,y)*uPx).rgb;return min(c,vec3(24.));}void main(){vec3 c=s(0.,0.)*.125+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+(s(-2.,0.)+s(2.,0.)+s(0.,-2.)+s(0.,2.))*.0625+(s(-2.,-2.)+s(2.,-2.)+s(-2.,2.)+s(2.,2.))*.03125;if(uF>.5){float l=max(c.r,max(c.g,c.b));c*=smoothstep(.95,2.1,l);}gl_FragColor=vec4(c,1.);}`,{t:v(null),uPx:v(new T.Vector2()),uF:v(0)});
   this.upM=mat(`uniform sampler2D t;uniform vec2 uPx;varying vec2 vUv;void main(){vec3 c=vec3(0.);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)c+=texture2D(t,vUv+vec2(x,y)*uPx).rgb*(x==0?2.:1.)*(y==0?2.:1.);gl_FragColor=vec4(c/16.*.82,1.);}`,{t:v(null),uPx:v(new T.Vector2())},{blending:T.AdditiveBlending,transparent:true});
-  this.fnM=mat(SKY+POS+`uniform sampler2D tC,tB,tA;uniform float uFogD,uCloudY,uDash,uHurt,uExp;uniform vec3 uShock;uniform float uAsp;varying vec2 vUv;
+  this.fnM=mat(SKY+POS+`uniform sampler2D tC,tB,tA;uniform float uFogD,uCloudY,uDash,uHurt,uExp,uDof,uDofD;uniform vec3 uShock;uniform float uAsp;varying vec2 vUv;
   vec3 aces(vec3 x){x*=.62;mat3 m1=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),m2=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=m1*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(m2*x,0.,1.);}
   void main(){vec2 u=vUv,cc=u-.5;
    if(uShock.z>0.){vec2 d=(u-uShock.xy)*vec2(uAsp,1.);float l=length(d),b=1.-smoothstep(0.,.07,abs(l-uShock.z));u-=normalize(d+1e-4)*b*.022*(1.-uShock.z)/vec2(uAsp,1.);}
    vec3 c=texture2D(tC,u).rgb;float ca=dot(cc,cc)*.0045;c.r=texture2D(tC,u-cc*ca).r;c.b=texture2D(tC,u+cc*ca).b;
+   if(uDof>.01){float z0=min(-vpos(u).z,200.),k=clamp(abs(z0-uDofD)/uDofD*2.2-.35,0.,1.)*uDof;vec3 a=c;float w=1.;for(int i=1;i<25;i++){float f=float(i),t=f*2.39996,r=sqrt(f/24.)*.017;vec2 o=vec2(cos(t)/uAsp,sin(t))*r*k;float z=min(-vpos(u+o).z,200.),kk=clamp(abs(z-uDofD)/uDofD*2.2-.35,0.,1.);float g=z>z0-.3?1.:kk;vec3 s=min(texture2D(tC,u+o).rgb,vec3(9.));a+=s*g;w+=g;}c=a/w;}
    if(uDash>.01){vec3 a=c;for(int i=1;i<9;i++)a+=texture2D(tC,u-cc*float(i)*.011*uDash).rgb;c=mix(c,a/9.,smoothstep(.12,.5,length(cc)));}
    vec3 p=vpos(u);vec4 q=texture2D(tA,u);float d=-p.z;vec3 w=(uCW*vec4(p,1.)).xyz,o=cameraPosition,dr=normalize(w-o);
    bool sky=texture2D(tDepth,u).r>=.99999;
@@ -39,7 +40,7 @@ export class Post{constructor(rd,sun){this.rd=rd;this.sun=sun;this.q={ao:1,vol:2
    float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.13-uRage*.08);c=mix(c,c*c*(3.-2.*c),.32);c+=mix(vec3(.004,.006,.022),vec3(0.),smoothstep(0.,.45,l));
    c*=1.-smoothstep(.35,1.02,length(cc*vec2(1.05,1.2)))*.5;c=mix(c,vec3(.55,.02,.02),uHurt*smoothstep(.25,.75,length(cc)));
    c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*91.,vec2(12.9898,78.233)))*43758.5453)-.5)*.014;gl_FragColor=vec4(c,1.);}`,
-   {...U,...S,tC:v(null),tB:v(null),tA:v(null),uDash:v(0),uHurt:v(0),uExp:v(1),uShock:v(new T.Vector3()),uAsp:v(1)});this.f=this.fnM.uniforms}
+   {...U,...S,tC:v(null),tB:v(null),tA:v(null),uDash:v(0),uDof:v(0),uDofD:v(4),uHurt:v(0),uExp:v(1),uShock:v(new T.Vector3()),uAsp:v(1)});this.f=this.fnM.uniforms}
  size(w,h){w=Math.max(4,w|0);h=Math.max(4,h|0);if(this.w===w&&this.h===h&&this.ms===this.q.msaa)return;this.w=w;this.h=h;this.ms=this.q.msaa;this.free();
   const o={type:T.HalfFloatType,depthBuffer:false},R=(a,b,x)=>new T.WebGLRenderTarget(Math.max(1,a|0),Math.max(1,b|0),x||o);
   this.main=R(w,h,{type:T.HalfFloatType,samples:this.q.msaa,depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)});this.a=R(w/2,h/2);this.b=R(w/2,h/2);this.bl=[];for(let i=1;i<=6;i++)this.bl.push(R(w>>i,h>>i))}
