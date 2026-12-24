@@ -77,6 +77,7 @@ function drawMini(){const M3=window.R3&&R3.ready&&R3.mini;if(!M3||WD.house)retur
  if(WD.arena){const [x,y]=pt(WD.arena.x,WD.arena.y);g.strokeStyle=S.portal?'#7ff4e4':S.gate?'#ffd27a':'#ff8a78';g.lineWidth=2;g.globalAlpha=.75;g.beginPath();g.arc(x,y,WD.arena.r*k,0,7);g.stroke();g.globalAlpha=1}
  /* 附近的怪物用柔和的紅光表示，愈近愈清楚；路人不再顯示 */
  for(const e of S.foes){if(e.hp<=0)continue;const [x,y]=pt(e.x,e.y),d=Math.hypot(x,y);if(d>r)continue;const a=clamp(1.25-d/r,0,1)*(e.st==='chase'||e.st==='wind'||e.st==='lunge'?1:.72),R=big?8:6,q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(255,120,96,${a})`);q.addColorStop(.35,`rgba(255,70,60,${a*.75})`);q.addColorStop(1,'rgba(255,50,50,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+ for(const o of NET.list){const [x,y]=pt(o.x,o.y);g.fillStyle='#7ff4ff';g.strokeStyle='rgba(4,20,30,.9)';g.lineWidth=2;g.beginPath();g.arc(x,y,big?5:4,0,7);g.stroke();g.fill()}
  for(const b of S.bots)if(b.party){const [x,y]=pt(b.x,b.y);g.save();g.translate(x,y);g.fillStyle='#7dffb0';g.strokeStyle='rgba(6,20,14,.9)';g.lineWidth=2;g.beginPath();g.arc(0,0,big?4.5:3.5,0,7);g.stroke();g.fill();g.restore()}
  g.restore();g.save();g.translate(cx,cy);
  const rg=ringArt(r),sz=(r+16)*2;g.drawImage(rg,-sz/2,-sz/2,sz,sz);

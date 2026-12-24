@@ -47,7 +47,11 @@ function makeTown(){
  acts.push({k:'fish',n:'噴水池釣魚',x:560,y:690,ft:'fountain',px:620,py:640});
  const trees=edgeTrees(size,[{x:650,y:size}],46);
  const solids=bld.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,rect:true})).concat([{x:fountain.x,y:fountain.y,r:fountain.r/.8},{x:gate.x,y:gate.y-10,r:40}],trees);
- return {kind:'town',fi:0,home:0,size,start,bld,gate,fountain,acts,trees,rocks:[],pools:[],pillars:[],solids,pat:makeCobble(),grass:makePattern(GRASS)}}
+ /* 廣場陳設：3D 場景用，也有碰撞 */
+ const props=[...[.45,1.05,2.09,2.69,3.6,5.82].map(a=>({k:'bench',x:650+Math.cos(a)*188,y:620+Math.sin(a)*188,a:-a-Math.PI/2,r:20})),{k:'stall',x:455,y:755,a:0,c:'#b8433a',r:30},{k:'stall',x:850,y:800,a:0,c:'#3a6ab0',r:30},{k:'stall',x:470,y:440,a:0,c:'#3f8a54',r:30},...[[540,300],[760,300],[520,1010],[780,1010]].map(([x,y])=>({k:'bed',x,y,a:0,r:26}))];
+ const lamps=[[555,400],[745,400],[555,880],[745,880],[555,1130],[745,1130],[420,360],[420,740],[890,740],[890,460],[200,480],[1100,500]];
+ for(const o of props)solids.push({x:o.x,y:o.y,r:o.r});for(const [x,y] of lamps)solids.push({x,y,r:7});for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;solids.push({x:650+Math.cos(a)*260,y:620+Math.sin(a)*260,r:7})}
+ return {kind:'town',fi:0,home:0,size,start,bld,gate,fountain,props,lamps,acts,trees,rocks:[],pools:[],pillars:[],solids,pat:makeCobble(),grass:makePattern(GRASS)}}
 
 function makeVillage(){
  reseed(777);

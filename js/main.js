@@ -1,7 +1,7 @@
 /* 百層浮城：存檔、場景切換、輸入、主迴圈 */
 const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
-const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),act:$('b-act')};
+const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act')};
 let worldT=8;
 const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
@@ -58,7 +58,8 @@ function interact(a){
  if(a.k==='stove')return openMenu(['cook','bag']);
  if(a.k==='door')return enterScene(-1);
  if(a.k==='furn')return pickupFurn(a);
- if(a.k==='road_n'){if(p.story<4){runDialog([{who:'elder',t:'先別急著去鎮上。南邊原野還沒練好，去了也只是送命。'}]);return}return enterScene(0)}
+ if(a.k==='road_n'){if(p.story<4){runDialog([{who:'elder',t:'鎮上的迷宮現在還不是你能進去的地方。不過去逛逛、認識其他旅人倒是可以。',ch:[{t:'去起始之鎮逛逛',do:()=>setTimeout(()=>enterScene(0),30)},{t:'先留在村裡'}]}]);return}return enterScene(0)}
+ if(a.k==='gate'&&p.story<4){toast('先完成晨霧村的主線，才能進入迷宮','#ffd36b');return}
  if(a.k==='road_s')return enterScene(-2);
  if(a.k==='road_v')return enterScene(-1);
  if(a.k==='home')return enterScene(-3);
@@ -66,20 +67,22 @@ function interact(a){
  if(a.k==='board')return openMenu(p.story>=14?['req','daily','board']:['daily','board']);
  openMenu([a.k])}
 function press(a){if(!S||S.mode!=='play'||paused())return;
+ if(a==='jump'){jump();return}
  if(a==='pot'){usePotion();return}
  if(a==='act'){if(S.fish)return fishPress();if(S.placing)return placeFurn();if(S.near)interact(S.near);return}
  p.buf=a;p.bufT=.28}
-const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'dg',shift:'dg',q:'pot',e:'act',f:'act'};
+const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'jump',shift:'dg',q:'pot',e:'act',f:'act'};
 /* 用實體鍵位判斷，中文輸入法開著也能操作 */
 const keyOf=e=>{const c=e.code||'',m=/^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(c);return m?m[1].toLowerCase():c==='Space'?' ':(e.key||'').toLowerCase()};
 addEventListener('pointerdown',()=>{try{window.focus()}catch(e){}},true);
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=keyOf(e);
+addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=keyOf(e);
  if(creating)return;
  if(dlg){const L=dlg.lines[dlg.i];if(L&&L.ch&&!typer&&L.ch[+k-1]){e.preventDefault();pickChoice(+k-1);return}if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
  if(mapOpen){if(k==='escape'||k==='m'){e.preventDefault();closeMap()}return}
  if(k==='m'&&!e.repeat&&S&&S.mode==='play'&&!menuOpen){openMap();return}
  if(menuOpen){if(k==='escape'||k==='i'||k==='tab'){e.preventDefault();closeMenu()}return}
  if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
+ if(k==='enter'&&NET.open()){e.preventDefault();return}
  if(k==='g'&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
 addEventListener('keyup',e=>{keys[keyOf(e)]=false;keys[(e.key||'').toLowerCase()]=false});
@@ -116,7 +119,7 @@ function update(dt){
  if(joy){const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.hypot(dx,dy);if(l>8){mx=dx/Math.max(l,50);my=dy/Math.max(l,50)}}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
  if(window.R3&&R3.active)[mx,my]=R3.rot(mx,my);
- playerUpdate(dt,mx,my,ml);
+ playerUpdate(dt,mx,my,ml);jumpUpdate(dt);if(p.emote&&(ml>.1||p.act))p.emote=null;
  checkTriggers();if(dlg)return;liveUpdate(dt);
 
  {let best=null,bd=75;for(const a of lifeNearList()){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'&&!S.fish?best:null}
@@ -143,7 +146,7 @@ function update(dt){
  S.rains=S.rains.filter(r=>r.n<3);
  for(const c of S.clouds){c.t+=dt;for(const al of allies())if(dist(c,al)<c.r){if(al===p){if(!p.res&&S.mode==='play'){if(p.poison<=0)toast('吸到毒霧了！','#c58cff');p.poison=Math.max(p.poison,1.5)}}else al.hp-=6*dt}}
  S.clouds=S.clouds.filter(c=>c.t<c.d);
- for(const r of S.rings){r.r+=290*dt;for(const al of allies())if(!r.hit.has(al)&&Math.abs(dist(al,r)-r.r)<16){r.hit.add(al);hurtAlly(al,14,angTo(r,al))}}
+ for(const r of S.rings){r.r+=290*dt;for(const al of allies())if(!r.hit.has(al)&&Math.abs(dist(al,r)-r.r)<16&&!(al===p&&p.jz>.3)){r.hit.add(al);hurtAlly(al,14,angTo(r,al))}}
  S.rings=S.rings.filter(r=>r.r<380);
  for(const o of S.orbs){o.t+=dt;if(S.mode!=='play')continue;const d=dist(o,p);
   if(o.k==='gold'&&d<90){const a=angTo(o,p);o.x+=Math.cos(a)*420*dt;o.y+=Math.sin(a)*420*dt}
@@ -169,6 +172,6 @@ newChar();enterScene(-1,true);refreshTitle();
 let last=performance.now();
 function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
  try{if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
-  draw();if(creating)drawPreview()}catch(err){console.error(err)}
+  NET.tick(dt);draw();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

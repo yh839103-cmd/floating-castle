@@ -75,3 +75,13 @@ body:has(#dlg.on) :is(#pad,#menuBtn),body.mapping :is(#pad,#menuBtn),body:has(#m
 @media (max-height:500px){#map header{padding:10px 16px 20px}#map h2{font-size:22px}#mapL{left:16px;top:74px;max-height:calc(100% - 100px);width:170px}}
 #menu:is([data-tab=rel],[data-tab=party]) .skh strong{filter:brightness(1.75) saturate(.75)}.row>span:first-of-type{flex:none}.row>b{text-align:right}#mBody .cols .row>span:only-child{flex:1}
 @media (max-width:1000px){#dCh{right:14px;width:min(400px,46vw)}}
+/* 跳躍鍵與村鎮聊天 */
+#b-jp{width:58px;height:58px;right:172px;bottom:50px;border-color:rgba(246,211,138,.6)!important}
+#chat{position:fixed;left:16px;bottom:16px;z-index:4;width:min(390px,44vw);display:none;font-size:15px;color:#f3efe6}#chat.show{display:block}
+#cLog{max-height:176px;overflow:auto;touch-action:pan-y;padding:10px 14px;background:linear-gradient(90deg,rgba(8,12,26,.74),rgba(8,12,26,.4));border-left:2px solid var(--g2);-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}#cLog p{margin:0 0 4px;line-height:1.5;text-shadow:0 1px 3px #000}#cLog b{color:#7ff4ff;margin-right:8px}#cLog .me b{color:var(--g1)}#cLog .sys{color:#c9bfa6;font-size:13px}
+.cbar{display:flex;margin-top:6px;gap:6px}.cbar button,.cemo button,#cTog{min-height:44px;padding:0 14px;border:1px solid rgba(246,211,138,.4);border-radius:3px;background:rgba(8,12,26,.78);color:#f1e4c8;font-size:14px;font-weight:700;white-space:nowrap}.cbar button:hover,.cemo button:hover{background:var(--g2);color:#120d05}
+#cIn{flex:1;min-height:44px;padding:0 12px;font:16px "Noto Sans TC",sans-serif;color:#fff;border:1px solid rgba(246,211,138,.4);border-radius:3px;background:rgba(8,12,26,.82);-webkit-user-select:text;user-select:text}#cIn:focus{outline:2px solid var(--g1);outline-offset:0}
+.cemo{display:flex;gap:6px;margin-top:6px}#cPpl{display:none;margin-top:6px;max-height:180px;overflow:auto;touch-action:pan-y;background:rgba(8,12,26,.9);border:1px solid rgba(246,211,138,.3);padding:6px 12px}#cPpl.on{display:block}#cPpl div{display:flex;justify-content:space-between;align-items:center;min-height:44px}#cPpl button{min-height:44px;padding:0 12px;border:0;background:none;color:#ff9a8a;font-weight:700}
+#cTog{position:fixed;left:14px;top:146px;z-index:4;display:none;border-radius:22px}
+body:has(#dlg.on) :is(#chat,#cTog),body:has(#menu.on) :is(#chat,#cTog),body.mapping :is(#chat,#cTog){display:none}
+@media (pointer:coarse),(max-height:500px){#cTog.show{display:block}#chat.show{display:none}#chat.show.on{display:block;left:116px;top:96px;bottom:auto;width:min(360px,46vw);z-index:6}#cLog{max-height:96px}}

@@ -409,7 +409,7 @@ function drawHUD(){
  ctx.textAlign='left';ctx.font=`700 14px ${FONT}`;
  S.toasts.forEach((t,i)=>{ctx.globalAlpha=clamp(t.t>3?(3.5-t.t)/.5:1,0,1);const tw=ctx.measureText(t.s).width,ty=150+i*32;ctx.fillStyle='rgba(10,15,30,.8)';ctx.fillRect(14,ty,tw+22,27);ctx.fillStyle=t.c;ctx.fillText(t.s,25,ty+19)});ctx.globalAlpha=1;
  ctx.font=`700 13px ${FONT}`;const KC={world:['[世界] ','#aeb8cc'],party:['[隊伍] ','#7dffb0'],sys:['[系統] ','#f2c66d'],near:['','#ffffff']};
- const shown=CHAT.filter(c=>c.t<14).slice(-3);shown.forEach((c,i)=>{const yy=H-16-(shown.length-1-i)*19;ctx.globalAlpha=clamp((14-c.t)/2,0,1)*.95;const s=KC[c.kind][0]+(c.who==='系統'?'':c.who+'：')+c.msg;
+ const shown=NET.shown?[]:CHAT.filter(c=>c.t<14).slice(-3);shown.forEach((c,i)=>{const yy=H-16-(shown.length-1-i)*19;ctx.globalAlpha=clamp((14-c.t)/2,0,1)*.95;const s=KC[c.kind][0]+(c.who==='系統'?'':c.who+'：')+c.msg;
   const tw=Math.min(W*.42,ctx.measureText(s).width);ctx.fillStyle='rgba(10,15,30,.5)';ctx.fillRect(10,yy-14,tw+10,18);ctx.fillStyle=KC[c.kind][1];ctx.fillText(s,15,yy,W*.42)});ctx.globalAlpha=1;
  ptsDot.style.display=p.pts?'block':'none';
  const CS=CLASSES[p.cls].sk;btns.s1.style.setProperty('--cd',p.cd.s1/CS.s1.cd);btns.s2.style.setProperty('--cd',p.cd.s2/CS.s2.cd);btns.dg.style.setProperty('--cd',p.cd.dg/CS.dg.cd);btns.pot.style.setProperty('--cd',p.cd.pot);
@@ -445,7 +445,7 @@ function renderMenu(){
   <div><h3>背包</h3>${p.bag.map(id=>{const it=ITEMS[id],on=p.eq[it.slot]===id;return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>${RN[it.r]} · ${desc(it,id)}</span></div><button data-eq="${id}" ${on||!canEquip(id)?'disabled':''}>${on?'已裝備':canEquip(id)?'裝備':'職業不符'}</button></div>`}).join('')}
   <p class="hint">打怪有機會掉落稀有裝備，BOSS 一定掉傳說飾品。裝備可以到鐵匠鋪強化。</p></div></div>`}
  else if(mTab==='sk'){
-  const CS=CLASSES[p.cls].sk,KEY={atk:'J',s1:'K',s2:'L',dg:'空白'};
+  const CS=CLASSES[p.cls].sk,KEY={atk:'J',s1:'K',s2:'L',dg:'Shift'};
   h=`<div class="skl">${['atk','s1','s2','dg'].map(k=>{const s=CS[k],m=p.mast[k];return `<div class="sk"><div class="skh"><strong>${s.n}</strong><span>按鍵 ${KEY[k]} · 冷卻 ${s.cd?s.cd+' 秒':'無'}</span></div><p>${s.d}</p>${m?`<div class="row"><span>熟練度 ${m.lv}${m.lv>=10?'（最高）':' / 10'}</span><b>傷害 +${Math.round((mm(k)-1)*100)}%</b></div><div class="xb"><i style="width:${m.lv>=10?100:m.xp/(m.lv*12)*100}%"></i></div>`:''}</div>`}).join('')}</div><p class="hint">技能每打中一次就會累積熟練度，熟練度越高傷害越高。</p>`}
  else if(mTab==='req'){h=`<p>鐘繩名冊：<b class="gold">${p.roster.length} / ${REQS.length}</b>　鐘的共鳴：<b class="gold">${reso()}</b>。幫鎮民完成委託，他們就會在名冊寫下名字，一起去拉鐘繩。</p>
   <div class="skl">${REQS.map(q=>{const done=p.roster.includes(q.id),ok=!done&&reqHas(q);return `<div class="sk" style="${done?'opacity:.65':''}"><div class="skh"><strong>${q.who}</strong><span>「${q.t}」</span></div>

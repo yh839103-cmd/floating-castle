@@ -64,7 +64,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
   <div class="btns"><button class="big" id="cont">繼續冒險</button><button class="big" id="newg">新的冒險</button></div>
   <div class="keys">
     手機：左半邊拖曳移動，右半邊拖曳轉鏡頭，右下按鈕攻擊與技能<br>
-    鍵盤：<b>WASD</b> 移動 <b>J</b> 攻擊 <b>K</b> 突刺 <b>L</b> 旋斬 <b>空白</b> 翻滾 <b>Q</b> 藥水 <b>E</b> 互動 <b>I</b> 角色，滑鼠右鍵轉鏡頭、滾輪縮放、<b>M</b> 地圖、<b>G</b> 切換畫質
+    鍵盤：<b>WASD</b> 移動 <b>J</b> 攻擊 <b>K</b> 突刺 <b>L</b> 旋斬 <b>空白</b> 跳躍 <b>Shift</b> 閃避 <b>Q</b> 藥水 <b>E</b> 互動 <b>I</b> 角色，滑鼠右鍵轉鏡頭、滾輪縮放、<b>M</b> 地圖、<b>G</b> 切換畫質
   </div>
 </section>
 
@@ -98,6 +98,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
   <button id="b-dg"><span>翻滾</span></button>
   <button id="b-s2"><span>旋斬</span></button>
   <button id="b-s1"><span>突刺</span></button>
+  <button id="b-jp"><span>跳</span></button>
   <button id="b-atk"><span>攻擊</span></button>
 </div>
 <button id="menuBtn">角色<i id="ptsDot"></i></button>
@@ -230,6 +231,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 </section>
 <section id="dlg"><div class="veil"></div><div class="dust"></div><div class="lb t"></div><div class="lb b"></div><canvas id="dPort" width="720" height="840"></canvas><div id="dNarr"></div><div id="dSub"></div><div class="dbox"><div id="dName"></div><p id="dText"></p><div id="dCh"></div><div id="dHint">點一下繼續</div></div><div class="dtool"><button id="dAuto">自動</button><button id="dHist">紀錄</button></div><div id="dLogBox"></div><div class="flash"></div></section>
 <section id="map"><header><div><h2 id="mapN"></h2><p id="mapD"></p></div><button id="mapX">關閉</button></header><aside id="mapL"></aside><p class="mhelp">拖曳旋轉　滾輪縮放　右鍵拖曳平移</p></section>
+<section id="chat"><div id="cLog" aria-live="polite"></div><div id="cPpl"></div><div class="cbar"><button id="cWho" aria-label="在線玩家"></button><input id="cIn" maxlength="60" placeholder="按 Enter 說話" autocomplete="off" enterkeyhint="send"><button id="cSend">送出</button></div><div class="cemo"><button data-em="hi">打招呼</button><button data-em="cheer">歡呼</button><button data-em="sit">坐下</button></div></section>
+<button id="cTog">聊天</button>
 <link rel="stylesheet" href="css/ui.css">
 
 <script src="js/data.js"></script>
@@ -242,6 +245,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 <script src="js/live.js"></script>
 <script src="js/life.js"></script>
 <script src="js/create.js"></script>
+<script src="js/net.js"></script>
 <script src="js/main.js"></script>
 <script type="module" src="js/r3d.js"></script>
 </body>
