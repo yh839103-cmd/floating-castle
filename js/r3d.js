@@ -147,6 +147,7 @@ R3.render=()=>{
  if(S.mode==='title'&&!creating)return; // 標題畫面蓋住全部，不用畫
  if(creating)R3.preview(pvx,CF);
  if(curWD!==WD||curS!==S)enter();
+ if(!creating&&mini.wd!==WD)shootMini();
  const dt=clamp(S.t-lastT,0,.05);lastT=S.t;const td=dlg||map.on?rdt:dt;U.uT.value=performance.now()/1000;adapt();
  for(const k in used)used[k]=0;for(const v of views.values())v.seen=false;
  const title=S.mode==='title';
@@ -253,9 +254,8 @@ function overlay(title){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)
  if(S.fish&&S.fish.st==='bite'){const q=scr(p.x,p.y,3);if(q)txt('！',q,28,'#ffd36b',5)}
  for(const n of S.nums){if(!n._h){n._h=1;if(!n.small)thump(n.big?150:190,n.big?.28:.14,n.big?.34:.16)}const pr=n.t/.9,q=scr(n.x,n.y+20,2+pr*1.5);if(!q)continue;ctx.globalAlpha=1-pr*pr;txt(n.v,q,n.big?25:n.small?14:18,n.c,4)}
  ctx.globalAlpha=1}
-/* 小地圖上的鏡頭方向 */
 R3.info=()=>({lv,res,stat:post.stat,geos:rd.info.memory.geometries});
-R3.compass=()=>{const x=W-60+(p.x/WD.size-.5)*92,y=98+(p.y/WD.size-.5)*92,a=-Math.PI/2-R3.yaw;ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,17,a-.5,a+.5);ctx.closePath();ctx.fill()};
+
 
 
 /* ---------- 對話運鏡：說話的人在場就推近特寫，雙方輪流切鏡；不在場或 2D 場景用 3D 立繪 ---------- */
@@ -288,9 +288,11 @@ R3.ui=()=>{const n=performance.now();rdt=clamp((n-lastNow2)/1000,.001,.05);lastN
 
 /* ---------- 地圖沙盤 ---------- */
 const map=R3.map={on:false,yaw:.5,pitch:.72,d:90,x:0,z:0,ty:.5,tp:.72,td:90,tx:0,tz:0,sel:null};
+function needDio(){if(!R3.want()&&dioWD!==WD){if(world){scene.remove(world.root);world.dispose();world=null}reset();curWD=null;if(dio){scene.remove(dio.root);dio.dispose()}dio=buildDio(WD,K);dio.theme=dioTheme(WD);dioWD=WD;scene.add(dio.root);themeOn(dio.theme);envOf(WD.pal?WD.pal.g:'#55603c')}}
+function dropDio(){if(!dio)return;scene.remove(dio.root);dio.dispose();dio=dioWD=null;reset();for(const k in pools)for(const o of pools[k])o.visible=false}
 R3.openMap=()=>{const z=WD.size*K;map.on=true;map.x=map.tx=z/2;map.z=map.tz=WD.chasm?z*.44:z/2;map.td=z*1.75;map.d=z*2.3;map.ty=R3.yaw+.55;map.yaw=R3.yaw-.5;map.tp=.68;map.pitch=1.15;map.sel=null;map.auto=true;
- if(!R3.want()&&dioWD!==WD){if(world){scene.remove(world.root);world.dispose();world=null}reset();curWD=null;if(dio){scene.remove(dio.root);dio.dispose()}dio=buildDio(WD,K);dio.theme=dioTheme(WD);dioWD=WD;scene.add(dio.root);themeOn(dio.theme);envOf(WD.pal?WD.pal.g:'#55603c')}};
-R3.closeMap=()=>{map.on=false;if(dio){scene.remove(dio.root);dio.dispose();dio=dioWD=null;reset();for(const k in pools)for(const o of pools[k])o.visible=false}};
+ needDio()};
+R3.closeMap=()=>{map.on=false;dropDio()};
 R3.mapDrag=(dx,dy,pan)=>{map.auto=false;if(pan){const k=map.d*.0011,c=Math.cos(map.yaw),s=Math.sin(map.yaw),z=WD.size*K;map.tx=clamp(map.tx-(dx*c+dy*s)*k,0,z);map.tz=clamp(map.tz-(dy*c-dx*s)*k,0,z)}else{map.ty-=dx*.0062;map.tp=clamp(map.tp+dy*.0045,.16,1.45)}};
 R3.mapZoom=f=>{map.auto=false;map.td=clamp(map.td*f,14,WD.size*K*2.2)};
 R3.mapGo=(x,y,k)=>{map.auto=false;map.tx=x*K;map.tz=y*K;map.td=Math.min(map.td,30);map.sel=k};
@@ -308,3 +310,14 @@ R3.places=()=>{const L=[{k:'me',n:'你的位置',x:p.x,y:p.y,h:5.4}];for(const t
 function pins(){ctx.textAlign='center';ctx.lineJoin='round';const L=R3.places().map(o=>({...o,g:scr(o.x,o.y,.2),q:scr(o.x,o.y,o.h),dist:camera.position.distanceTo(v3.set(o.x*K,0,o.y*K))})).filter(o=>o.q&&o.g).sort((a,b)=>b.dist-a.dist);const lb=[];
  for(const o of L){const c=PC[o.k],s=o.k==='me'?9:o.minor?4.5:7;if(!o.minor){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(o.g.x,o.g.y);ctx.lineTo(o.q.x,o.q.y);ctx.stroke()}ctx.save();ctx.translate(o.q.x,o.q.y);if(o.k==='me'){const a=Math.sin(performance.now()/260)*.5+.5;ctx.strokeStyle=`rgba(95,224,208,${.9-a*.7})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,s+4+a*9,0,7);ctx.stroke()}ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(8,12,24,.85)';ctx.fillRect(-s-2,-s-2,s*2+4,s*2+4);ctx.fillStyle=c;ctx.fillRect(-s,-s,s*2,s*2);if(!o.minor){ctx.fillStyle='rgba(8,12,24,.8)';ctx.fillRect(-s*.4,-s*.4,s*.8,s*.8)}ctx.restore()}
  for(const o of L.reverse()){if(!o.n||(o.minor&&map.d>34))continue;ctx.font=`700 ${o.minor?11:13}px ${FONT}`;const w=ctx.measureText(o.n).width+18,h=o.minor?18:22,x=o.q.x-w/2,y=o.q.y-(o.minor?28:36);if(lb.some(r=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1])&&o.k!=='me')continue;lb.push([x,y,w,h]);ctx.fillStyle='rgba(10,14,28,.86)';ctx.fillRect(x,y,w,h);ctx.fillStyle=PC[o.k];ctx.fillRect(x,y+h-2,w,2);ctx.fillStyle='#fff';ctx.fillText(o.n,o.q.x,y+h-7)}}
+
+/* ---------- 小地圖底圖：每張地圖進場時從正上方拍一張，之後只貼圖 ---------- */
+const mini=R3.mini={wd:null,cv:document.createElement('canvas'),pad:1.12};mini.cv.width=mini.cv.height=768;
+function shootMini(){mini.wd=WD;const flat=!R3.want();if(flat)needDio();const w=flat?dio:world,t=w.theme||dio.theme,z=WD.size*K,h=520,hid=[],hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o)}};
+ for(const v of views.values())hide(v.root);for(const k in pools)for(const o of pools[k])hide(o);hide(parts);if(world&&world.grass)hide(world.grass);w.root.traverse(o=>{if(o.isSprite)hide(o)});w.update(S,0,null);
+ const f0=camera.fov,far=camera.far;camera.fov=2*Math.atan(z*mini.pad/2/h)*180/Math.PI;camera.far=900;camera.updateProjectionMatrix();camera.up.set(0,0,-1);camera.position.set(z/2,h,z/2);camera.lookAt(z/2,0,z/2);camera.up.set(0,1,0);camera.updateMatrixWorld();
+ const D=U.uSunD.value,ex=z*.62,c=sun.shadow.camera;c.left=c.bottom=-ex;c.right=c.top=ex;c.updateProjectionMatrix();sun.intensity=t.sunI;sun.target.position.set(z/2,0,z/2);sun.position.copy(sun.target.position).addScaledVector(D,90);scene.environmentIntensity=t.env*1.15;fill.intensity=1.6;fill.target.position.set(z/2,0,z/2);fill.position.set(z/2,60,z/2+10);
+ U.uPd.value=-99;U.uFogD.value=0;const F=post.f;F.uDof.value=F.uDash.value=F.uHurt.value=0;F.uShock.value.set(0,0,0);F.uExp.value=t.exp*1.12;const q=post.q;post.q={...q,vol:0};rd.shadowMap.needsUpdate=true;if(LOW)rd.shadowMap.needsUpdate=true;post.render(scene,camera);post.q=q;
+ const n=Math.min(gl.width,gl.height),g=mini.cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(gl,(gl.width-n)/2,(gl.height-n)/2,n,n,0,0,768,768);
+ for(const o of hid)o.visible=true;U.uFogD.value=t.fog;camera.fov=f0;camera.far=far;camera.updateProjectionMatrix();rd.shadowMap.needsUpdate=true;if(flat)dropDio()}
+R3.miniTick=()=>{if(R3.want()||WD.house||mini.wd===WD||map.on||dlg||menuOpen)return;shootMini()};

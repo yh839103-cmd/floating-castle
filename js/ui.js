@@ -278,7 +278,7 @@ function drawTele(b){const prog=clamp(1-b.t/b.wind,0,1);ctx.fillStyle='rgba(255,
 
 /* ---------- 主繪圖 ---------- */
 function draw(){
- const D3=window.R3,on=!!(D3&&S&&WD&&D3.want()),mp=!!(D3&&D3.ready&&D3.map.on);if(D3){D3.show((on||mp)&&D3.ready);if(D3.ready&&S&&S.mode!=='title')D3.ui()}
+ const D3=window.R3,on=!!(D3&&S&&WD&&D3.want()),mp=!!(D3&&D3.ready&&D3.map.on);if(D3){D3.show((on||mp)&&D3.ready);if(D3.ready&&S&&S.mode!=='title'){D3.ui();D3.miniTick()}}
  if(mp&&!on){D3.renderDio();return}
  if(on){if(D3.ready)D3.render();else{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);if(S.mode!=='title'){ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在載入 3D 場景…',W/2,H/2)}}return drawOver()}
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);
@@ -371,7 +371,7 @@ function drawOver(){
  if(S.mode==='title'||(window.R3&&R3.active&&(dlg||R3.map.on)))return;
  const low=p.hp/p.max<.3?.25+Math.sin(S.t*6)*.1:0,hv=Math.max(S.hurt,low);
  if(hv>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(200,0,0,${hv})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
- drawHUD();lifeHUD();if(window.R3&&R3.active)R3.compass();
+ drawHUD();lifeHUD();focusHint();
  if(joy){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(joy.ox,joy.oy,50,0,TAU);ctx.stroke();const dx=joy.x-joy.ox,dy=joy.y-joy.oy,l=Math.min(50,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);circ(joy.ox+Math.cos(a)*l,joy.oy+Math.sin(a)*l,22,'rgba(95,224,208,.5)')}}
 
 function drawHUD(){
@@ -389,15 +389,16 @@ function drawHUD(){
  let q;if(WD.kind==='town')q='主線：'+QUESTS[p.story];
  else if(S.sos&&!S.sealed)q='救援 '+S.sos.b.name+'（剩 '+Math.ceil(S.sos.t)+' 秒）';else if(S.portal)q='走進傳送門回城';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
  ctx.textAlign='right';ctx.font=`700 14px ${FONT}`;const tw=ctx.measureText(q).width;ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(W-14-tw-20,14,tw+20,30);ctx.fillStyle='#f2c66d';ctx.fillText(q,W-24,34);
+ if(!drawMini()){
  const ms=92,mx=W-14-ms,my=52,k=ms/WD.size;
- ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(mx,my,ms,ms);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(mx+.5,my+.5,ms-1,ms-1);ctx.textAlign='center';ctx.font=`700 11px ${FONT}`;ctx.fillStyle='rgba(242,198,109,.95)';ctx.fillText('展開地圖 M',mx+ms/2,my+ms+15);
+ ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(mx,my,ms,ms);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.strokeRect(mx+.5,my+.5,ms-1,ms-1);
  if(WD.kind==='field'){const A=WD.arena;ctx.fillStyle=S.gate?'rgba(95,224,208,.7)':'rgba(255,90,90,.6)';ctx.beginPath();ctx.arc(mx+A.x*k,my+A.y*k,A.r*k,0,TAU);ctx.fill();
   ctx.fillStyle='#ff6b6b';for(const e of S.foes)ctx.fillRect(mx+e.x*k-1.5,my+e.y*k-1.5,3,3)}
  else{ctx.fillStyle='rgba(255,255,255,.25)';for(const b of WD.bld)ctx.fillRect(mx+b.x*k,my+b.y*k,b.w*k,b.h*k);ctx.fillStyle='#f2c66d';for(const a of WD.acts)ctx.fillRect(mx+a.x*k-1.5,my+a.y*k-1.5,3,3)}
  for(const n of WD.nodes||[])if(!n.used){ctx.fillStyle=n.k==='fish'?'#6fd3ff':'#9fe07a';ctx.fillRect(mx+n.x*k-1,my+n.y*k-1,2,2)}
  for(const b of S.bots){ctx.fillStyle=b.party?'#7dffb0':'#7db8ff';ctx.fillRect(mx+b.x*k-1.5,my+b.y*k-1.5,3,3)}
  if(S.sos){const a=.5+Math.sin(S.t*8)*.5;ctx.globalAlpha=a;circ(mx+S.sos.x*k,my+S.sos.y*k,5,'#ffd36b');ctx.globalAlpha=1}
- circ(mx+p.x*k,my+p.y*k,3,'#ffffff');
+ circ(mx+p.x*k,my+p.y*k,3,'#ffffff');}
  const B=S.boss;if(B&&B.hp>0){const xl=x+w+32+(pb.length?140:0),xr=W-14-tw-30,fit=xr-xl>=200;const bw=fit?Math.min(xr-xl-16,460):Math.min(W-28,460),bx=fit?xl+8+(xr-xl-16-bw)/2:(W-bw)/2,by=fit?36:(W<720?168:102);
   ctx.fillStyle='rgba(10,15,30,.78)';ctx.fillRect(bx-8,by-24,bw+16,46);ctx.textAlign='left';ctx.font=`900 15px ${FONT}`;ctx.fillStyle=B.ph===2?'#ffb07a':'#fff';ctx.fillText(B.n,bx,by-6);
   const seg=300,n=Math.ceil(B.hp/seg),cur=(B.hp-(n-1)*seg)/seg,cols=['#ff5252','#f2a24d','#f2d24d','#c58cff','#6fd3ff','#7dff9b'];

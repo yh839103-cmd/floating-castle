@@ -55,3 +55,40 @@ $('mapX').addEventListener('click',closeMap);
  m.addEventListener('pointerdown',e=>{if(e.target.closest('button,aside'))return;m.setPointerCapture(e.pointerId);MP.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button===2||e.button===1||e.shiftKey});pin0=0});
  m.addEventListener('pointermove',e=>{const q=MP.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x,dy=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;if(MP.size===2){const [a,b]=[...MP.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pin0)R3.mapZoom(pin0/d);pin0=d;R3.mapDrag(dx/2,dy/2,true)}else R3.mapDrag(dx,dy,q.pan)});
  for(const t of ['pointerup','pointercancel'])m.addEventListener(t,e=>{MP.delete(e.pointerId);pin0=0})}
+
+/* ---------- 小地圖：俯瞰底圖＋徽章圖示，跟著鏡頭轉 ---------- */
+const miniR=()=>H<520?46:Math.min(96,H*.115),miniC=()=>{const r=miniR();return [W-20-r,54+r,r]};
+function miniHit(x,y){const [cx,cy,r]=miniC();return Math.hypot(x-cx,y-cy)<r+10||(Math.abs(x-cx)<r&&y>cy&&y<cy+r+30)}
+/* 徽章圖案，畫在 -1～1 的範圍 */
+const GLY={shop:g=>{g.moveTo(-.62,-.2);g.lineTo(.62,-.2);g.lineTo(.5,.7);g.lineTo(-.5,.7);g.closePath();g.moveTo(-.3,-.2);g.bezierCurveTo(-.3,-.95,.3,-.95,.3,-.2)},home:g=>{g.moveTo(-.75,.02);g.lineTo(0,-.7);g.lineTo(.75,.02);g.moveTo(-.5,0);g.lineTo(-.5,.66);g.lineTo(.5,.66);g.lineTo(.5,0)},fish:g=>{g.moveTo(-.75,0);g.quadraticCurveTo(-.1,-.62,.4,0);g.quadraticCurveTo(-.1,.62,-.75,0);g.moveTo(.35,0);g.lineTo(.8,-.38);g.lineTo(.8,.38);g.closePath()},gather:g=>{g.moveTo(0,.75);g.lineTo(0,-.1);g.quadraticCurveTo(-.72,-.05,-.7,-.65);g.quadraticCurveTo(-.05,-.6,0,-.1);g.quadraticCurveTo(.1,-.5,.7,-.5);g.quadraticCurveTo(.65,.12,0,.1)},road:g=>{g.moveTo(-.5,.7);g.lineTo(-.5,-.1);g.arc(0,-.1,.5,Math.PI,0);g.lineTo(.5,.7)},npc:g=>{g.moveTo(.32,-.35);g.arc(0,-.35,.32,0,7);g.moveTo(-.62,.7);g.quadraticCurveTo(-.55,.12,0,.12);g.quadraticCurveTo(.55,.12,.62,.7)},boss:g=>{g.moveTo(-.7,.5);g.lineTo(-.75,-.45);g.lineTo(-.32,-.02);g.lineTo(0,-.65);g.lineTo(.32,-.02);g.lineTo(.75,-.45);g.lineTo(.7,.5);g.closePath()},quest:g=>{g.moveTo(0,-.72);g.lineTo(0,.2);g.moveTo(0,.62);g.lineTo(0,.64)}};
+const MC={shop:'#ffb27a',home:'#d3b2ff',fish:'#8fdcff',gather:'#b6ec8c',road:'#a9d8ff',npc:'#ffd98a',boss:'#ff8a78',quest:'#ffe27a'};
+function badge(g,k,x,y,r,hot){const c=MC[k]||'#fff';g.save();g.translate(x,y);g.beginPath();g.arc(0,0,r,0,7);g.fillStyle=hot?c:'rgba(14,18,34,.9)';g.fill();g.lineWidth=1.4;g.strokeStyle=hot?'#fff8e0':c;g.stroke();g.scale(r*.56,r*.56);g.beginPath();(GLY[k]||GLY.npc)(g);g.lineWidth=k==='quest'?.42:.26;g.lineCap=g.lineJoin='round';g.strokeStyle=hot?'#241603':c;g.stroke();g.restore()}
+let mRing=null,mRk='';
+function ringArt(r){const k=r+'|'+DPR;if(mRk===k)return mRing;mRk=k;const s=(r+16)*2,c=mRing=document.createElement('canvas');c.width=c.height=Math.ceil(s*DPR);const g=c.getContext('2d');g.scale(DPR,DPR);g.translate(s/2,s/2);
+ const v=g.createRadialGradient(0,0,r*.62,0,0,r);v.addColorStop(0,'rgba(6,9,20,0)');v.addColorStop(1,'rgba(6,9,20,.62)');g.fillStyle=v;g.beginPath();g.arc(0,0,r,0,7);g.fill();
+ const m=g.createLinearGradient(-r,-r,r,r);m.addColorStop(0,'#fff0c4');m.addColorStop(.3,'#d9a852');m.addColorStop(.55,'#7d5522');m.addColorStop(.8,'#e8bf70');m.addColorStop(1,'#8a5f28');g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=9;g.strokeStyle='#0d1326';g.lineWidth=9;g.beginPath();g.arc(0,0,r+3,0,7);g.stroke();g.shadowBlur=0;g.strokeStyle=m;g.lineWidth=2.6;for(const q of [r-.6,r+7]){g.beginPath();g.arc(0,0,q,0,7);g.stroke()}
+ g.fillStyle=m;for(let i=0;i<24;i++){g.save();g.rotate(i*Math.PI/12);g.fillRect(-.6,-r-6,1.2,i%6?3:6);g.restore()}return c}
+const mFoe=new Map();
+function drawMini(){const M3=window.R3&&R3.ready&&R3.mini;if(!M3||WD.house)return !!WD.house;const [cx,cy,r]=miniC(),yaw=R3.active?R3.yaw:0,span=WD.kind==='town'?780:1050,k=r*2/span,c=Math.cos(yaw),s=Math.sin(yaw),g=ctx,big=r>60;
+ const pt=(x,y)=>{const dx=(x-p.x)*k,dy=(y-p.y)*k;return [dx*c-dy*s,dx*s+dy*c]};
+ g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#1a2338';g.fill();g.clip();g.translate(cx,cy);
+ if(M3.wd===WD){g.save();g.rotate(yaw);g.scale(k,k);const q=WD.size*M3.pad;g.imageSmoothingQuality='high';g.drawImage(M3.cv,WD.size/2-q/2-p.x,WD.size/2-q/2-p.y,q,q);g.restore()}
+ {const v=g.createRadialGradient(0,0,2,0,0,r*.72);v.addColorStop(0,'rgba(255,246,214,.42)');v.addColorStop(1,'rgba(255,246,214,0)');g.fillStyle=v;g.beginPath();g.moveTo(0,0);g.arc(0,0,r*.72,-Math.PI/2-.42,-Math.PI/2+.42);g.fill()}
+ if(WD.arena){const [x,y]=pt(WD.arena.x,WD.arena.y);g.strokeStyle=S.portal?'#7ff4e4':S.gate?'#ffd27a':'#ff8a78';g.lineWidth=2;g.globalAlpha=.75;g.beginPath();g.arc(x,y,WD.arena.r*k,0,7);g.stroke();g.globalAlpha=1}
+ /* 附近的怪物用柔和的紅光表示，愈近愈清楚；路人不再顯示 */
+ for(const e of S.foes){if(e.hp<=0)continue;const [x,y]=pt(e.x,e.y),d=Math.hypot(x,y);if(d>r)continue;const a=clamp(1.25-d/r,0,1)*(e.st==='chase'||e.st==='wind'||e.st==='lunge'?1:.72),R=big?8:6,q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(255,120,96,${a})`);q.addColorStop(.35,`rgba(255,70,60,${a*.75})`);q.addColorStop(1,'rgba(255,50,50,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+ for(const b of S.bots)if(b.party){const [x,y]=pt(b.x,b.y);g.save();g.translate(x,y);g.fillStyle='#7dffb0';g.strokeStyle='rgba(6,20,14,.9)';g.lineWidth=2;g.beginPath();g.arc(0,0,big?4.5:3.5,0,7);g.stroke();g.fill();g.restore()}
+ g.restore();g.save();g.translate(cx,cy);
+ const rg=ringArt(r),sz=(r+16)*2;g.drawImage(rg,-sz/2,-sz/2,sz,sz);
+ /* 地點徽章：重要目標超出範圍時貼在邊框上 */
+ const L=[];for(const n of WD.nodes||[])if(!n.used)L.push([n.k==='fish'?'fish':'gather',n.x,n.y,0]);for(const a of WD.acts){if(a.k==='plot'&&a.i)continue;L.push([a.npc?'npc':/^road|^gate/.test(a.k)?'road':a.k==='fish'?'fish':a.k==='home'?'home':a.k==='plot'?'gather':'shop',a.x,a.y,/^road|^gate/.test(a.k)?1:0])}
+ if(WD.arena&&!(S.boss&&S.boss.hp<=0&&!S.portal))L.push(['boss',WD.arena.x,WD.arena.y,1,S.gate]);if(S.sos)L.push(['quest',S.sos.x,S.sos.y,2,1]);for(const t of activeTrigs())L.push(['quest',t.x,t.y,2,1]);
+ for(const [kd,x,y,edge,hot] of L){let [a,b]=pt(x,y);const d=Math.hypot(a,b),lim=r-(big?11:8);if(d>lim){if(!edge)continue;a*=(r+2)/d;b*=(r+2)/d}const br=(big?9.5:7.5)*(edge===2?1.12+Math.sin(S.t*5)*.07:1);badge(g,kd,a,b,br,hot)}
+ /* 主角箭頭 */
+ g.rotate(p.face+yaw+Math.PI/2);const q=big?1:.8;g.scale(q,q);g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=5;g.beginPath();g.moveTo(0,-10.5);g.lineTo(7.5,8);g.lineTo(0,4.2);g.lineTo(-7.5,8);g.closePath();g.fillStyle='#fffdf4';g.fill();g.shadowBlur=0;g.lineWidth=1.6;g.strokeStyle='#1f9d92';g.stroke();g.restore();
+ /* 北方標記與展開提示 */
+ {const a=-Math.PI/2+yaw,x=cx+Math.cos(a)*(r+3),y=cy+Math.sin(a)*(r+3);g.beginPath();g.arc(x,y,big?8.5:7,0,7);g.fillStyle='#0d1326';g.fill();g.lineWidth=1.3;g.strokeStyle='#e8bf70';g.stroke();g.fillStyle='#ffe6ae';g.textAlign='center';g.font=`900 ${big?11:9}px ${FONT}`;g.fillText('北',x,y+(big?4:3.2))}
+ if(big){const t='展開地圖 M';g.font=`700 13px ${FONT}`;g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(6,9,20,.75)';g.strokeText(t,cx,cy+r+28);g.fillStyle='#f6d9a0';g.fillText(t,cx,cy+r+28)}
+ return true}
+/* 遊戲沒有取得鍵盤時提醒（例如剛點過旁邊的聊天視窗） */
+let noFocus=0;function focusHint(){if(matchMedia('(pointer:coarse)').matches||document.hasFocus()){noFocus=0;return}if(++noFocus<30)return;const t='點一下遊戲畫面，鍵盤才會有反應';ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;const w=ctx.measureText(t).width+44,y=H*.2;ctx.fillStyle='rgba(10,14,28,.86)';ctx.fillRect((W-w)/2,y-26,w,42);ctx.fillStyle='#e8bf70';ctx.fillRect((W-w)/2,y+14,w,2);ctx.fillStyle='#fff';ctx.fillText(t,W/2,y+1)}

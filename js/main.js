@@ -70,7 +70,10 @@ function press(a){if(!S||S.mode!=='play'||paused())return;
  if(a==='act'){if(S.fish)return fishPress();if(S.placing)return placeFurn();if(S.near)interact(S.near);return}
  p.buf=a;p.bufT=.28}
 const keymap={j:'atk',z:'atk',k:'s1',x:'s1',l:'s2',c:'s2',' ':'dg',shift:'dg',q:'pot',e:'act',f:'act'};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+/* 用實體鍵位判斷，中文輸入法開著也能操作 */
+const keyOf=e=>{const c=e.code||'',m=/^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(c);return m?m[1].toLowerCase():c==='Space'?' ':(e.key||'').toLowerCase()};
+addEventListener('pointerdown',()=>{try{window.focus()}catch(e){}},true);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=keyOf(e);
  if(creating)return;
  if(dlg){const L=dlg.lines[dlg.i];if(L&&L.ch&&!typer&&L.ch[+k-1]){e.preventDefault();pickChoice(+k-1);return}if([' ','enter','j','e','f'].includes(k)){e.preventDefault();nextLine()}return}
  if(mapOpen){if(k==='escape'||k==='m'){e.preventDefault();closeMap()}return}
@@ -79,13 +82,13 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if((k==='i'||k==='tab')&&S&&S.mode==='play'){e.preventDefault();openMenu(['stat','eq','sk','bag','party','rel','story','req','daily','ach'].filter(t=>t!=='req'||p.story>=14));return}
  if(k==='g'&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
  keys[k]=true;if(keymap[k]&&!e.repeat)press(keymap[k]);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+addEventListener('keyup',e=>{keys[keyOf(e)]=false;keys[(e.key||'').toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy=null;look=null});
 let look=null; // 轉鏡頭：手機右半邊拖曳、滑鼠右鍵拖曳
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(window.R3&&R3.active)R3.wheel(e.deltaY)},{passive:true});
 cv.addEventListener('pointerdown',e=>{if(!S||S.mode!=='play'||paused())return;
- if(e.button!==2&&e.clientX>W-116&&e.clientY>46&&e.clientY<166){openMap();return}
+ if(e.button!==2&&miniHit(e.clientX,e.clientY)){openMap();return}
  if(e.pointerType==='mouse'){if(e.button===2){look={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}else press('atk');return}
  if((e.clientX>=W*.5||joy)&&!look){look={id:e.pointerId,x:e.clientX,y:e.clientY};return}
  if(e.clientX<W*.5&&!joy)joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY}});

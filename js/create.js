@@ -12,7 +12,7 @@ $('create').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  if(d.c)CF.cls=d.c;else if(d.h)CF.hs=+d.h;else if(d.hc)CF.hc=d.hc;else if(d.cl)CF.cloak=d.cl;else return;renderCreate()});
 function openCreate(){creating=true;$('title').classList.remove('on');$('create').classList.add('on');renderCreate()}
 $('cBack').addEventListener('click',()=>{creating=false;$('create').classList.remove('on');$('title').classList.add('on')});
-$('cGo').addEventListener('click',()=>{
+$('cGo').addEventListener('click',()=>{if(document.activeElement)document.activeElement.blur();
  CF.name=($('cName').value||'').trim().slice(0,8)||'旅人';
  creating=false;$('create').classList.remove('on');initAudio();goFull();
  newChar({cls:CF.cls,name:CF.name,look:{hs:CF.hs,hc:CF.hc,cloak:CF.cloak}});
