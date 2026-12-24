@@ -23,7 +23,13 @@ function makeField(id){
   chasm={y:836,w:50};const ok=t=>t.y>875+t.r&&!(Math.abs(t.x-1000)<150&&t.y<960);for(const L of [trees,rocks])for(let i=L.length;i--;)if(!ok(L[i]))L.splice(i,1);
   for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&!ok(sol[i]))sol.splice(i,1);for(const n of nodes)if(n.y<880)n.y=880+(n.y%60);
   sol.push({x:890,y:862,r:34},{x:1110,y:862,r:34})}
- return {kind:'field',fi:id,home:id===-2?-1:0,chasm,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
+ let deco=null;
+ if(id===1){ // 灰風原野：營地與遺跡陳設（3D 場景用，也有碰撞）
+  deco=[{k:'tent',x:470,y:1120,a:.5,r:38},{k:'tent',x:640,y:1090,a:-.6,r:38},{k:'fire',x:560,y:1140,a:0,r:14},{k:'log',x:500,y:1190,a:.5,r:14},{k:'log',x:622,y:1186,a:-.5,r:14},{k:'arch',x:1480,y:1420,a:.4,r:0},{k:'tower',x:1640,y:1010,a:0,r:62},{k:'arch',x:400,y:820,a:-.7,r:0}];
+  const bz=[];for(let i=0;i<=24;i++){const k=i/24,q=1-k;bz.push([q*q*q*1000+3*q*q*k*820+3*q*k*k*1180+k*k*k*1000,q*q*q*1760+3*q*q*k*1320+3*q*k*k*960+k*k*k*610])}
+  const near=t=>(t.y<230&&Math.abs(t.x-1000)<430)||(((t.x*7+t.y*13)|0)%5<2&&t.y>640)||bz.some(q=>Math.hypot(t.x-q[0],t.y-q[1])<95+t.r)||deco.some(d=>Math.hypot(t.x-d.x,t.y-d.y)<(d.k==='arch'?95:75+d.r));for(const L of [trees,rocks])for(let i=L.length;i--;)if(near(L[i]))L.splice(i,1);for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&near(sol[i]))sol.splice(i,1);
+  for(const d of deco)if(d.r)sol.push({x:d.x,y:d.y,r:d.r});for(const d of deco)if(d.k==='arch')for(const s of [-1,1])sol.push({x:d.x+Math.cos(d.a)*58*s,y:d.y-Math.sin(d.a)*58*s,r:20})}
+ return {kind:'field',fi:id,home:id===-2?-1:0,chasm,deco,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
   solids:sol,pat:makePattern(F.pal),pal:F.pal}}
 
 function edgeTrees(size,gaps,n){const trees=[];

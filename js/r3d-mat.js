@@ -1,6 +1,6 @@
 /* 百層浮城：共用的 uniform、貼圖、天空與材質（岩石地形、道具、樹葉、草） */
 import * as T from './vendor/three.js';
-export const U={uT:{value:0},uPS:{value:new T.Vector3()},uPd:{value:-99},uRage:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uGlow:{value:new T.Color()},uFogD:{value:.01},uNoise:{value:null},uSplat:{value:null},uHgt:{value:null},uDom:{value:new T.Vector4()},uC:{value:new T.Vector3()},uWalk:{value:new T.Vector3()},uCloudY:{value:-14}};
+export const U={uT:{value:0},uPS:{value:new T.Vector3()},uPd:{value:-99},uRage:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uGlow:{value:new T.Color()},uFogD:{value:.01},uNoise:{value:null},uSplat:{value:null},uHgt:{value:null},uDom:{value:new T.Vector4()},uC:{value:new T.Vector3()},uWalk:{value:new T.Vector3()},uCloudY:{value:-14},uGrass:{value:new T.Vector3(1,1,1)},uWind:{value:1}};
 export const TEX={};export const OPT={low:false}; // low：手機用的精簡材質與模型
 export async function loadTex(base,aniso){await Promise.all(['rock','rock_n','grass','grass_n','dirt','dirt_n','stone','stone_n','noise','arena','arena_n','arena_m','leaf'].map(n=>new Promise((ok,no)=>new T.TextureLoader().load(new URL(n+'.webp',base).href,t=>{t.wrapS=t.wrapT=/arena|leaf/.test(n)?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=aniso;if(!/_n$|_m$|noise/.test(n))t.colorSpace=T.SRGBColorSpace;TEX[n]=t;ok()},undefined,()=>no(Error('tex '+n))))));U.uNoise.value=TEX.noise}
 
@@ -49,13 +49,13 @@ const HEAD='varying vec3 vWP,vWN;uniform vec3 uPS;uniform float uPd,uRage,uT;uni
 /* 地形、岩石、石砌：mode ground=草地＋岩壁＋路徑、rock=岩石長草、stone=石磚長苔 */
 export function groundMat(mode){const m=new T.MeshStandardMaterial({roughness:1,envMapIntensity:.7});m.side=mode==='ground'?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;const A=mode==='stone'?'stone':'rock';
  m.userData.u={tG:{value:TEX.grass},tGn:{value:TEX.grass_n},tD:{value:TEX.dirt},tDn:{value:TEX.dirt_n},tR:{value:TEX[A]},tRn:{value:TEX[A+'_n']}};
- return patch(m,'g-'+mode,s=>{world(s);s.fragmentShader=HEAD+`uniform sampler2D tG,tGn,tD,tDn,tR,tRn,uSplat;uniform vec4 uDom;vec3 gN;float gR;\n`+s.fragmentShader
-  .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT)
+ return patch(m,'g-'+mode,s=>{world(s);s.fragmentShader=HEAD+`uniform sampler2D tG,tGn,tD,tDn,tR,tRn,uSplat;uniform vec3 uGrass;uniform vec4 uDom;vec3 gN;float gR;\n`+s.fragmentShader
+  .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT.replace('if(dd<1.&&','if(vWP.y>.5&&dd<1.&&'))
   .replace('#include <map_fragment>',`{vec3 N=normalize(vWN);vec3 p=vWP;vec3 w=tw(N);float n1=texture2D(uNoise,p.xz*.021).r,n2=texture2D(uNoise,p.xz*.11).g;
   float rs=${mode==='stone'?'.36':'.13'};vec3 rk=triC(tR,p,w,rs);${mode==='stone'||OPT.low?'':'rk=mix(rk,triC(tR,p+7.,w,rs*.31),.45);'}rk*=mix(vec3(.82,.84,.95),vec3(1.16,1.06,.9),texture2D(uNoise,vec2(p.y*.05,(p.x+p.z)*.012)).r);
   vec3 rn=${OPT.low&&mode==='ground'?'N':`triN(tRn,p,w,N,rs,${mode==='stone'?'.85':'1.1'})`};
   vec3 g=${OPT.low?'texture2D(tG,p.xz*.11).rgb':'mix(texture2D(tG,p.xz*.19).rgb,texture2D(tG,p.zx*.047+.3).rgb,.5)'};g*=mix(vec3(.72,.86,.62),vec3(1.3,1.14,.78),n1)*(.75+.5*n2);vec3 gn=${OPT.low?'N':'normalize(N+vec3(tn(tGn,p.xz*.19).x,0.,tn(tGn,p.xz*.19).y)*.55)'};
-  float gk;vec4 sp=vec4(0.);
+  g*=uGrass;float gk;vec4 sp=vec4(0.);
   ${mode==='ground'?`sp=texture2D(uSplat,(p.xz-uDom.xy)*uDom.zw);gk=smoothstep(.66,.84,N.y+(n2-.5)*.3);`:mode==='rock'?`gk=smoothstep(.62,.86,N.y+(n2-.5)*.55)*smoothstep(-9.,-3.,p.y);g=mix(g,vec3(.16,.2,.05)*(.6+n2),.5);`:`gk=smoothstep(.55,.72,n1*.6+n2*.35+N.y*.17+step(p.y,-.6)*.12-.06);g=vec3(.13,.17,.05)*(.5+n2);`}
   vec3 c=mix(rk,g,gk);gN=normalize(mix(rn,gn,gk));gR=mix(.86,.97,gk);
   ${mode==='ground'?`float pk=smoothstep(.32,.68,sp.r+(n2-.5)*.45);vec3 dc=${OPT.low?'texture2D(tD,p.xz*.26).rgb':'mix(texture2D(tD,p.xz*.3).rgb,texture2D(tD,p.zx*.12).rgb,.35)'}*vec3(.98,1.05,.88);dc=mix(dc,vec3(dot(dc,vec3(.33)))*vec3(1.12,.98,.72),.45);c=mix(c,dc,pk*step(.5,N.y));${OPT.low?'':'gN=normalize(mix(gN,N+vec3(tn(tDn,p.xz*.3).x,0.,tn(tDn,p.xz*.3).y)*.8,pk));'}c*=1.-sp.b*.62;`:''}
@@ -78,7 +78,7 @@ export function propMat(o){return patch(new T.MeshStandardMaterial({vertexColors
   .replace('#include <color_fragment>',`#include <color_fragment>\n{vec3 N=normalize(vWN),w=tw(N);float a=triC(uNoise,vWP,w,.55).g,b=triC(uNoise,vWP,w,.13).r;diffuseColor.rgb*=(.7+.42*a)*(.78+.42*b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.12,.035),smoothstep(.52,.8,b*.7+a*.3+.3*max(N.y,0.))*.5);vec3 e=vec3(.03,0.,0.);gN=normalize(N+(a-vec3(triC(uNoise,vWP+e.xyy,w,.55).g,triC(uNoise,vWP+e.yxy,w,.55).g,triC(uNoise,vWP+e.yyx,w,.55).g))*1.6);}`)
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')})}
 
-const WIND='vec3 wnd(vec3 w){float g=texture2D(uNoise,w.xz*.012-vec2(uT*.035,uT*.018)).r;return vec3(1.,0.,.45)*(g-.32)*2.2+vec3(sin(uT*2.3+w.x*1.7+w.z),0.,cos(uT*1.9+w.z*1.9))*.12;}\n';
+const WIND='uniform float uWind;vec3 wnd(vec3 w){float g=texture2D(uNoise,w.xz*.012-vec2(uT*.035,uT*.018)).r;return (vec3(1.,0.,.45)*(g-.32)*2.2+vec3(sin(uT*2.3+w.x*1.7+w.z),0.,cos(uT*1.9+w.z*1.9))*.12)*uWind;}\n';
 /* 樹葉卡片：法線取自樹冠球面，逆光會透光 */
 export function leafMat(){const m=new T.MeshStandardMaterial({map:TEX.leaf,alphaTest:.42,side:T.DoubleSide,roughness:.9,envMapIntensity:.75,vertexColors:true});m.shadowSide=T.DoubleSide;
  return patch(m,'leaf',s=>{world(s);s.vertexShader='uniform float uT;uniform sampler2D uNoise;\n'+WIND+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n{vec3 b=(instanceMatrix*vec4(position,1.)).xyz;transformed+=wnd(b)*.028*max(position.y,0.);}`);
@@ -92,13 +92,13 @@ export function grassField(n,L){const g=new T.InstancedBufferGeometry(),P=[],I=[
  g.setAttribute('position',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Float32Array(P),4),3,0));const nn=new Float32Array(P.length/4*3);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new T.BufferAttribute(nn,3));g.setIndex(I);
  const o=new Float32Array(n*4);for(let i=0;i<n*4;i++)o[i]=Math.random();g.setAttribute('aO',new T.InstancedBufferAttribute(o,4));g.instanceCount=n;
  const m=new T.MeshStandardMaterial({roughness:.95,side:T.DoubleSide,envMapIntensity:.8});
- patch(m,'grass',s=>{s.vertexShader=`attribute vec4 aO;uniform float uT;uniform vec3 uC,uWalk;uniform sampler2D uNoise,uSplat,uHgt;uniform vec4 uDom;varying float vK;varying vec3 vTint,vWP;\n`+WIND+s.vertexShader.replace('#include <begin_vertex>',`
+ patch(m,'grass',s=>{s.vertexShader=`attribute vec4 aO;uniform float uT;uniform vec3 uC,uWalk,uGrass;uniform sampler2D uNoise,uSplat,uHgt;uniform vec4 uDom;varying float vK;varying vec3 vTint,vWP;\n`+WIND+s.vertexShader.replace('#include <begin_vertex>',`
   vec2 o=(aO.xy-.5)*${L.toFixed(1)};vec2 w=o+floor((uC.xz-o)/${L.toFixed(1)}+.5)*${L.toFixed(1)};vec2 uv0=(w-uDom.xy)*uDom.zw;vec4 sp=texture2D(uSplat,uv0);float hy=texture2D(uHgt,uv0).r;
   float d=length(w-uC.xz)/${(L/2).toFixed(1)},ed=1.-smoothstep(.78,1.,d);float pn=texture2D(uNoise,w*.05).r;float sz=(.3+.42*aO.z)*(.55+pn*.95)*ed*smoothstep(.25+aO.w*.5,.4+aO.w*.5,sp.g);if(uv0.x<0.||uv0.y<0.||uv0.x>1.||uv0.y>1.)sz=0.;
   float an=aO.w*6.283,cs=cos(an),sn=sin(an);vec3 q=vec3(position.x*cs-position.z*sn,position.y,position.x*sn+position.z*cs);vK=position.y;
   vec3 wp=vec3(w.x,hy,w.y);vec3 bend=wnd(wp)*.34;vec2 pd=w-uWalk.xz;float pl=length(pd);bend.xz+=normalize(pd+.001)*(1.-smoothstep(.2,1.25,pl))*1.1;
   float k2=q.y*q.y;vec3 transformed=wp+vec3(q.x*(sz*1.4+.3*step(.02,sz)),q.y*sz*(1.-.25*min(1.,length(bend)*k2)),q.z*(sz*1.4+.3*step(.02,sz)))+vec3(bend.x,0.,bend.z)*k2*sz;if(sz<.02)transformed=vec3(0.,-999.,0.);
-  vWP=transformed;vTint=mix(vec3(.13,.25,.045),vec3(.36,.37,.09),clamp(pn*1.3-.2+aO.z*.25,0.,1.));`).replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalMatrix*normalize(vec3(sin(aO.w*40.)*.35,1.,cos(aO.w*40.)*.35));');
+  vWP=transformed;vTint=mix(vec3(.13,.25,.045),vec3(.36,.37,.09),clamp(pn*1.3-.2+aO.z*.25,0.,1.))*uGrass;`).replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalMatrix*normalize(vec3(sin(aO.w*40.)*.35,1.,cos(aO.w*40.)*.35));');
   s.fragmentShader='varying float vK;varying vec3 vTint,vWP;uniform vec3 uSunD,uSunC;uniform float uRage;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=mix(vTint*.32,vTint*1.45,vK);')
   .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
   .replace('#include <opaque_fragment>',`{vec3 v=normalize(vWP-cameraPosition);float b=pow(max(dot(v,uSunD),0.),2.5);outgoingLight+=vTint*vec3(1.5,1.3,.5)*uSunC*vK*vK*(b*.3+.03)*(1.-uRage*.75);}\n#include <opaque_fragment>`)});

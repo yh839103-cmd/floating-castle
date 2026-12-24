@@ -3,7 +3,7 @@
    2D 的 x,y 對應 3D 地面的 x,z，25 像素 = 1 單位。目前支援晨霧村（-1）與新手原野（-2），其他場景仍走 ui.js 的 2D 繪圖。 */
 import * as T from './vendor/three.js';
 import {loadModels,Char,tint,merge} from './r3d-models.js';
-import {makeFoe,makeKing} from './r3d-foes.js';
+import {makeFoe,makeBoss} from './r3d-foes.js';
 import {buildWorld} from './r3d-world.js';
 
 import {U,OPT,loadTex,skyMesh} from './r3d-mat.js';
@@ -11,7 +11,7 @@ import {Post} from './r3d-post.js';
 import {Studio,addFace,animFace} from './r3d-items.js';
 import {buildDio,dioTheme} from './r3d-map.js';
 
-const K=1/25,SCENES=[0,-1,-2];
+const K=1/25,SCENES=[0,1,-1,-2];
 let pref=new URLSearchParams(location.search).get('gfx');try{pref=pref||localStorage.getItem('fc.gfx')}catch(e){}
 const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3},LN=['流暢','中','高','極致'];
 let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=lv<2&&(TOUCH||pref==='low');OPT.low=LOW;
@@ -162,7 +162,7 @@ R3.render=()=>{
  const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022,tt=U.uT.value,kk=Math.min(1,dt*3.2);
  look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3,.08,1.25);
  const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
- camDist+=((B?intro?10.5:18.5:15)*R3.zoom-camDist)*Math.min(1,dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
+ camDist+=((B?intro?10.5*(B.r/30):18.5:15)*R3.zoom-camDist)*Math.min(1,dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
  camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
  camera.lookAt(tx,ty,tz);const mapOn=map.on;if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
@@ -183,7 +183,7 @@ R3.render=()=>{
  for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs||0,old:a.npc==='elder'});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
  for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.anim(e,S.t,dt);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
- if(B){const v=view(B,()=>makeKing());v.anim(B,S.t,dt);flash(v,B.flash>0,B.ph===2?'#4a1206':null)}
+ if(B){const v=view(B,()=>makeBoss(B.type));v.anim(B,S.t,dt);flash(v,B.flash>0,B.ph===2?'#4a1206':null)}
  if(!map.on&&ck<.4)marks(B);effects(dt);
  for(const [o,v] of views)if(!v.seen){views.delete(o);if(o.hp!=null&&o.hp<=0&&!v.isChar){v.die=0;dying.push(v)}else{scene.remove(v.root);v.dispose&&v.dispose()}}
  for(let i=dying.length;i--;){const d=dying[i];d.die+=dt*(d.king?1.2:4);d.root.scale.setScalar(Math.max(.01,1-d.die));d.root.rotation.y+=dt*9;flash(d,true);if(d.die>=1){scene.remove(d.root);dying.splice(i,1);d.dispose&&d.dispose()}}
@@ -256,7 +256,7 @@ function overlay(title){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)
  for(const b of WD.bld){const a=scr(b.x+b.w/2,b.y+b.h,world.signH[b.k]||4);if(a&&Math.hypot(b.x+b.w/2-p.x,b.y+b.h-p.y)<420)plate(b.n,a,14)}
  for(const a of WD.acts){if(a.npc){const N=NPCS[a.npc],q=scr(a.x,a.y-18,2.75);if(q){txt(N.n,q,12,'#ffe9a8');if((a.npc==='elder'&&(p.story===0||p.story===3))||(a.npc==='tao'&&!fl('taoGift'))){q.y-=18+Math.sin(S.t*5)*3;txt('!',q,26,'#f2c66d',5)}}}
   else if(a.k.startsWith('road')){const q=scr(a.x,a.y,2.7);if(q)plate(a.n,q,13)}}
- for(const e of S.foes){const h=e.k==='rabbit'?2:1.7,q=scr(e.x,e.y,h);if(!q)continue;if(e.hp<e.max)bar(q.x-18,q.y-3,36,5,e.hp/e.max,'#ff6b6b');else{ctx.fillStyle='#ff5d5d';ctx.beginPath();ctx.moveTo(q.x-5,q.y-6);ctx.lineTo(q.x+5,q.y-6);ctx.lineTo(q.x,q.y);ctx.fill()}}
+ for(const e of S.foes){const h=e.k==='rabbit'?2:/wolf/.test(e.k)?2.25:e.k==='kaz'?2.8:1.7,q=scr(e.x,e.y,h);if(!q)continue;if(e.hp<e.max)bar(q.x-18,q.y-3,36,5,e.hp/e.max,'#ff6b6b');else{ctx.fillStyle='#ff5d5d';ctx.beginPath();ctx.moveTo(q.x-5,q.y-6);ctx.lineTo(q.x+5,q.y-6);ctx.lineTo(q.x,q.y);ctx.fill()}}
  for(const b of S.bots){const q=scr(b.x,b.y,2.75);if(!q)continue;txt((b.party?'':NET.on?'鎮民 ':'Lv'+b.lv+' ')+b.name,q,12,b.party?'#7dffb0':NET.on?'#aab4c8':'#cfe0ff');if(WD.kind==='field'&&b.hp<b.max)bar(q.x-16,q.y+4,32,4,b.hp/b.max,b.party?'#58e07a':'#7db8ff');
   if(b.bubble){ctx.font=`700 13px ${FONT}`;const w=Math.min(220,ctx.measureText(b.bubble.s).width+16),y=q.y-40;ctx.globalAlpha=clamp(b.bubble.t*2,0,1);ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(q.x-w/2,y,w,22);ctx.beginPath();ctx.moveTo(q.x-5,y+22);ctx.lineTo(q.x+5,y+22);ctx.lineTo(q.x,y+28);ctx.fill();ctx.fillStyle='#1a2236';ctx.fillText(b.bubble.s,q.x,y+16,w-10);ctx.globalAlpha=1}}
  for(const o of NET.list){const q=scr(o.x,o.y,2.75+o.jz);if(!q)continue;if(o.title)txt('【'+o.title+'】',{x:q.x,y:q.y-15},11,'#ffd36b');txt(o.name+' Lv'+o.lv,q,14,'#7ff4ff',4);if(o.bubble&&!o.mute)talk(o.bubble,q.x,q.y-(o.title?34:20))}
