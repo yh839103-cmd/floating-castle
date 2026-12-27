@@ -18,6 +18,8 @@ let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=lv<2&&(TOUCH||
 const gl=document.getElementById('gl');
 const R3=window.R3={ready:false,failed:false,active:false,yaw:0,pitch:.5,zoom:1,low:LOW};
 
+const CAPS=[2.1e6,2.8e6,4e6,5.6e6,7.4e6];
+let ft=0,fn=0,lastNow=0,step=0,lite=false,base=0,upAt=0,noUp=false,hold=0,told=0;const STEPS=[1,1,.85,.72,.6];
 let rd,scene,camera,sun,world=null,curWD=null,curS=null,lastT=0,pvScene,pvCam,pvChar=null,pvKey='',res=1,camDist=14,post,fxL,look3=0,bPitch=0,shock=null,kick=0,envRT=null,fill,lift=0,studio=null,dio=null,dioWD=null,ck=0,cine=null,lastNow2=0,rdt=.016,mk=0;
 const views=new Map(),dying=[];
 const v3=new T.Vector3(),m4=new T.Matrix4(),qt=new T.Quaternion(),col=new T.Color();
@@ -39,16 +41,22 @@ try{
  Promise.all([loadModels(new URL('../assets/models.bin',import.meta.url)),loadTex(new URL('../assets/tex/',import.meta.url),Math.min(LOW?4:16,rd.capabilities.getMaxAnisotropy()))]).then(()=>{U.uSunC.value.set('#ffd6a0').multiplyScalar(3);U.uHor.value.set('#c9c0c8');initFx();window.__IT=ITEMS;studio=new Studio(rd,gl);R3.ready=true}).catch(fail);
 }catch(e){fail(e)}
 function fail(e){console.error('3D 無法啟動，改用 2D',e);R3.failed=true}
-function size(){const pr=devicePixelRatio||1,d=(lv>3?Math.min(3,Math.max(pr,1)*1.5):Math.min([1,1.25,1.5,2][lv],pr))*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(post)post.size(gl.width,gl.height)}
+/* 每檔都有像素上限：高解析度螢幕或系統縮放不會把運算量疊到爆 */
+function size(){const pr=devicePixelRatio||1,d=Math.min(lv>3?Math.max(pr,1)*1.5:Math.min([1,1.25,1.5,2][lv],pr),Math.sqrt(CAPS[lv]/(innerWidth*innerHeight)))*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(post)post.size(gl.width,gl.height)}
 
 /* 畫質：0 流暢、1 中、2 高、3 極致。自動模式太慢會往下調，按 G 可手動切換 */
-function setLv(n,quiet){lv=n;res=1;post.q={ao:n>0?1:0,vol:[0,10,16,24,32][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
+function setLv(n,quiet,keep){lv=n;if(!keep){res=1;step=0;lite=false;base=0;upAt=0;noUp=false}hold=performance.now()+1500;ft=fn=0;post.q={ao:n>0?1:0,vol:[0,10,16,24,24][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
 R3.gfx=()=>{auto=false;setLv((lv+1)%5);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
-R3.sky=()=>townSky(true);R3.cut=()=>U.uCutK.value;R3.dusk=()=>duskK;R3.camPos=()=>camera.position.toArray();
-R3.setGfx=n=>{auto=n<0;if(n<0)setLv(TOUCH?0:3,true);else setLv(n,true);try{n<0?localStorage.removeItem('fc.gfx'):localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
+R3.sky=()=>townSky(true);R3.cut=()=>U.uCutK.value;R3.dusk=()=>duskK;R3.perf=()=>({lv,step,res,lite,noUp,px:gl.width*gl.height});R3.camPos=()=>camera.position.toArray();
+R3.setGfx=n=>{told=0;auto=n<0;if(n<0)setLv(TOUCH?0:3,true);else setLv(n,true);try{n<0?localStorage.removeItem('fc.gfx'):localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
 Object.defineProperties(R3,{lv:{get:()=>lv},auto:{get:()=>auto}});
-let ft=0,fn=0,lastNow=0;
-function adapt(){const n=performance.now(),d=n-lastNow;lastNow=n;if(!auto||d>400)return;ft+=d;if(++fn<80)return;const a=ft/fn;ft=fn=0;if(a>25){if(res>.8&&lv<3){res=.75;size()}else if(lv>0)setLv(lv-1);else if(res>.6){res*=.85;size()}}}
+/* 自動降載（手動選的畫質也適用）：先讓影子隔格更新，再分段降解析度；完全沒幫助就還原。自動模式最後才換檔 */
+const setStep=n=>{const r0=res;step=n;lite=n>0;res=STEPS[n];hold=performance.now()+700;ft=fn=0;if(res!==r0)size()};
+function adapt(){const n=performance.now(),d=n-lastNow;lastNow=n;if(n<hold||d>2500||document.hidden)return;ft+=d;fn++;if(ft<1100||fn<3)return;const a=ft/fn;ft=fn=0;
+ if(a>21){if(step===4&&!auto&&a>30&&!told){told=1;toast('「'+LN[lv]+'」對這台裝置太重，建議調低一檔畫質','#ffcf8a')}
+  if(upAt&&n-upAt<9000)noUp=true;upAt=0;if(!step)base=a;
+  if(step<4)setStep(step+1);else if(auto&&lv>0)setLv(lv-1);else if(base&&a>base*.93){base=0;setStep(1);hold=Infinity}}
+ else if(step&&!noUp&&a<17.5){if(!upAt)upAt=n;else if(upAt>0&&n-upAt>15000){upAt=n;setStep(step-1)}}}
 
 /* ---------- 給遊戲用的介面 ---------- */
 R3.want=()=>!R3.failed&&!!WD&&SCENES.includes(WD.fi);
@@ -155,7 +163,7 @@ function enter(){reset();U.uDusk.value=duskK=isTown()?townDusk(SET.tod):0;if(wor
  world=buildWorld(WD,{K,lod:LOW?1:2});scene.add(world.root);const t=world.theme,D=U.uSunD.value.set(...t.dir).normalize();
  sun.color.set(t.sun);U.uSunC.value.set(t.sun).multiplyScalar(t.sunK);U.uZen.value.set(t.zen);U.uHor.value.set(t.hor);U.uGlow.value.set(t.glow);U.uFogD.value=t.fog;U.uRage.value=0;
  envOf(WD.village?'#4d5a34':'#54503a');
- curWD=WD;curS=S;lastT=S.t;camDist=14;shock=null;setLv(lv,true);for(const L of world.lights)L.i0=L.intensity}
+ curWD=WD;curS=S;lastT=S.t;camDist=14;shock=null;setLv(lv,true,true);for(const L of world.lights)L.i0=L.intensity}
 const lerpA=(a,b,k)=>a+adiff(a,b)*k;
 
 R3.preview=(g,cf)=>{if(!R3.ready)return false;const k=CHARKEY({cls:cf.cls,cloak:cf.cloak,hair:cf.hc,hs:cf.hs,eye:cf.eye});
@@ -166,13 +174,13 @@ R3.preview=(g,cf)=>{if(!R3.ready)return false;const k=CHARKEY({cls:cf.cls,cloak:
 let wait=null,odd=0;
 R3.render=()=>{
  if(curWD!==WD&&wait!==WD&&S.mode!=='title'){wait=WD;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在建立 3D 場景…',W/2,H/2);return}
- wait=null;if(LOW){odd^=1;rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=!!odd||curWD!==WD}
+ wait=null;if(!LOW)rd.shadowMap.autoUpdate=!lite;if(LOW||lite){odd^=1;rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=!!odd||curWD!==WD}
  if(S.mode==='title'&&(creating||optOpen)){if(creating)R3.preview(pvx,CF);return}
  document.body.classList.toggle('t3',S.mode==='title');
  if(creating)R3.preview(pvx,CF);
  if(curWD!==WD||curS!==S)enter();
  if(!creating&&mini.wd!==WD)shootMini();
- const dt=clamp(S.t-lastT,0,.05);lastT=S.t;const td=dlg||map.on?rdt:dt;U.uT.value=performance.now()/1000;adapt();
+ const dt=clamp(S.t-lastT,0,.1);lastT=S.t;const td=dlg||map.on?rdt:dt;U.uT.value=performance.now()/1000;adapt();
  for(const k in used)used[k]=0;for(const v of views.values())v.seen=false;
  const title=S.mode==='title';
 
@@ -333,7 +341,7 @@ const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc
 const tryOn=d=>{const id=R3.try,it=ITEMS[id];if(!it)return d;if(it.slot==='weapon'){if(it.wt===p.cls)d.wp=id}else d[it.slot==='armor'?'ar':'ac']=id;return d};
 R3.studioDbg=()=>studio;R3.deskOf=deskOf;R3.icon=(cv,kind,id)=>studio&&studio.icon(cv,kind,id,kind==='npc'?deskOf(id):null);R3.spin=d=>{if(studio)studio.yaw+=d};
 let half=0;
-R3.ui=()=>{const n=performance.now();rdt=clamp((n-lastNow2)/1000,.001,.05);lastNow2=n;if(!studio||R3.skip)return;half^=1;
+R3.ui=()=>{const n=performance.now();rdt=clamp((n-lastNow2)/1000,.001,.1);lastNow2=n;if(!studio||R3.skip)return;half^=1;
  if(dlg&&talkSt.who&&$('dlg').classList.contains('p3')&&!(LOW&&half)){const c=studio.char('port',deskOf(talkSt.who)),r=talkSt.who==='me';if(!c.fc)addFace(c,{old:deskOf(talkSt.who).old});studio.bust($('dPort'),c,{yaw:r?-.42:.42,talk:!!typer,ex:talkSt.ex,dt:rdt*(LOW?2:1)})}
  if(menuOpen){const c=$('stage');if(c&&!(LOW&&half)){const k=c.dataset.item;if(k==='hero')studio.stage(c,'hero',tryOn(deskOf('me')),rdt*(LOW?2:1));else if(k){const i=k.indexOf(':');studio.stage(c,k.slice(0,i),k.slice(i+1),rdt*(LOW?2:1))}}}
  studio.flush(LOW?2:4)};

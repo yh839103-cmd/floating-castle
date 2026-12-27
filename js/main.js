@@ -179,8 +179,10 @@ function titleUpdate(dt){S.t+=dt;for(const b of S.bots)botUpdate(b,dt);for(const
 try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 newChar();enterScene(-2,true);S.foes=[];S.bots=[];refreshTitle();keyHint();addEventListener('pointerdown',()=>{if(!AC){initAudio();if(S.mode==='title')music('field')}},true);
 let last=performance.now();
-function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
- try{if(!SET.hs)hitstop=0;padTick(dt);audioTick(dt);tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
-  NET.tick(dt);draw();fpsHud();if(creating)drawPreview()}catch(err){console.error(err)}
+/* 遊戲時間跟著真實時間走：畫面慢的時候一格補算好幾小步，角色不會因為掉 FPS 而走慢 */
+function loop(now){const real=clamp((now-last)/1000,0,.25),n=Math.max(1,Math.ceil(real/.0334)),dt=real/n;last=now;
+ try{if(!SET.hs)hitstop=0;padTick(real);audioTick(real);
+  for(let i=0;i<n;i++){tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused())S.t+=dt*.3;else if(hitstop>0)hitstop-=dt;else update(dt)}
+  NET.tick(real);draw();fpsHud();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
