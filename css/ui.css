@@ -130,3 +130,5 @@ body.t3 #title svg{display:none}body.t3 #title h1{font-size:clamp(52px,8.6vw,118
 body.t3 #title .row{justify-content:flex-start}body.t3 #title p{max-width:30em}body.t3 #title #kHint{line-height:2.1}
 @media (max-height:500px){body.t3 #title{padding:10px 24px}body.t3 #title h1{font-size:46px}}
 body.t3 #title .keys{max-width:min(33em,48vw)}@media (max-height:500px){body.t3 #title .keys{font-size:12px;line-height:1.7;max-width:50vw}}
+
+#b-sw{width:64px;height:64px;right:238px;bottom:92px;font-size:14px!important;background:rgba(120,40,86,.85)!important;border-color:#ff9fd0!important;display:none}#b-sw[data-on='1'],#b-sw[data-on='2']{display:block;animation:swp .5s infinite alternate}#b-sw[data-on='2']{background:#c2447e!important}@keyframes swp{to{box-shadow:0 0 0 7px rgba(255,159,208,.28)}}

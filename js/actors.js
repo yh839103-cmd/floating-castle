@@ -15,7 +15,7 @@ function newChar(o){o=o||{};const cls=o.cls||'sword',C=CLASSES[cls];
  Object.assign(p,{r:14,hp:0,max:0,lv:1,xp:0,pts:0,cls,name:o.name||'旅人',look:o.look||{hs:0,hc:'#e9d9b0',cloak:'#14706e'},base:{...C.base},
   eq:{weapon:C.start,armor:'armor0',acc:null},bag:[C.start,'armor0'],plus:{},
   mast:{atk:{lv:1,xp:0},s1:{lv:1,xp:0},s2:{lv:1,xp:0}},gold:120,pot:3,unlocked:0,cleared:[],party:[],
-  story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[],stat:{kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0},ach:[],title:null,daily:null,tut:0});lifeInit();
+  story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[],stat:{kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0},ach:[],title:null,daily:null,tut:0,bond:0,duel:{}});lifeInit();
  resetActor();recalc();p.hp=p.max}
 function resetActor(){Object.assign(p,{face:-Math.PI/2,act:null,actT:0,actD:0,combo:0,comboT:0,stk:null,counter:0,plg:0,inv:0,buf:null,bufT:0,cd:{s1:0,s2:0,dg:0,pot:0},vx:0,vy:0,swing:null,tick:0,hitset:null,moving:false,poison:0,ptick:0,rage:0,venom:0,slow:0,jz:0,jv:0,emote:null})}
 /* 跳躍：只改變高度；離地時不會被貼地的震波掃到 */
@@ -54,7 +54,7 @@ function usePotion(){if(S.mode!=='play'||p.cd.pot>0)return;
  num(p.x,p.y-28,'+'+h,'#7dff9b');S.fx.push({k:'heal',x:p.x,y:p.y,t:0,d:.6});snd('heal')}
 
 /* ---------- 陣營 ---------- */
-function allies(){const a=S.bots.filter(b=>!b.down);if(S.mode==='play')a.push(p);return a}
+function allies(){if(S.duel)return S.mode==='play'?[p]:[];const a=S.bots.filter(b=>!b.down);if(S.mode==='play')a.push(p);return a}
 function targets(){const t=S.foes.filter(e=>e.hp>0);if(S.boss&&S.boss.hp>0)t.push(S.boss);return t}
 function nearAlly(e,range){let best=null,bd=range;for(const a of allies()){const d=dist(e,a);if(d<bd){bd=d;best=a}}return best}
 function nearest(range){let best=null,bd=range;for(const e of targets()){const d=dist(p,e)-e.r;if(d<bd){bd=d;best=e}}return best}
@@ -68,10 +68,10 @@ function arenaRules(e){if(WD.kind!=='field')return false;const A=WD.arena,d=dist
 
 /* ---------- 傷害 ---------- */
 function damageFoe(e,raw,dir,kb,src,o){
- if(e.hp<=0)return;
+ if(e.hp<=0)return;if(e.duel){raw=duelHit(e,raw,dir);if(!raw)return}
  const isP=src===p,crit=isP&&((o&&o.crit)||R()<p.crit);
  const v=Math.max(1,Math.round(raw*(crit?1.8:1)*(e.brk>0?1.35:1)*(.9+R()*.2)*(1-(e.armor||0))));
- e.hp-=v;e.flash=.12;const m=e.k==='boss'?(e.type==='vine'?0:.12):e.k==='crab'?.5:1;e.kx+=Math.cos(dir)*kb*m;e.ky+=Math.sin(dir)*kb*m;
+ e.hp-=v;e.flash=.12;const m=e.k==='boss'?(e.type==='vine'?0:e.duel?.45:.12):e.k==='crab'?.5:1;e.kx+=Math.cos(dir)*kb*m;e.ky+=Math.sin(dir)*kb*m;
  if(isP){num(e.x,e.y-e.r-6,v,crit?'#ffd75e':'#ffffff',crit);burst(e.x,e.y,crit?'#ffe27a':'#dff8ff',crit?10:5);S.shake=Math.max(S.shake,crit?7:3);onHit(e,v,crit,dir)}
  else num(e.x,e.y-e.r-6,v,'#9fd0ff',false,true);
  if(isP&&p.rage>0){const h=Math.min(Math.ceil(v*.1),p.max-p.hp);if(h>0)p.hp+=h}
@@ -104,7 +104,7 @@ function foeStatus(e,dt){if(e.stun>0)e.stun-=dt;if(e.poison>0){e.poison-=dt;e.pt
 function hurtAlly(a,dmg,dir,o){return a===p?hurtP(dmg,dir,o||{}):hurtBot(a,dmg,dir)}
 function hurtP(dmg,dir,o){
  if(p.act==='roll'&&p.actD-p.actT<.2&&S.mode==='play')perfect();
- if(p.inv>0||p.act==='roll'||p.act==='exec'||S.mode!=='play')return false;
+ if(p.inv>0||p.act==='roll'||p.act==='exec'||p.act==='duo'||S.mode!=='play')return false;
  if(p.act==='block'){const el=p.actD-p.actT;
   if(el<.22){p.inv=.4;num(p.x,p.y-30,'彈反！','#ffe27a',true);burst(p.x+Math.cos(p.face)*16,p.y+Math.sin(p.face)*16,'#ffe27a',14,200);S.shake=Math.max(S.shake,8);hitstop=.08;snd('parry');
    for(const e of targets())if(dist(e,p)<e.r+110){if(e.k==='boss'){e.t+=.9;e.flash=.2}else{e.stun=1.3;e.st='chase';e.cd=1.3}}p.stat.parries++;parryBonus();return false}
@@ -114,7 +114,7 @@ function hurtP(dmg,dir,o){
  num(p.x,p.y-26,dmg,'#ff6b6b',false);snd('hurt');
  if(o.slow){if(p.slow<=0)toast('被凍住了，移動變慢','#bfe8ff');p.slow=Math.max(p.slow,o.slow)}
  if(o.poison&&!p.res){if(p.poison<=0)toast('中毒了！喝藥水可以解毒','#c58cff');p.poison=Math.max(p.poison,o.poison)}
- if(p.hp<=0)die();return true}
+ if(p.hp<=0){if(S.duel){p.hp=1;duelEnd(false)}else die()}return true}
 function hurtBot(b,dmg,dir){if(b.down)return false;
  const v=Math.round(dmg*(b.cls==='sword'?.7:1));b.hp-=v;b.flash=.12;b.kx+=Math.cos(dir)*160;b.ky+=Math.sin(dir)*160;
  num(b.x,b.y-24,v,'#ffb07a',false,true);
@@ -240,6 +240,7 @@ function partyBot(cid,i,x,y){const c=COMP[cid],b=makeBot({name:c.n,cls:c.cls,par
 function wanderBot(x,y,lv){const cls=pick(['sword','sword','bow','heal']);return makeBot({name:pick(BOTNAMES),cls,lv,x,y,cloak:pick(BOTCLOAK),hair:pick(BOTHAIR)})}
 
 function botUpdate(b,dt){
+ if(b.spec)return specUpdate(b,dt);if(b.asst){if(b.bubble){b.bubble.t-=dt;if(b.bubble.t<=0)b.bubble=null}assistUpdate(b,dt);return}
  b.flash-=dt;b.cd-=dt;b.hcd-=dt;b.swT-=dt;if(b.bubble){b.bubble.t-=dt;if(b.bubble.t<=0)b.bubble=null}
  const kd=Math.pow(.001,dt);if(b.kx||b.ky){moveC(b,b.kx*dt,b.ky*dt);b.kx*=kd;b.ky*=kd}
  b.moving=false;const town=WD.kind==='town';
@@ -252,6 +253,7 @@ function botUpdate(b,dt){
  if(!b.party&&!b.sos&&b.hp<b.max*.3){say(b,'我先回城補給');b.down=true;burst(b.x,b.y,'#8ff7ea',12,120);S.botRespawn.push(25+R()*20);return}
  if(b.cls==='heal'&&b.hcd<=0){let low=null,lr=.8;for(const a of allies()){if(dist(a,b)<280){const r=a.hp/a.max;if(r<lr){lr=r;low=a}}}
   if(low){const h=Math.round(14+b.lv*3.5);low.hp=Math.min(low.max,low.hp+h);num(low.x,low.y-26,'+'+h,'#7dff9b');S.fx.push({k:'heal',x:low.x,y:low.y,t:0,d:.6});b.hcd=2.6;b.swT=.3}}
+ if(mateDodge(b,dt))return;
  const anchor=b.party?p:b;let t=null,bd=b.party?340:300;
  for(const e of targets()){const d=dist(anchor,e);if(d<bd){bd=d;t=e}}
  if(t&&S.mode==='play'||t&&!b.party){
@@ -329,7 +331,7 @@ function vineUpdate(b,dt){
   case 'cloudW':if(b.t<=0){for(let i=0;i<3;i++){const ang=R()*TAU,rr=R()*(A.r-80);const c=i===0?{x:b.tgt.x,y:b.tgt.y}:{x:A.x+Math.cos(ang)*rr,y:A.y+Math.sin(ang)*rr};S.clouds.push({x:c.x,y:c.y,r:70,t:0,d:6})}
     sfx(220,.5,'sine',.05);go('idle',1)}break}}
 
-function bossDefeated(b){S.slow=1.1;hitstop=.16;
+function bossDefeated(b){if(b.duel)return duelEnd(true);S.slow=1.1;hitstop=.16;
  if(b.dead)return;b.dead=true;b.hp=0;const B=BOSSES[b.type],fi=WD.fi,A=WD.arena;
  burst(b.x,b.y,'#ffcf7a',60,320);burst(b.x,b.y,'#ffffff',40,260);S.shake=18;
  snd('win');

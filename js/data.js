@@ -206,6 +206,7 @@ const NPCS={
  lia:{n:'莉亞',role:'冒險者公會櫃台',c:'#6b4a8f',like:'flower'},
  kaz:{n:'銀狐 Kaz',role:'獨行劍客',c:'#9aa3b5',like:'none'},
  tao:{n:'阿陶',role:'小攤販',c:'#7a8a3a',like:'sweet'},
+ judge:{n:'鳴叔',role:'決鬥裁判',c:'#7a3f34',like:'tea'},
  gran:{n:'葛蘭',role:'老工程師',c:'#8a6a3a',like:'tea'},
  sel:{n:'白鴉 · 賽勒',role:'留守者首領',c:'#d8d8e0',like:'none'}};
 const REL0={rin:0,mika:0,dou:0,elder:10,lia:0,kaz:0,gran:5,sel:-10};

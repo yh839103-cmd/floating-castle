@@ -388,7 +388,7 @@ function drawHUD(){
  pb.forEach((b,i)=>{const yy=y+i*34;ctx.fillStyle='rgba(10,15,30,.65)';ctx.fillRect(px,yy,130,30);ctx.font=`700 12px ${FONT}`;ctx.fillStyle=b.down?'#7a8396':b.temp?'#9fd0ff':'#7dffb0';ctx.textAlign='left';ctx.fillText(b.name+' · '+(b.cid?COMP[b.cid].role:'臨時隊友'),px+8,yy+13);
   if(b.down){ctx.fillStyle='#ff8a8a';ctx.fillText('倒下',px+92,yy+13)}bar(px+8,yy+19,114,5,b.down?0:b.hp/b.max,'#58e07a')});
  let q;if(WD.kind==='town')q='主線：'+QUESTS[p.story];
- else if(S.sos&&!S.sealed)q='救援 '+S.sos.b.name+'（剩 '+Math.ceil(S.sos.t)+' 秒）';else if(S.portal)q='走進傳送門回城';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
+ else if(S.sos&&!S.sealed)q='救援 '+S.sos.b.name+'（剩 '+Math.ceil(S.sos.t)+' 秒）';else if(S.portal)q='走進傳送門回城';else if(S.duel)q='和 '+S.duel.name+' 決鬥';else if(S.sealed)q='擊倒 '+S.boss.n;else if(S.gate)q='前往北方祭壇';else q=`擊倒怪物 ${Math.min(S.kills,S.need)}/${S.need}`;
  ctx.textAlign='right';ctx.font=`700 14px ${FONT}`;const tw=ctx.measureText(q).width;ctx.fillStyle='rgba(10,15,30,.72)';ctx.fillRect(W-14-tw-20,14,tw+20,30);ctx.fillStyle='#f2c66d';ctx.fillText(q,W-24,34);
  if(!drawMini()){
  const ms=92,mx=W-14-ms,my=52,k=ms/WD.size;

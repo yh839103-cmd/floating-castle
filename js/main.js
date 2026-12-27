@@ -1,9 +1,9 @@
 /* 百層浮城：存檔、場景切換、輸入、主迴圈 */
 const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
-const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk')};
+const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk'),sw:$('b-sw')};
 let worldT=8;
-const SAVEKEYS=['tut','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
+const SAVEKEYS=['tut','bond','duel','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -11,7 +11,7 @@ function applySave(s){
  newChar({cls:s.cls||'sword',name:s.name,look:s.look});
  for(const k of SAVEKEYS)if(s[k]!==undefined&&s[k]!==null)p[k]=s[k];
  if(s.v===1){p.story=Math.min(7,5+(s.cleared||[]).length);p.unlocked=Math.max(1,s.unlocked||1);p.rel={...REL0,rin:15}}
- p.rel={...REL0,...p.rel};if(s.tut===undefined)p.tut=(s.lv||1)>2||(s.story||0)>1?99:0;p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.stat={kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0,...(p.stat||{})};p.ach=p.ach||[];lifeInit();p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
+ p.rel={...REL0,...p.rel};p.duel=p.duel&&typeof p.duel==='object'?p.duel:{};p.bond=Number.isFinite(p.bond)?p.bond:0;if(s.tut===undefined)p.tut=(s.lv||1)>2||(s.story||0)>1?99:0;p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.stat={kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0,...(p.stat||{})};p.ach=p.ach||[];lifeInit();p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
  p.party=(p.party||[]).filter(c=>COMP[c]);p.bag=p.bag.filter(id=>ITEMS[id]);p.max=0;recalc();p.hp=p.max}
 
 function enterScene(id,title){
@@ -24,6 +24,7 @@ function enterScene(id,title){
  if(WD.kind==='town'){
   p.talked={};
   const n=WD.house?0:WD.village?4:8;for(let i=0;i<n;i++)S.bots.push(wanderBot(200+R()*(WD.size-400),300+R()*(WD.size-500),WD.village?rint(1,4):rint(2,14)));
+  if(id===0&&p.story>=5)WD.acts.push({k:'judge',n:'鳴叔',x:850,y:905,npc:'judge'});
   if(id===0&&p.story>=5&&p.rel.kaz>-50)WD.acts.push({k:'kaz',n:'銀狐 Kaz',x:880,y:400,npc:'kaz'});
   if(id===0&&(fl('tao')==='helped'||fl('tao')==='bandage'))WD.acts.push({k:'tao',n:'阿陶',x:430,y:800,npc:'tao'});
   if(id===0&&fl('he')==='left'&&!fl('heNews')){p.flags.heNews=1;chat('系統','霧沼濕地又有一名冒險者失聯了','sys')}
@@ -69,6 +70,7 @@ function interact(a){
 function press(a){if(!S||S.mode!=='play'||paused())return;
  if(a==='jump'){jump();return}
  if(a==='lock'){lockKey();return}
+ if(a==='sw'){swKey();return}
  if(a==='pot'){usePotion();return}
  if(a==='act'){if(S.fish)return fishPress();if(S.placing)return placeFurn();if(S.near)interact(S.near);return}
  p.buf=a;p.bufT=.32}
@@ -142,7 +144,7 @@ function update(dt){
  S.bots=S.bots.filter(b=>!b.down||b.party);
  S.respawn=S.respawn.map(t=>t-dt).filter(t=>{if(t<=0){spawnFoe(pick(WD.F.foes));return false}return true});
  S.botRespawn=S.botRespawn.map(t=>t-dt).filter(t=>{if(t<=0){const F=WD.F;const nb=wanderBot(WD.start.x+(R()-.5)*80,WD.start.y-40,rint(F.lv,F.lv+4));S.bots.push(nb);say(nb,'我回來了');return false}return true});
- const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0&&!brokenTick(B,dt)){if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt)}}
+ const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0&&!brokenTick(B,dt)){if(B.duel)duelUpdate(B,dt);else if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt)}}
 
  for(const s of S.shots){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.team==='e'){for(const al of allies())if(dist(s,al)<al.r+s.r){const hit=hurtAlly(al,s.dmg,s.a,{poison:s.poison,slow:s.slow});if(hit||al!==p){s.life=0;break}}}

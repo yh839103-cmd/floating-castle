@@ -1,5 +1,5 @@
 /* 百層浮城：新手指引。一次一件事，做到就換下一個；按鍵名稱會跟著鍵盤設定、手把或觸控改變 */
-const TB={up:'',atk:['攻擊','X'],s1:['技能鈕','Y'],s2:['技能鈕','RB'],jump:['跳','A'],dg:['閃避鈕','B'],lock:['鎖定','LT'],act:['互動','A']};
+const TB={up:'',atk:['攻擊','X'],s1:['技能鈕','Y'],s2:['技能鈕','RB'],jump:['跳','A'],dg:['閃避鈕','B'],lock:['鎖定','LT'],sw:['換手','R3'],act:['互動','A']};
 const TUTPAD=()=>PAD.on&&PAD.used,TUTTOUCH=()=>!TUTPAD()&&matchMedia('(pointer:coarse)').matches;
 const tk=a=>`<b>${TUTPAD()?TB[a][1]:TUTTOUCH()?TB[a][0]:keyN(BIND[a])}</b>`;
 const nearFoe=()=>!!S.boss||S.foes.some(e=>dist(e,p)<460),inFight=()=>WD.kind==='field'&&nearFoe();
@@ -12,7 +12,8 @@ const TUT=[
  {t:()=>p.cls==='sword'?`怪物快打到你時按 ${tk('dg')} 格擋，擋得準可以彈反`:`怪物快打到你時按 ${tk('dg')} 閃避，抓得準時間會變慢`,when:inFight,ok:()=>p.act==='roll'||p.act==='block'||p.counter>0},
  {t:()=>`按 ${tk('s1')} 或 ${tk('s2')} 使用技能`,when:inFight,ok:()=>p.cd.s1>0||p.cd.s2>0},
  {t:()=>p.cls==='bow'?`跳起來再按 ${tk('atk')}，射出三支箭`:`跳起來再按 ${tk('atk')}，往下重擊`,when:inFight,ok:()=>p.plg>0||p.act==='plunge'||p.act==='land'},
- {t:()=>`按 ${tk('lock')} 鎖定目標，再按一次換下一個`,when:inFight,ok:()=>!!S.lock}];
+ {t:()=>`按 ${tk('lock')} 鎖定目標，再按一次換下一個`,when:inFight,ok:()=>!!S.lock},
+ {t:()=>`打出重擊後按 ${tk('sw')}，讓隊友換手接招`,when:()=>inFight()&&S.bots.some(b=>b.party&&!b.down),ok:()=>S.swn>0||S.bots.some(b=>b.asst)}];
 let tutM=null,tutI=-1,tutHold=0,tutTxt='';
 function tutTick(dt){const el=$('tut'),i=p.tut|0;
  if(i>=TUT.length||S.mode!=='play'){if(tutTxt){tutTxt='';el.className=''}return}

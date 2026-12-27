@@ -54,7 +54,7 @@ function poise(B,v){if(B.brk>0||B.st==='intro')return;B.po=(B.po||0)+v;B.poT=3;
 function brokenTick(B,dt){if(B.poT>0)B.poT-=dt;else if(B.po>0)B.po=Math.max(0,B.po-dt*7);if(!(B.brk>0))return false;B.brk-=dt;B.kx=B.ky=0;if(B.brk<=0){B.st=B.ai==='vine'?'idle':'walk';B.t=B.wind=.5;return false}return true}
 
 /* 傷害的附加效果：頓幀、受擊反應、連擊數 */
-function onHit(e,v,crit,dir){const h=HIT;if(!h.ex)snd(e.type==='golem'||e.type==='statue'||(e.armor||0)>.3?'rock':'hit',{fin:h.fin,crit,x:e.x,y:e.y});
+function onHit(e,v,crit,dir){const h=HIT;bondUp(h.ex?15:h.fin?2:.5);if(h.fin)swOpen(1.35);if(!h.ex)snd(e.type==='golem'||e.type==='statue'||(e.armor||0)>.3?'rock':'hit',{fin:h.fin,crit,x:e.x,y:e.y});
  e.hurtT=h.fin?.34:.2;e.hurtD=dir;e.hurtK=h.fin?.42:.22;
  S.fx.push({k:'imp',x:e.x-Math.cos(dir)*e.r*.5,y:e.y-Math.sin(dir)*e.r*.5,a:dir+(R()-.5)*1.4,t:0,d:h.fin?.24:.16,s:h.fin?1.7:1,c:crit?'#ffe27a':'#dffaff'});
  if(!h.ex)hitstop=Math.max(hitstop,h.fin?.095:crit?.07:p.cls==='great'?.06:p.cls==='dagger'?.028:.042);
@@ -62,15 +62,15 @@ function onHit(e,v,crit,dir){const h=HIT;if(!h.ex)snd(e.type==='golem'||e.type==
  if(e.k==='boss'){if(e.hp>0)poise(e,h.po||3)}
  else if(e.hp>0){const tough=(e.armor||0)>.3;if(h.fin&&!tough){e.stun=Math.max(e.stun||0,.5);e.st='chase';e.cd=Math.max(e.cd,.7)}else if(e.st==='chase'&&!tough)e.stun=Math.max(e.stun||0,.1)}}
 /* 完美閃避：翻滾剛開始的瞬間躲過攻擊 */
-function perfect(){if(p.pfd)return;p.pfd=1;S.slow=Math.max(S.slow||0,1.1);p.counter=3;p.cd.dg=0;p.inv=Math.max(p.inv,.5);num(p.x,p.y-34,'完美閃避','#8ff7ea',true);S.fx.push({k:'heal',x:p.x,y:p.y,t:0,d:.5});snd('perfect');rumble(.4,160)}
-function parryBonus(){S.slow=Math.max(S.slow||0,.7);p.counter=3;p.act=null;p.actT=0;p.cd.dg=0;rumble(.9,180);if(S.boss&&S.boss.hp>0&&dist(S.boss,p)<S.boss.r+110)poise(S.boss,34)}
-function combatTick(rt){if(p.counter>0)p.counter-=rt;if(S.cine>0)S.cine-=rt;if(S.cmb&&S.cmb.t>0){S.cmb.t-=rt;S.cmb.p=Math.max(0,S.cmb.p-rt*6);if(S.cmb.t<=0)S.cmb.n=0}lockTick();
+function perfect(){if(p.pfd)return;p.pfd=1;bondUp(10);swOpen(2);S.slow=Math.max(S.slow||0,1.1);p.counter=3;p.cd.dg=0;p.inv=Math.max(p.inv,.5);num(p.x,p.y-34,'完美閃避','#8ff7ea',true);S.fx.push({k:'heal',x:p.x,y:p.y,t:0,d:.5});snd('perfect');rumble(.4,160)}
+function parryBonus(){bondUp(10);swOpen(2);S.slow=Math.max(S.slow||0,.7);p.counter=3;p.act=null;p.actT=0;p.cd.dg=0;rumble(.9,180);if(S.boss&&S.boss.hp>0&&dist(S.boss,p)<S.boss.r+110)poise(S.boss,34)}
+function combatTick(rt){duoTick(rt);duelTick(rt);if(p.counter>0)p.counter-=rt;if(S.cine>0)S.cine-=rt;if(S.cmb&&S.cmb.t>0){S.cmb.t-=rt;S.cmb.p=Math.max(0,S.cmb.p-rt*6);if(S.cmb.t<=0)S.cmb.n=0}lockTick();
  for(const e of S.foes)if(e.hurtT>0)e.hurtT-=rt;if(S.boss&&S.boss.hurtT>0)S.boss.hurtT-=rt;if(S.slow>0){for(const e of S.foes)e.flash-=rt;if(S.boss)S.boss.flash-=rt}}
 
 /* 畫面：連擊數、慢動作邊框、反擊提示 */
-function combatHud(){const c=S.cmb;
+function combatHud(){duoHud();duelHud();const c=S.cmb;
  if(S.slow>0||p.counter>0&&S.mode==='play'){const a=S.slow>0?Math.min(1,S.slow*3):.35,g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.68);g.addColorStop(0,'rgba(60,220,220,0)');g.addColorStop(1,`rgba(40,190,210,${.42*a})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
- if(c&&c.n>1){const a=clamp(c.t*2,0,1),big=H>520,x=big?W-24:W/2+60,y=big?285:H-36,k=1+c.p*.35;ctx.save();ctx.globalAlpha=a;ctx.textAlign='right';ctx.lineJoin='round';ctx.translate(x,y);ctx.scale(k,k);ctx.font='900 40px "Noto Serif TC",serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(c.n,-46,0);ctx.fillStyle=c.n>=30?'#ffb04a':c.n>=12?'#ffe27a':'#ffffff';ctx.fillText(c.n,-46,0);ctx.font=`900 17px ${FONT}`;ctx.lineWidth=4;ctx.strokeText('連擊',0,-1);ctx.fillText('連擊',0,-1);ctx.scale(1/k,1/k);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(-120,11,120,3);ctx.fillStyle='#8ff7ea';ctx.fillRect(-120*c.t/2.6,11,120*c.t/2.6,3);ctx.restore()}}
+ if(c&&c.n>1){const a=clamp(c.t*2,0,1),big=H>520,x=big?W-24:W/2+60,y=big?285:H-64,k=1+c.p*.35;ctx.save();ctx.globalAlpha=a;ctx.textAlign='right';ctx.lineJoin='round';ctx.translate(x,y);ctx.scale(k,k);ctx.font='900 40px "Noto Serif TC",serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(c.n,-46,0);ctx.fillStyle=c.n>=30?'#ffb04a':c.n>=12?'#ffe27a':'#ffffff';ctx.fillText(c.n,-46,0);ctx.font=`900 17px ${FONT}`;ctx.lineWidth=4;ctx.strokeText('連擊',0,-1);ctx.fillText('連擊',0,-1);ctx.scale(1/k,1/k);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(-120,11,120,3);ctx.fillStyle='#8ff7ea';ctx.fillRect(-120*c.t/2.6,11,120*c.t/2.6,3);ctx.restore()}}
 
 /* ---------- 手把 ---------- */
 const PAD={on:false,x:0,y:0,b:[],nav:0,used:false};
@@ -88,6 +88,6 @@ function padTick(dt){let g=null;try{g=[...(navigator.getGamepads?navigator.getGa
   if(hit(0)){const L=!optOpen&&dlg&&dlg.lines[dlg.i],e=document.activeElement;if(dlg&&!optOpen&&!(L&&L.ch&&!typer))nextLine();else if(padEls().includes(e))e.click();else padMove(0,1)}
   if(hit(1)||hit(9)&&optOpen){if(optOpen)closeOpt();else if(mapOpen)closeMap();else if(menuOpen)closeMenu()}if(hit(8)&&mapOpen)closeMap();if(hit(9)&&menuOpen)closeMenu()}
  else{if((rx||ry)&&window.R3&&R3.active)R3.turn(rx*430*dt,ry*330*dt);
-  if(hit(0))press(S.near||S.fish||S.placing?'act':'jump');if(hit(2)||hit(7))press('atk');if(hit(1))press('dg');if(hit(3))press('s1');if(hit(5))press('s2');if(hit(4)||hit(12))press('pot');if(hit(6)||hit(11))press('lock');
+  if(hit(0))press(S.near||S.fish||S.placing?'act':'jump');if(hit(2)||hit(7))press('atk');if(hit(1))press('dg');if(hit(3))press('s1');if(hit(5))press('s2');if(hit(4)||hit(12))press('pot');if(hit(6))press('lock');if(hit(11))press('sw');
   if(hit(9))openMenu(menuTabs());if(hit(8))openMap()}
  PAD.b=now}

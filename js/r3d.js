@@ -110,6 +110,7 @@ function drawP(dt){
  if(S.mode==='dead')v.once('Death_A');
  else if(A==='slash'){const L=ACTS[p.cls],a=L[p.combo%L.length],K0=p.stk,at=K0?K0.at:.4,q=pr<at?a[1]+(a[2]-a[1])*.62*Math.pow(pr/at,1.7):a[1]+(a[2]-a[1])*(.62+.38*(1-Math.pow(1-(pr-at)/(1-at),2.2)));v.pose(a[0],q,.05)}
  else if(A==='exec'){const q=clamp((pr-.28)/.3,0,1);h=pr<.56?Math.sin(clamp(pr/.56,0,1)*Math.PI*.82)*2.7:Math.max(0,1.45*(1-(pr-.56)/.09));v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':p.cls==='bow'?'1H_Ranged_Shoot':'1H_Melee_Attack_Chop',p.cls==='bow'?.05+pr*.5:.36+q*.34,.06)}
+ else if(A==='duo'){const L=ACTS[p.cls],D=S.duo,n=D?D.n:3,q=D?D.t:9,f=q>1;h=f?Math.max(0,Math.sin(clamp((q-1)/.36,0,1)*Math.PI*.9)*2.4):0;if(q>1.36)h=0;v.pose(...(f?[p.cls==='great'?'2H_Melee_Attack_Chop':p.cls==='bow'?'1H_Ranged_Shoot':'1H_Melee_Attack_Chop',p.cls==='bow'?.3:q<1.3?.36:.36+Math.min(.34,(q-1.3)*2.4)]:[L[n%L.length][0],L[n%L.length][1]+(L[n%L.length][2]-L[n%L.length][1])*((q*3.3)%1)]),.05)}
  else if(A==='plunge')v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',p.jv>0?.4:.55,.06);
  else if(A==='land')v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',.62+pr*.12,.03);
  else if(A==='rush')v.pose('1H_Melee_Attack_Stab',.2+.12*pr,.05);
@@ -125,7 +126,7 @@ function drawP(dt){
  else v.base(IDLE[p.cls]||'Idle',1);
  {const q=cine&&dlg&&cine.other(p);if(q)face=Math.atan2(q.y-p.y,q.x-p.x);place(v,p.x,p.y,face,dlg?rdt:dt,Math.max(h,p.jz||0));talkers(v,p)||v.update(dt);v.root.scale.setScalar(map.on?2.1:1)}
  flash(v,p.flash>0,p.rage>0?'#5a1c08':p.venom>0?'#2a1046':null);
- v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&A!=='exec'&&!(p.counter>0)&&S.mode==='play'&&Math.floor(S.t*20)%2);
+ v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&A!=='exec'&&A!=='duo'&&!S.duel&&!(p.counter>0)&&S.mode==='play'&&Math.floor(S.t*20)%2);
  if(p.rage>0)dec(p.x,p.y,38,{m:3,c:'#ff6a3a',pa:.6+Math.sin(S.t*12)*.2,add:true});
  if(A==='block')dec(p.x,p.y,34,{c:p.actD-p.actT<.22?'#ffe27a':'#c8e6ff',w:1,a:p.face,edge:.9,fill:.12,th:.16,h:1.1,add:true});
  return v}
@@ -136,7 +137,9 @@ function drawN(o,dt){const v=charView(o,{cls:o.cls,cloak:o.cloak,hair:o.hair,hs:
 const BT=['0','_s','steel','reed','frost','rune','sun','sting'],BA=['armor0','armor_s','hide','shell','furcoat','runeplate','sandscale'];
 function botGear(b){if(b.gear||b.cid)return;b.gear=1;const t=clamp(Math.floor((b.lv||1)/3+(b.name?b.name.length%3:0)-1),0,7),q={sword:'',great:'g_',dagger:'d_',bow:'b_'}[b.cls];if(q!=null)b.wp=Object.keys(ITEMS).find(k=>ITEMS[k].wt===b.cls&&(k.endsWith(BT[t])||BT[t]==='steel'&&k==='sword1'))||'';b.ar=BA[clamp(t,0,6)]}
 function drawB(b,dt){botGear(b);const v=charView(b,b);
- if(b.swT>0&&!b.down){const L=ACTS[b.cls]||ACTS.sword;if(!v.sw){v.sw=1;v.swi=((v.swi||0)+1)%L.length}const a=L[v.swi||0];v.pose(a[0],a[1]+(a[2]-a[1])*clamp(1-b.swT/.2,0,1),.05)}
+ if(b.asst){const q=b.asst.t,L=ACTS[b.cls]||ACTS.sword;if(b.asst.duo){const f=q>1,a=L[(S.duo?S.duo.n:0)%L.length];v.pose(...(f&&b.cls==='sword'?['1H_Melee_Attack_Chop',q<1.3?.36:.36+Math.min(.34,(q-1.3)*2.4)]:[a[0],a[1]+(a[2]-a[1])*(f?clamp((q-1)/.4,0,1):(q*3.3)%1)]),.05)}else{const a=b.cls==='sword'?ACTS.sword[3]:L[0];v.pose(a[0],a[1]+(a[2]-a[1])*clamp((q-.08)/.34,0,1),.05)}}
+ else if(b.spec){if(b.cheer>0)v.base('Cheer',1.1);else v.base('Idle',1)}
+ else if(b.swT>0&&!b.down){const L=ACTS[b.cls]||ACTS.sword;if(!v.sw){v.sw=1;v.swi=((v.swi||0)+1)%L.length}const a=L[v.swi||0];v.pose(a[0],a[1]+(a[2]-a[1])*clamp(1-b.swT/.2,0,1),.05)}
  else{v.sw=0;if(b.down)v.once('Death_A');else if(b.moving)v.base(WD.kind==='town'&&!b.party?'Walking_A':'Running_A',WD.kind==='town'&&!b.party?1.3:1.1);else v.base('Idle',1)}
  {const q=cine&&dlg&&b.cid===cine.who&&p;place(v,b.x,b.y,q?Math.atan2(q.y-b.y,q.x-b.x):b.face,dlg?rdt:dt)}talkers(v,b)||v.update(dt);flash(v,b.flash>0);v.root.visible=!hiddenBy(b);v.root.scale.setScalar(map.on?1.8:1)}
 
@@ -173,7 +176,7 @@ R3.render=()=>{
  const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022*SET.shake,tt=U.uT.value,kk=Math.min(1,dt*3.2);
  look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55+cineK*.62:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3-cineK*.26,.08,1.25);
  const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
- camDist+=((B?intro?10.5*(B.r/30):18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
+ camDist+=((B?intro?10.5*(Math.max(B.r,26)/30):B.duel?11.5:18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
  camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
  camera.lookAt(tx,ty,tz);const mapOn=map.on;if(title)titleCam();else if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
@@ -192,10 +195,10 @@ R3.render=()=>{
  if(!title)drawP(S.slow>0&&S.mode==='play'?Math.min(.05,dt*4.1):dt);
  for(const b of S.bots)drawB(b,dt);
  for(const o of NET.list)drawN(o,dt);
- for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:a.npc==='elder',eye:P.eye,skin:P.skin,glasses:P.glasses,nowpn:1});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
+ for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:a.npc==='elder',eye:P.eye,skin:P.skin,glasses:P.glasses,beard:P.beard&&a.npc!=='elder',scar:P.scar,nowpn:1});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
  for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.root.rotation.set(0,0,0);v.anim(e,S.t,dt);recoil(e,v);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
- if(B){const v=view(B,()=>makeBoss(B.type));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
+ if(B){const v=view(B,()=>makeBoss(B.type,B));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,B.duel?.9:.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
   if(B.brk>0){for(let i=0;i<5;i++){const a=S.t*3+i*TAU/5;dec(B.x+Math.cos(a)*B.r*.8,B.y+Math.sin(a)*B.r*.8,7,{m:3,c:'#ffe27a',pa:1.2,h:B.r*.105+.4,add:true})}dec(B.x,B.y,B.r+34,{c:'#ffe27a',edge:.9,fill:.08,th:.08,add:true})}}
  lockCam(rdt);
  if(!map.on&&ck<.4)marks(B);effects(dt);
@@ -227,7 +230,9 @@ function marks(B){const pu=Math.sin(S.t*5);
   if(!S.gate)dec(A.x,A.y,A.r+32,{c:'#ff5050',edge:.55+Math.sin(S.t*3)*.2,th:.03});
   if(S.sealed)dec(A.x,A.y,A.r+4,{c:'#ff9650',edge:.6,th:.03});
   if(S.portal){const P=S.portal;dec(P.x,P.y,70,{m:3,c:'#5fe0d0',pa:1,add:true});for(let i=0;i<4;i++){const f=(S.t*.6+i/4)%1;dec(P.x,P.y,34,{c:'#aefff2',edge:(1-f)*.8,th:.25,h:.1+f*3.2,add:true})}}}
+ if(B&&B.duel&&B.st==='jump'){const pr=clamp(1-B.t/B.wind,0,1);dec(B.jx,B.jy,92,{c:'#ff3c3c',fill:.2,edge:.8,pa:.28,prog:pr,th:.04})}
  if(B&&B.st.endsWith('W')){const pr=clamp(1-B.t/B.wind,0,1),C='#ff3c3c',o={c:C,fill:.2,edge:.75,pa:.28,prog:pr,th:.03};
+  if(B.duel){if(B.st==='cutW')dec(B.x,B.y,B.ci>=B.cn-1?98:86,{...o,w:1.05,a:B.face});else if(B.st==='dashW')dec(B.x,B.y,270,{...o,w:.13,a:B.face});}
   if(B.st==='swipeW')dec(B.x,B.y,B.r+120,{...o,w:1.1,a:B.face});
   else if(B.st==='sweepW')dec(B.x,B.y,B.r+190,{...o,w:1.4,a:B.face});
   else if(B.st==='chargeW')dec(B.x+Math.cos(B.cdir)*220,B.y+Math.sin(B.cdir)*220,220,{...o,m:1,ry:B.r,a:B.cdir,th:.1});
@@ -277,6 +282,7 @@ const TT={k:'title',x:1000,y:880};let tLook=null,tAt=-1e9;
 function drawTitle(dt){if(performance.now()-tAt>1500){tAt=performance.now();const s=loadSave(),l=s&&s.look||{hs:0,hc:'#e9d9b0',cloak:'#14706e'},q=s&&s.eq||{},w=ITEMS[q.weapon];tLook={cls:s&&CLASSES[s.cls]?s.cls:'sword',cloak:l.cloak,hair:l.hc,hs:l.hs,eye:l.eye||EYE0,...(s?{wp:w&&w.wt===s.cls?q.weapon:'',ar:q.armor||'',ac:q.acc||''}:{})}}
  const v=charView(TT,tLook);v.base(IDLE[tLook.cls]||'Idle',1);place(v,TT.x,TT.y,-Math.PI/2-.12,dt);v.update(rdt);const r=Math.sin(U.uT.value*1.3)*.5+Math.sin(U.uT.value*3.1)*.2;v.swy.value.x+=.05+r*.05;v.swy.value.z-=.05}
 function titleCam(){const t=U.uT.value,x=TT.x*K,z=TT.y*K,T0=R3.tc||[-.1,1.3,5.9,-5.9,5.2,-13.5,40];camera.fov=T0[6];camera.updateProjectionMatrix();camera.position.set(x+T0[0]+Math.sin(t*.13)*.35,T0[1]+Math.sin(t*.21)*.08,z+T0[2]);camera.lookAt(x+T0[3]+Math.sin(t*.13)*.2,T0[4],z+T0[5])}
+R3.talkAt=(s,b)=>{const q=scr(b.x,b.y,3+(b.h||0));if(q)talk(s,q.x,q.y)};
 function overlay(title){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(title)return;ctx.textAlign='center';ctx.lineJoin='round';
  for(const b of WD.bld){const a=scr(b.x+b.w/2,b.y+b.h,world.signH[b.k]||4);if(a&&Math.hypot(b.x+b.w/2-p.x,b.y+b.h-p.y)<420)plate(b.n,a,14)}
  for(const a of WD.acts){if(a.npc){const N=NPCS[a.npc],q=scr(a.x,a.y-18,2.75);if(q){txt(N.n,q,12,'#ffe9a8');if((a.npc==='elder'&&(p.story===0||p.story===3))||(a.npc==='tao'&&!fl('taoGift'))){q.y-=18+Math.sin(S.t*5)*3;txt('!',q,26,'#f2c66d',5)}}}
@@ -316,7 +322,7 @@ function talkers(v,o){if(!dlg||!cine||(o!==cine.a&&o!==cine.npc&&o!==p))return f
 function hiddenBy(b){if(ck<.2||!cine||b===cine.a||b===cine.npc)return false;const a=cine.pos,h=cine.head,x=b.x*K,z=b.y*K,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<1}
 
 /* ---------- 介面畫布：每幀更新立繪、展示台與圖示佇列 ---------- */
-const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0,...gearOf()};const P=PORT[w]||{};const c=COMP[w];return {cls:c?c.cls:w==='kaz'||w==='sel'?'sword':w==='gran'?'great':w==='tao'?'dagger':'heal',cloak:P.cloak||'#8a6a4a',hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:w==='elder'||w==='gran',eye:P.eye,skin:P.skin,glasses:P.glasses,scar:P.scar}};
+const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0,...gearOf()};const P=PORT[w]||{};const c=COMP[w];return {cls:c?c.cls:w==='kaz'||w==='sel'?'sword':w==='gran'||w==='judge'?'great':w==='tao'?'dagger':'heal',cloak:P.cloak||'#8a6a4a',hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:w==='elder'||w==='gran',eye:P.eye,skin:P.skin,glasses:P.glasses,scar:P.scar,beard:P.beard&&w!=='elder'}};
 /* 裝備頁點到還沒裝備的東西時先試穿 */
 const tryOn=d=>{const id=R3.try,it=ITEMS[id];if(!it)return d;if(it.slot==='weapon'){if(it.wt===p.cls)d.wp=id}else d[it.slot==='armor'?'ar':'ac']=id;return d};
 R3.studioDbg=()=>studio;R3.deskOf=deskOf;R3.icon=(cv,kind,id)=>studio&&studio.icon(cv,kind,id,kind==='npc'?deskOf(id):null);R3.spin=d=>{if(studio)studio.yaw+=d};

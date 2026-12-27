@@ -501,6 +501,7 @@ function preBoss(){const b=BOSSES[WD.F.boss],tip={golem:'衝撞前會先瞄準�
 
 /* ---------- 立繪（原創角色，程式繪製） ---------- */
 const PORT={
+ judge:{hair:'#8c8a90',hs:3,eye:'#6a5030',cloak:'#7a3f34',skin:'#d8a988',scar:1},
  rin:{hair:'#2a2224',hs:2,eye:'#b03040',cloak:'#a8324a',skin:'#f2d2b6'},
  mika:{hair:'#e8b04a',hs:1,eye:'#3a6ad0',cloak:'#4a6fd1',skin:'#f6dcc4'},
  dou:{hair:'#c98a5a',hs:4,eye:'#3a8a5a',cloak:'#e8e2d6',skin:'#f4d8c0'},
@@ -597,6 +598,7 @@ function talkNPC(id){
  if(id==='tao'){if(!fl('taoGift')){p.flags.taoGift=1;const n=fl('tao')==='helped'?3:1;p.pot+=n;
    return runDialog([{who:'tao',t:'是你！我在鎮上開了個小攤。'+(n>1?'上次那瓶藥水，我一直記得。':'上次謝謝你幫我包紮。'),ex:'smile',mood:'warm'},{who:'tao',t:'這些藥水給你，算我請客！'}],()=>toast('獲得 藥水 ×'+n,'#7dff9b'))}
   return runDialog([{who:'tao',t:pick(['今天也要活著回來喔！','聽說第三層冷得要命，多穿點。','等城落地，我要回去種田。']),ex:'smile'}])}
+ if(id==='judge')return duelMenu();
  chatWith(id)}
 function storyOnGate(){if(WD.fi===-2&&p.story===1)setStory(2)}
 function storyOnBoss(fi){

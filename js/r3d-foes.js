@@ -102,4 +102,17 @@ class KazFoe{constructor(){this.c=new Char({cls:'sword',cloak:'#9aa3b5',hair:'#d
  anim(e,t,dt){Bunny.prototype.move.call(this,e,dt);const c=this.c;if(e.st==='wind')c.pose('1H_Melee_Attack_Slice_Horizontal',.1,.06);else if(e.st==='lunge')c.pose('1H_Melee_Attack_Stab',.3,.05);else if(this.mv>.3)c.base('Running_A',1.2);else c.base('Idle',1);this.root.position.set(e.x*K,0,e.y*K);let d=(e.face-this.ang)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;this.ang+=d*Math.min(1,dt*12);this.root.rotation.y=Math.PI/2-this.ang;c.update(dt)}
  dispose(){this.c.dispose()}}
 export const makeFoe=k=>k==='rabbit'?new Bunny(false):k==='wolf'||k==='snowwolf'?new Wolf(k):k==='kaz'?new KazFoe():new Slime(k==='slime'?'#6cc654':'#8a7ad0');
-export const makeBoss=k=>k==='golem'?new Golem():new King();
+/* 決鬥對手：和玩家同一套骨架 */
+const DA={sword:[['1H_Melee_Attack_Slice_Horizontal',.12,.5],['1H_Melee_Attack_Slice_Diagonal',.26,.6],['1H_Melee_Attack_Stab',.12,.5],['1H_Melee_Attack_Chop',.34,.72]],great:[['2H_Melee_Attack_Slice',.2,.6],['2H_Melee_Attack_Chop',.24,.7]],dagger:[['Dualwield_Melee_Attack_Slice',.38,.55],['Dualwield_Melee_Attack_Slice',.55,.78],['Dualwield_Melee_Attack_Chop',.24,.62]],bow:[['1H_Ranged_Shoot',.05,.5]],heal:[['Spellcast_Shoot',.15,.6]]};
+class Duelist{constructor(L){this.c=new Char(L);this.cls=L.cls;this.root=this.c.root;this.mat=this.c.mat;this.ang=Math.PI/2}
+ anim(e,t,dt){const c=this.c,L=DA[this.cls]||DA.sword,q=e.wind?Math.min(1,Math.max(0,1-e.t/e.wind)):0,s=e.st,two=this.cls==='great';let face=e.face;
+  if(e.brk>0||s==='ko')c.base('Sit_Floor_Idle',1);else if(s==='intro'){if(q>.45&&q<.8)c.pose(two?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',.3+.06*Math.sin(q*30),.18);else c.base(two?'2H_Melee_Idle':'Idle',1)}
+  else if(s==='cheer')c.base('Cheer',1);
+  else if(s==='cutW'||s==='cut'){const a=L[(s==='cutW'?e.ci:e.ci-1)%L.length];c.pose(a[0],s==='cutW'?a[1]+(a[2]-a[1])*.5*q*q:a[1]+(a[2]-a[1])*(.55+.45*q),.05)}
+  else if(s==='shotW')c.pose('1H_Ranged_Shoot',.05+q*.3,.08);else if(s==='dashW')c.pose('1H_Melee_Attack_Stab',.12*q,.1);else if(s==='dash')c.pose('1H_Melee_Attack_Stab',.26,.05);
+  else if(s==='jumpW')c.pose('Jump_Full_Short',.14*q,.1);else if(s==='jump')c.pose(two?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',q<.7?.36:.36+(q-.7)*1.2,.08);
+  else if(s==='guard')c.pose('Blocking',.3,.07);else if(s==='roll'){c.pose('Dodge_Forward',.05+q*.9,.04);face=e.ra}else if(s==='stag')c.pose('Blocking',.7,.06);
+  else if(e.moving)c.base('Running_A',1);else c.base(two?'2H_Melee_Idle':'Idle',1);
+  this.root.position.set(e.x*K,(e.h||0),e.y*K);let d=(face-this.ang)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;this.ang+=d*Math.min(1,dt*15);this.root.rotation.y=Math.PI/2-this.ang;c.update(dt)}
+ dispose(){this.c.dispose()}}
+export const makeBoss=(k,b)=>b&&b.duel?new Duelist(b.look):k==='golem'?new Golem():new King();
