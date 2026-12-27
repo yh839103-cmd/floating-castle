@@ -1,8 +1,8 @@
 /* 百層浮城：共用的 uniform、貼圖、天空與材質（岩石地形、道具、樹葉、草） */
 import * as T from './vendor/three.js';
-export const U={uT:{value:0},uPS:{value:new T.Vector3()},uPd:{value:-99},uRage:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uGlow:{value:new T.Color()},uFogD:{value:.01},uNoise:{value:null},uSplat:{value:null},uHgt:{value:null},uDom:{value:new T.Vector4()},uC:{value:new T.Vector3()},uWalk:{value:new T.Vector3()},uCloudY:{value:-14},uGrass:{value:new T.Vector3(1,1,1)},uWind:{value:1}};
+export const U={uT:{value:0},uPS:{value:new T.Vector3()},uPd:{value:-99},uRage:{value:0},uSunD:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uGlow:{value:new T.Color()},uFogD:{value:.01},uNoise:{value:null},uSplat:{value:null},uHgt:{value:null},uDom:{value:new T.Vector4()},uC:{value:new T.Vector3()},uWalk:{value:new T.Vector3()},uCloudY:{value:-14},uGrass:{value:new T.Vector3(1,1,1)},uWind:{value:1},uDusk:{value:0},uWet:{value:1},uCutB:{value:new T.Vector4()},uCutK:{value:0}};
 export const TEX={};export const OPT={low:false}; // low：手機用的精簡材質與模型
-export async function loadTex(base,aniso){await Promise.all(['rock','rock_n','grass','grass_n','dirt','dirt_n','stone','stone_n','noise','arena','arena_n','arena_m','leaf'].map(n=>new Promise((ok,no)=>new T.TextureLoader().load(new URL(n+'.webp',base).href,t=>{t.wrapS=t.wrapT=/arena|leaf/.test(n)?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=aniso;if(!/_n$|_m$|noise/.test(n))t.colorSpace=T.SRGBColorSpace;TEX[n]=t;ok()},undefined,()=>no(Error('tex '+n))))));U.uNoise.value=TEX.noise}
+export async function loadTex(base,aniso){await Promise.all(['rock','rock_n','grass','grass_n','dirt','dirt_n','stone','stone_n','noise','arena','arena_n','arena_m','leaf','wood','wood_n','plaster','plaster_n','tile','tile_n','cobble','cobble_n'].map(n=>new Promise((ok,no)=>new T.TextureLoader().load(new URL(n+'.webp',base).href,t=>{if(OPT.low&&t.image.width>1024&&!/arena/.test(n)){const c=document.createElement('canvas');c.width=c.height=1024;c.getContext('2d').drawImage(t.image,0,0,1024,1024);t=new T.CanvasTexture(c)}t.wrapS=t.wrapT=/arena|leaf/.test(n)?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=aniso;if(!/_n$|_m$|noise/.test(n))t.colorSpace=T.SRGBColorSpace;TEX[n]=t;ok()},undefined,()=>no(Error('tex '+n))))));U.uNoise.value=TEX.noise}
 
 /* ---------- 天空：畫天空、霧的顏色、環境反射都用同一組 ---------- */
 export const SKY=`uniform vec3 uSunD,uSunC,uZen,uHor,uGlow;uniform float uRage,uT;uniform sampler2D uNoise;
@@ -32,7 +32,8 @@ export function cloudSea(cx,cz){const g=new T.PlaneGeometry(900,900,220,220).rot
  gl_FragColor=vec4(c,1.);}`}));m.position.set(cx,U.uCloudY.value,cz);m.frustumCulled=false;return m}
 
 /* ---------- 材質 ---------- */
-const CUT=`{float dd=distance(gl_FragCoord.xy,uPS.xy)/uPS.z;if(dd<1.&&vViewPosition.z<uPd-1.1){vec2 q=floor(mod(gl_FragCoord.xy,4.));float t=mod(q.x*5.+q.y*7.+q.x*q.y*3.,16.)/16.;if(t<1.08-dd*dd)discard;}}`;
+const CUT=`{float dd=distance(gl_FragCoord.xy,uPS.xy)/uPS.z;if(dd<1.&&vViewPosition.z<uPd-1.1){vec2 q=floor(mod(gl_FragCoord.xy,4.));float t=mod(q.x*5.+q.y*7.+q.x*q.y*3.,16.)/16.;if(t<1.08-dd*dd)discard;}
+ if(uCutK>0.&&vWP.y>.06&&vWP.x>uCutB.x&&vWP.z>uCutB.y&&vWP.x<uCutB.z&&vWP.z<uCutB.w){vec2 q=floor(mod(gl_FragCoord.xy,4.));if(mod(q.x*5.+q.y*7.+q.x*q.y*3.,16.)/16.<uCutK)discard;}}`;
 const WN=`vec3 tn(sampler2D t,vec2 u){return texture2D(t,u).xyz*2.-1.;}
 vec3 triC(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.zy*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}
 vec3 triN(sampler2D t,vec3 p,vec3 w,vec3 N,float s,float k){vec2 a=tn(t,p.zy*s).xy*k,b=tn(t,p.xz*s).xy*k,c=tn(t,p.xy*s).xy*k;return normalize(N+vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z);}
@@ -44,12 +45,12 @@ const world=s=>{s.vertexShader='varying vec3 vWP,vWN;\n'+s.vertexShader.replace(
  #endif
  vWP=(modelMatrix*q).xyz;vWN=normalize(mat3(modelMatrix)*nn);}`)};
 const patch=(m,key,f)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,m.userData.u||{});f(s)};m.customProgramCacheKey=()=>key;return m};
-const HEAD='varying vec3 vWP,vWN;uniform vec3 uPS;uniform float uPd,uRage,uT;uniform sampler2D uNoise;\n'+WN;
+const HEAD='varying vec3 vWP,vWN;uniform vec3 uPS;uniform vec4 uCutB;uniform float uCutK,uPd,uRage,uT;uniform sampler2D uNoise;\n'+WN;
 
 /* 地形、岩石、石砌：mode ground=草地＋岩壁＋路徑、rock=岩石長草、stone=石磚長苔 */
-export function groundMat(mode){const m=new T.MeshStandardMaterial({roughness:1,envMapIntensity:.7});m.side=mode==='ground'?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;const A=mode==='stone'?'stone':'rock';
+export function groundMat(mode,town){const m=new T.MeshStandardMaterial({roughness:1,envMapIntensity:.7});m.side=mode==='ground'?T.DoubleSide:T.FrontSide;m.shadowSide=T.DoubleSide;const A=mode==='stone'?'stone':'rock';
  m.userData.u={tG:{value:TEX.grass},tGn:{value:TEX.grass_n},tD:{value:TEX.dirt},tDn:{value:TEX.dirt_n},tR:{value:TEX[A]},tRn:{value:TEX[A+'_n']}};
- return patch(m,'g-'+mode,s=>{world(s);s.fragmentShader=HEAD+`uniform sampler2D tG,tGn,tD,tDn,tR,tRn,uSplat;uniform vec3 uGrass;uniform vec4 uDom;vec3 gN;float gR;\n`+s.fragmentShader
+ return patch(m,'g-'+mode+(town?'t':''),s=>{world(s);s.fragmentShader=HEAD+`uniform sampler2D tG,tGn,tD,tDn,tR,tRn,uSplat;uniform float uWet;uniform vec3 uGrass;uniform vec4 uDom;vec3 gN;float gR;\n`+s.fragmentShader
   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT.replace('if(dd<1.&&','if(vWP.y>.5&&dd<1.&&'))
   .replace('#include <map_fragment>',`{vec3 N=normalize(vWN);vec3 p=vWP;vec3 w=tw(N);float n1=texture2D(uNoise,p.xz*.021).r,n2=texture2D(uNoise,p.xz*.11).g;
   float rs=${mode==='stone'?'.36':'.13'};vec3 rk=triC(tR,p,w,rs);${mode==='stone'||OPT.low?'':'rk=mix(rk,triC(tR,p+7.,w,rs*.31),.45);'}rk*=mix(vec3(.82,.84,.95),vec3(1.16,1.06,.9),texture2D(uNoise,vec2(p.y*.05,(p.x+p.z)*.012)).r);
@@ -58,7 +59,10 @@ export function groundMat(mode){const m=new T.MeshStandardMaterial({roughness:1,
   g*=uGrass;float gk;vec4 sp=vec4(0.);
   ${mode==='ground'?`sp=texture2D(uSplat,(p.xz-uDom.xy)*uDom.zw);gk=smoothstep(.66,.84,N.y+(n2-.5)*.3);`:mode==='rock'?`gk=smoothstep(.62,.86,N.y+(n2-.5)*.55)*smoothstep(-9.,-3.,p.y);g=mix(g,vec3(.16,.2,.05)*(.6+n2),.5);`:`gk=smoothstep(.55,.72,n1*.6+n2*.35+N.y*.17+step(p.y,-.6)*.12-.06);g=vec3(.13,.17,.05)*(.5+n2);`}
   vec3 c=mix(rk,g,gk);gN=normalize(mix(rn,gn,gk));gR=mix(.86,.97,gk);
-  ${mode==='ground'?`float pk=smoothstep(.32,.68,sp.r+(n2-.5)*.45);vec3 dc=${OPT.low?'texture2D(tD,p.xz*.26).rgb':'mix(texture2D(tD,p.xz*.3).rgb,texture2D(tD,p.zx*.12).rgb,.35)'}*vec3(.98,1.05,.88);dc=mix(dc,vec3(dot(dc,vec3(.33)))*vec3(1.12,.98,.72),.45);c=mix(c,dc,pk*step(.5,N.y));${OPT.low?'':'gN=normalize(mix(gN,N+vec3(tn(tDn,p.xz*.3).x,0.,tn(tDn,p.xz*.3).y)*.8,pk));'}c*=1.-sp.b*.62;`:''}
+  ${mode==='ground'?`float pk=smoothstep(.32,.68,sp.r+(n2-.5)*.45);${town?`vec4 cn=texture2D(tDn,p.xz*.156);float ch=cn.b,far=smoothstep(9.,30.,length(vViewPosition));pk=smoothstep(.40,.60,sp.r+(ch-.55)*.55*(1.-far*.6)+(n2-.5)*.22);vec3 dc=texture2D(tD,p.xz*.156).rgb*(.8+.4*n1);dc*=mix(vec3(1.),vec3(1.06,1.,.9),n2);dc=mix(dc,vec3(.2,.27,.1),smoothstep(.62,.8,n1*.65+(1.-ch)*.45)*.4);
+   vec2 cb=(cn.xy*2.-1.)*.95${OPT.low?'':'+(texture2D(tRn,p.xz*1.1).xy*2.-1.)*.28*(1.-far)'};
+   float wet=smoothstep(.61,.69,texture2D(uNoise,p.xz*.036+.13).r*.8+texture2D(uNoise,p.xz*.13).r*.2+(1.-ch)*.12)*pk*step(.5,N.y)*uWet;c=mix(c,dc,pk*step(.5,N.y));gN=normalize(mix(gN,N+vec3(cb.x,0.,cb.y),pk));gR=mix(gR,.8-.12*ch,pk);
+   c*=mix(1.,.52,wet);float pud=smoothstep(.45,1.,wet);vec2 rp=vec2(texture2D(uNoise,p.xz*.5+uT*.03).r-texture2D(uNoise,p.xz*.5+.02+uT*.03).r,texture2D(uNoise,p.zx*.5-uT*.03).g-texture2D(uNoise,p.zx*.5+.02-uT*.03).g);gN=normalize(mix(gN,vec3(rp.x*.25,1.,rp.y*.25),pud*.94));gR=mix(gR,.045,pud);c*=1.-sp.b*.55;`:`vec3 dc=${OPT.low?'texture2D(tD,p.xz*.26).rgb':'mix(texture2D(tD,p.xz*.3).rgb,texture2D(tD,p.zx*.12).rgb,.35)'}*vec3(.98,1.05,.88);dc=mix(dc,vec3(dot(dc,vec3(.33)))*vec3(1.12,.98,.72),.45);c=mix(c,dc,pk*step(.5,N.y));${OPT.low?'':'gN=normalize(mix(gN,N+vec3(tn(tDn,p.xz*.3).x,0.,tn(tDn,p.xz*.3).y)*.8,pk));'}c*=1.-sp.b*.62;`}`:''}
   diffuseColor.rgb*=c;}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;')
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(gN*(gl_FrontFacing?1.:-1.),0.)).xyz);')})}
@@ -73,6 +77,15 @@ export function arenaMat(R){const m=new T.MeshStandardMaterial({roughness:.9,env
   s.vertexShader='varying vec2 vA;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvA=position.xz/${(2*R).toFixed(3)}+.5;`)})}
 
 /* 房屋與道具：頂點上色，加上細節凹凸與灰塵，讓素色面不死板 */
+/* 起始之鎮的高清材質：木、灰泥、瓦、布、金屬、玻璃；uv 以公尺為單位，再加上牆腳的青苔與雨痕 */
+export function hdMat(k){const M={wood:['wood',.72,0],plas:['plaster',.9,0],trim:['plaster',.85,0],tile:['tile',.74,0]}[k],m=new T.MeshStandardMaterial({vertexColors:true,envMapIntensity:.85,roughness:M?M[1]:k==='metal'?.38:k==='glass'?.06:k==='cloth'?.95:.55,metalness:k==='metal'?.75:0,side:T.FrontSide});
+ if(M){m.map=TEX[M[0]];if(!OPT.low){m.normalMap=TEX[M[0]+'_n'];m.normalScale.set(k==='trim'?.6:1,k==='trim'?-.6:-1)}}m.shadowSide=T.DoubleSide;m.polygonOffset=k==='glass';m.polygonOffsetFactor=-1;
+ return patch(m,'hd-'+k,s=>{world(s);if(k==='glass'){s.vertexShader='varying vec2 vG;varying float vGk;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvG=uv;vGk=color.r;')}
+  s.fragmentShader=HEAD+'\n'+(k==='glass'?'varying vec2 vG;varying float vGk;uniform float uDusk;\n':'')+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT)
+  .replace('#include <color_fragment>','#include <color_fragment>\n'+(k==='glass'?`{float e=abs(vG.x-.5)+.035*sin(vG.y*9.),cu=smoothstep(.27,.31,e-.10*vG.y),fo=.75+.25*sin(vG.x*95.);diffuseColor.rgb=mix(vec3(.035,.045,.06),vec3(.62,.53,.40)*fo,cu*.8);}`:
+   `{float a=texture2D(uNoise,vec2(vWP.x+vWP.z*.6,vWP.y*1.1+vWP.z*.7)*.21).r,b=texture2D(uNoise,vec2((vWP.x+vWP.z)*.9,vWP.y*.09)).g;diffuseColor.rgb*=.86+.28*a;`+(k==='plas'||k==='trim'?`float ft=smoothstep(1.25,.25,vWP.y+a*.9);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.63,.46),ft*.75);diffuseColor.rgb*=1.-.16*smoothstep(.5,.75,b);`:k==='tile'?`vec2 tq=vMapUv*vec2(2.,1.3);float mo=smoothstep(.5,.66,texture2D(uNoise,tq*.16).r*.6+texture2D(uNoise,tq*.9).g*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.08,.025),mo*.5);`:k==='wood'?`diffuseColor.rgb*=vec3(1.6,1.74,1.9)*(1.-.2*smoothstep(.5,.8,b));`:'')+'}'));
+  if(k==='cloth')s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','diffuseColor.rgb*=.84+.3*texture2D(uNoise,vec2((vWP.x+vWP.z)*1.1,vWP.y*.7+vWP.z*.2)).r;\n#include <roughnessmap_fragment>');
+  if(k==='glass')s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','{float e=abs(vG.x-.5),cu=smoothstep(.27,.33,e-.10*vG.y);totalEmissiveRadiance+=vec3(1.,.56,.22)*(.35+1.1*pow(max(0.,1.-length((vG-vec2(.5,.45))*vec2(1.,.8))),2.))*mix(1.,.5+.22*sin(vG.x*95.),cu)*uDusk*step(.62,vGk)*1.25;}')})}
 export function propMat(o){return patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.7,...o}),'prop',s=>{world(s);s.fragmentShader=HEAD+'uniform sampler2D tRn;vec3 gN;\n'+s.fragmentShader
   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT)
   .replace('#include <color_fragment>',`#include <color_fragment>\n{vec3 N=normalize(vWN),w=tw(N);float a=triC(uNoise,vWP,w,.55).g,b=triC(uNoise,vWP,w,.13).r;diffuseColor.rgb*=(.7+.42*a)*(.78+.42*b);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.12,.035),smoothstep(.52,.8,b*.7+a*.3+.3*max(N.y,0.))*.5);vec3 e=vec3(.03,0.,0.);gN=normalize(N+(a-vec3(triC(uNoise,vWP+e.xyy,w,.55).g,triC(uNoise,vWP+e.yxy,w,.55).g,triC(uNoise,vWP+e.yyx,w,.55).g))*1.6);}`)

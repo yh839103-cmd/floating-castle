@@ -4,7 +4,7 @@
 import * as T from './vendor/three.js';
 import {loadModels,Char,tint,merge} from './r3d-models.js';
 import {makeFoe,makeBoss} from './r3d-foes.js';
-import {buildWorld} from './r3d-world.js';
+import {buildWorld,townDusk,townTheme} from './r3d-world.js';
 
 import {U,OPT,loadTex,skyMesh} from './r3d-mat.js';
 import {Post} from './r3d-post.js';
@@ -13,7 +13,7 @@ import {buildDio,dioTheme} from './r3d-map.js';
 
 const K=1/25,SCENES=[0,1,-1,-2];
 let pref=new URLSearchParams(location.search).get('gfx');try{pref=pref||localStorage.getItem('fc.gfx')}catch(e){}
-const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3},LN=['流暢','中','高','極致'];
+const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3,max:4},LN=['流暢','中','高','極致','超高清'];
 let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=lv<2&&(TOUCH||pref==='low');OPT.low=LOW;
 const gl=document.getElementById('gl');
 const R3=window.R3={ready:false,failed:false,active:false,yaw:0,pitch:.5,zoom:1,low:LOW};
@@ -36,14 +36,15 @@ try{
  gl.addEventListener('webglcontextlost',e=>{e.preventDefault();R3.ready=false});
  gl.addEventListener('webglcontextrestored',()=>{curWD=null;R3.ready=true});
  addEventListener('resize',size);size();setLv(lv,true);
- Promise.all([loadModels(new URL('../assets/models.bin',import.meta.url)),loadTex(new URL('../assets/tex/',import.meta.url),Math.min(8,rd.capabilities.getMaxAnisotropy()))]).then(()=>{U.uSunC.value.set('#ffd6a0').multiplyScalar(3);U.uHor.value.set('#c9c0c8');initFx();window.__IT=ITEMS;studio=new Studio(rd,gl);R3.ready=true}).catch(fail);
+ Promise.all([loadModels(new URL('../assets/models.bin',import.meta.url)),loadTex(new URL('../assets/tex/',import.meta.url),Math.min(LOW?4:16,rd.capabilities.getMaxAnisotropy()))]).then(()=>{U.uSunC.value.set('#ffd6a0').multiplyScalar(3);U.uHor.value.set('#c9c0c8');initFx();window.__IT=ITEMS;studio=new Studio(rd,gl);R3.ready=true}).catch(fail);
 }catch(e){fail(e)}
 function fail(e){console.error('3D 無法啟動，改用 2D',e);R3.failed=true}
-function size(){const d=Math.min([1,1.25,1.5,2][lv],devicePixelRatio||1)*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(post)post.size(gl.width,gl.height)}
+function size(){const pr=devicePixelRatio||1,d=(lv>3?Math.min(3,Math.max(pr,1)*1.5):Math.min([1,1.25,1.5,2][lv],pr))*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(post)post.size(gl.width,gl.height)}
 
 /* 畫質：0 流暢、1 中、2 高、3 極致。自動模式太慢會往下調，按 G 可手動切換 */
-function setLv(n,quiet){lv=n;res=1;post.q={ao:n>0?1:0,vol:[0,10,16,24][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
-R3.gfx=()=>{auto=false;setLv((lv+1)%4);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
+function setLv(n,quiet){lv=n;res=1;post.q={ao:n>0?1:0,vol:[0,10,16,24,32][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
+R3.gfx=()=>{auto=false;setLv((lv+1)%5);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
+R3.sky=()=>townSky(true);R3.cut=()=>U.uCutK.value;R3.dusk=()=>duskK;R3.camPos=()=>camera.position.toArray();
 R3.setGfx=n=>{auto=n<0;if(n<0)setLv(TOUCH?0:3,true);else setLv(n,true);try{n<0?localStorage.removeItem('fc.gfx'):localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
 Object.defineProperties(R3,{lv:{get:()=>lv},auto:{get:()=>auto}});
 let ft=0,fn=0,lastNow=0;
@@ -141,13 +142,16 @@ function drawB(b,dt){botGear(b);const v=charView(b,b);
  else if(b.spec){if(b.cheer>0)v.base('Cheer',1.1);else v.base('Idle',1)}
  else if(b.swT>0&&!b.down){const L=ACTS[b.cls]||ACTS.sword;if(!v.sw){v.sw=1;v.swi=((v.swi||0)+1)%L.length}const a=L[v.swi||0];v.pose(a[0],a[1]+(a[2]-a[1])*clamp(1-b.swT/.2,0,1),.05)}
  else{v.sw=0;if(b.down)v.once('Death_A');else if(b.moving)v.base(WD.kind==='town'&&!b.party?'Walking_A':'Running_A',WD.kind==='town'&&!b.party?1.3:1.1);else v.base('Idle',1)}
- {const q=cine&&dlg&&b.cid===cine.who&&p;place(v,b.x,b.y,q?Math.atan2(q.y-b.y,q.x-b.x):b.face,dlg?rdt:dt)}talkers(v,b)||v.update(dt);flash(v,b.flash>0);v.root.visible=!hiddenBy(b);v.root.scale.setScalar(map.on?1.8:1)}
+ {const q=cine&&dlg&&b.cid===cine.who&&p;place(v,b.x,b.y,q?Math.atan2(q.y-b.y,q.x-b.x):b.face,dlg?rdt:dt)}talkers(v,b)||v.update(dt);flash(v,b.flash>0);v.root.visible=!hiddenBy(b)&&!nearCam(v);v.root.scale.setScalar(map.on?1.8:1)}
 
 /* ---------- 每幀 ---------- */
 function reset(){for(const v of views.values()){scene.remove(v.root);v.dispose&&v.dispose()}views.clear();for(const d of dying)scene.remove(d.root);dying.length=0}
 function envOf(gc){const es=new T.Scene(),em=skyMesh(true);es.add(em);const gd=new T.Mesh(new T.CircleGeometry(300,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:gc}));gd.position.y=-14;es.add(gd);const pg=new T.PMREMGenerator(rd),old=envRT;U.uNoise.value.needsUpdate=false;envRT=pg.fromScene(es,.02,.1,600);scene.environment=envRT.texture;pg.dispose();if(old)old.dispose();em.geometry.dispose();gd.geometry.dispose();}
 function themeOn(t){U.uSunD.value.set(...t.dir).normalize();sun.color.set(t.sun);U.uSunC.value.set(t.sun).multiplyScalar(t.sunK);U.uZen.value.set(t.zen);U.uHor.value.set(t.hor);U.uGlow.value.set(t.glow);U.uFogD.value=t.fog;U.uRage.value=0}
-function enter(){reset();if(world){scene.remove(world.root);world.dispose()}
+let pull=1,duskK=0,duskT=0;const isTown=()=>WD.fi===0&&!WD.house;
+/* 起始之鎮的日夜：慢慢換光，反射環境每隔一小段才重算 */
+function townSky(now){if(!isTown()||!world)return;const k=townDusk(SET.tod);if(now||Math.abs(k-duskK)>.015&&performance.now()-duskT>900||k!==duskK&&(k===0||k===1)&&performance.now()-duskT>900){duskK=k;duskT=performance.now();U.uDusk.value=k;Object.assign(world.theme,townTheme(k));themeOn(world.theme);envOf('#54503a')}}
+function enter(){reset();U.uDusk.value=duskK=isTown()?townDusk(SET.tod):0;if(world){scene.remove(world.root);world.dispose()}
  world=buildWorld(WD,{K,lod:LOW?1:2});scene.add(world.root);const t=world.theme,D=U.uSunD.value.set(...t.dir).normalize();
  sun.color.set(t.sun);U.uSunC.value.set(t.sun).multiplyScalar(t.sunK);U.uZen.value.set(t.zen);U.uHor.value.set(t.hor);U.uGlow.value.set(t.glow);U.uFogD.value=t.fog;U.uRage.value=0;
  envOf(WD.village?'#4d5a34':'#54503a');
@@ -176,8 +180,9 @@ R3.render=()=>{
  const B=S.boss&&S.boss.hp>0?S.boss:null,intro=B&&B.st==='intro',sh=S.shake*.022*SET.shake,tt=U.uT.value,kk=Math.min(1,dt*3.2);
  look3+=((intro?1:0)-look3)*(intro?.2:kk);bPitch+=((B&&!intro?1:0)-bPitch)*kk;const ry=B?R3.yaw+look3*.55+cineK*.62:R3.yaw,pi=clamp(R3.pitch-bPitch*.05-look3*.3-cineK*.26,.08,1.25);
  const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
- camDist+=((B?intro?10.5*(Math.max(B.r,26)/30):B.duel?11.5:18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
- camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
+ camDist+=((B?intro?10.5*(Math.max(B.r,26)/30):B.duel?11.5:18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);let cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
+ if(isTown()){let q=1;const hit=q=>WD.bld.some(b=>{const x=tx+Math.sin(ry)*cp*q,y=ty+cy*q,z=tz+Math.cos(ry)*cp*q;return y<9.6&&x>b.x*K-.75&&x<(b.x+b.w)*K+.75&&z>b.y*K-.75&&z<(b.y+b.h)*K+.8});for(q=.2;q<1&&!hit(q+.04);q+=.04);if(q<.99)q=Math.max(.42,q-.03);else q=1;pull+=(q-pull)*(dt?Math.min(1,dt*(q<pull?14:3)):1)}else pull=1;cp*=pull;cy*=pull;
+ camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0,cutB=null;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(isTown()){if(ix>.3&&iy>.3&&P.y<10){cutB=b;U.uCutB.value.set(b.x*K-.95,b.y*K-.95,(b.x+b.w)*K+.95,(b.y+b.h)*K+1.3)}}else if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}U.uCutK.value=clamp(U.uCutK.value+(cutB?1:-1)*rdt*6,0,1);ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
  camera.lookAt(tx,ty,tz);const mapOn=map.on;if(title)titleCam();else if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
  const ex=mapOn?Math.min(62,map.d*.62):LOW?17:30;{const c=sun.shadow.camera;if(c.right!==ex){c.left=c.bottom=-ex;c.right=c.top=ex;c.updateProjectionMatrix()}}const sx=mapOn?map.x:fx-Math.sin(ry)*ex*.42,sz=mapOn?map.z:fz-Math.cos(ry)*ex*.42;
@@ -195,17 +200,17 @@ R3.render=()=>{
  if(!title)drawP(S.slow>0&&S.mode==='play'?Math.min(.05,dt*4.1):dt);
  for(const b of S.bots)drawB(b,dt);
  for(const o of NET.list)drawN(o,dt);
- for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:a.npc==='elder',eye:P.eye,skin:P.skin,glasses:P.glasses,beard:P.beard&&a.npc!=='elder',scar:P.scar,nowpn:1});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1)}
+ for(const a of WD.acts)if(a.npc){const N=NPCS[a.npc],P=PORT[a.npc]||{},o=a,v=charView(a,{cls:'heal',cloak:N.c,hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:a.npc==='elder',eye:P.eye,skin:P.skin,glasses:P.glasses,beard:P.beard&&a.npc!=='elder',scar:P.scar,nowpn:1});v.base('Idle',1);place(v,a.x,a.y-18,title?Math.PI/2:angTo(o,p),dt*.3);talkers(v,a)||v.update(dt);v.root.scale.setScalar(map.on?2:1);v.root.visible=!nearCam(v)}
  for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.root.rotation.set(0,0,0);v.anim(e,S.t,dt);recoil(e,v);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
  if(B){const v=view(B,()=>makeBoss(B.type,B));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,B.duel?.9:.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
   if(B.brk>0){for(let i=0;i<5;i++){const a=S.t*3+i*TAU/5;dec(B.x+Math.cos(a)*B.r*.8,B.y+Math.sin(a)*B.r*.8,7,{m:3,c:'#ffe27a',pa:1.2,h:B.r*.105+.4,add:true})}dec(B.x,B.y,B.r+34,{c:'#ffe27a',edge:.9,fill:.08,th:.08,add:true})}}
- lockCam(rdt);
+ lockCam(rdt);townSky();
  if(!map.on&&ck<.4)marks(B);effects(dt);
  for(const [o,v] of views)if(!v.seen){views.delete(o);if(o.hp!=null&&o.hp<=0&&!v.isChar){v.die=0;dying.push(v)}else{scene.remove(v.root);v.dispose&&v.dispose()}}
  for(let i=dying.length;i--;){const d=dying[i];d.die+=dt*(d.king?1.2:4);d.root.scale.setScalar(Math.max(.01,1-d.die));d.root.rotation.y+=dt*9;flash(d,true);if(d.die>=1){scene.remove(d.root);dying.splice(i,1);d.dispose&&d.dispose()}}
  for(const k in pools)for(let i=used[k];i<pools[k].length;i++)pools[k][i].visible=false;
- for(const L of world.lights)if(L!==world.lights.boss)L.intensity=L.i0*(.86+.14*Math.sin(tt*9+L.position.x)*Math.sin(tt*5.3));
+ for(const L of world.lights)if(L!==world.lights.boss)L.intensity=(L.nt?.06+.94*U.uDusk.value:1)*L.i0*(.86+.14*Math.sin(tt*9+L.position.x)*Math.sin(tt*5.3));
  fxL.intensity*=Math.pow(.0004,dt);const F=post.f;cineK+=((S.cine>0?1:0)-cineK)*Math.min(1,rdt*(S.cine>0?9:4));F.uDash.value+=((S.slow>0&&S.mode==='play'?.55:p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
  for(const r of S.rings)if(!r._s){r._s=1;const q=scr(r.x,r.y,.2);if(q)shock=[q.x/W,1-q.y/H,.02]}if(shock){shock[2]+=dt*1.5;if(shock[2]>1)shock=null}if(shock)F.uShock.value.set(...shock);else F.uShock.value.set(0,0,0);
  F.uDof.value=mapOn?.55:ck*.95;F.uDofD.value=mapOn?map.d:cine?cine.d:4;if(mapOn)F.uExp.value*=1.05;
@@ -319,6 +324,7 @@ const e3=x=>x*x*(3-2*x);let cP=new T.Vector3(),cL=new T.Vector3();
 function cineCam(tx,ty,tz){const on=!!dlg&&!!cine&&cine.on;ck+=((on?1:0)-ck)*Math.min(1,rdt*(on?4.2:5));if(ck<.004){ck=0;if(!dlg)cine=null;return}if(!cine)return;
  cine.t+=rdt;const k=e3(Math.min(1,ck)),push=1-Math.min(.13,cine.t*.012),sw=Math.sin(cine.t*.5)*.035;cP.copy(cine.pos).sub(cine.head).multiplyScalar(push).add(cine.head);cP.x+=sw;cP.y+=Math.sin(cine.t*.37)*.02;camera.position.lerp(cP,k);cL.set(tx,ty,tz).lerp(cine.look,k);camera.fov+=(31-camera.fov)*k;camera.updateProjectionMatrix();camera.lookAt(cL)}
 function talkers(v,o){if(!dlg||!cine||(o!==cine.a&&o!==cine.npc&&o!==p))return false;if(!v.fc)addFace(v,{old:o.npc==='elder'});animFace(v,o===cine.a&&!!typer&&talkSt.who,o===cine.a?talkSt.ex:'',performance.now()/1000,rdt);return true}
+const nearCam=v=>!map.on&&camera.position.y<2.9&&Math.hypot(v.root.position.x-camera.position.x,v.root.position.z-camera.position.z)<1.5;
 function hiddenBy(b){if(ck<.2||!cine||b===cine.a||b===cine.npc)return false;const a=cine.pos,h=cine.head,x=b.x*K,z=b.y*K,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<1}
 
 /* ---------- 介面畫布：每幀更新立繪、展示台與圖示佇列 ---------- */

@@ -1,5 +1,5 @@
 /* 百層浮城：設定（聲音、畫面、操作）與按鍵綁定 */
-const SET0={vM:.8,vMus:.6,vSfx:.9,vAmb:.7,bg:1,shake:1,hs:1,num:1,fps:0,cam:1,inv:0,rum:1};
+const SET0={vM:.8,vMus:.6,vSfx:.9,vAmb:.7,bg:1,shake:1,hs:1,num:1,fps:0,cam:1,inv:0,rum:1,tod:0};
 const BIND0={up:'w',down:'s',left:'a',right:'d',atk:'j',s1:'k',s2:'l',jump:' ',dg:'shift',pot:'q',act:'e',lock:'t',sw:'r',menu:'i',map:'m'};
 const ALT={arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',z:'atk',x:'s1',c:'s2',f:'act',tab:'menu'};
 const ACTN={up:'往前',down:'往後',left:'往左',right:'往右',atk:'攻擊',s1:'技能一',s2:'技能二',jump:'跳躍',dg:'閃避／格擋',pot:'喝藥水',act:'互動',lock:'鎖定目標',sw:'換手／合體技',menu:'角色選單',map:'地圖'};
@@ -21,7 +21,7 @@ function renderOpt(){
  const seg=(n,d,L,cur)=>`<div class="orow"><span>${n}${d?`<small>${d}</small>`:''}</span><div class="oseg">${L.map(([v,t])=>`<button data-g="${v}" class="${v===cur?'on':''}">${t}</button>`).join('')}</div></div>`;
  let h='';
  if(optTab==='snd')h=sl('vM','主音量')+sl('vMus','音樂')+sl('vSfx','音效')+sl('vAmb','環境音','風聲、水聲')+tg('bg','切到其他視窗時靜音');
- else if(optTab==='gfx'){const R=window.R3;h=(R&&R.ready?seg('畫質','自動：太慢時會往下調',[[-1,'自動'],[0,'流暢'],[1,'中'],[2,'高'],[3,'極致']],R.auto?-1:R.lv):'')+sl('shake','畫面震動')+tg('hs','打擊停頓','命中瞬間短暫停格')+tg('num','顯示傷害數字')+tg('fps','顯示每秒幀數')+`<div class="orow"><span>全螢幕</span><button class="obtn" data-o="full">${document.fullscreenElement?'離開全螢幕':'進入全螢幕'}</button></div>`}
+ else if(optTab==='gfx'){const R=window.R3;h=(R&&R.ready?seg('畫質','自動：太慢時會往下調',[[-1,'自動'],[0,'流暢'],[1,'中'],[2,'高'],[3,'極致'],[4,'超高清']],R.auto?-1:R.lv):'')+`<div class="orow"><span>城鎮時間<small>自動：白天與傍晚輪流</small></span><div class="oseg">${[[0,'自動'],[1,'白天'],[2,'傍晚']].map(([v,t])=>`<button data-tod="${v}" class="${v===SET.tod?'on':''}">${t}</button>`).join('')}</div></div>`+sl('shake','畫面震動')+tg('hs','打擊停頓','命中瞬間短暫停格')+tg('num','顯示傷害數字')+tg('fps','顯示每秒幀數')+`<div class="orow"><span>全螢幕</span><button class="obtn" data-o="full">${document.fullscreenElement?'離開全螢幕':'進入全螢幕'}</button></div>`}
  else h=sl('cam','鏡頭靈敏度','',2)+tg('inv','鏡頭上下反轉')+tg('rum','手把震動')+`<h3>鍵盤按鍵<small>點一下再按新的鍵，重複時會互換</small></h3><div class="okeys">${Object.keys(BIND).map(a=>`<div><span>${ACTN[a]}</span><button data-k="${a}" class="${waitKey===a?'wait':''}">${waitKey===a?'請按鍵…':keyN(BIND[a])}</button></div>`).join('')}</div><p class="ohelp">固定按鍵：滑鼠左鍵攻擊、中鍵鎖定、右鍵拖曳轉鏡頭；Enter 聊天；Esc 設定。<br>手把：A 跳躍／互動、X 攻擊、B 閃避、Y 與 RB 技能、LB 藥水、LT 鎖定、R3 換手、右搖桿轉鏡頭。</p>`;
  B.innerHTML=h;$('oHome').style.display=S&&S.mode==='play'?'':'none';$('oHome').textContent='存檔並回到標題';$('oHome').dataset.c=''}
 function bindKey(k){const a=waitKey;waitKey=null;if(k==='escape'){renderOpt();return}if(['enter','tab','control','alt','meta','process','unidentified','dead',''].includes(k)||k.length>12){toast2('這個鍵不能使用');renderOpt();return}
@@ -32,6 +32,7 @@ $('oBody').addEventListener('change',e=>{if(e.target.dataset.s){saveSet();if(e.t
 $('opt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tab){optTab=d.tab;waitKey=null;renderOpt();snd('ui')}
  else if(d.t){SET[d.t]=SET[d.t]?0:1;saveSet();renderOpt();snd('ui');if(d.t==='rum'&&SET.rum)rumble(.6,150)}
+ else if(d.tod){SET.tod=+d.tod;saveSet();window.R3&&R3.ready&&R3.sky();renderOpt();snd('ui')}
  else if(d.g){R3.setGfx(+d.g);renderOpt();snd('ui')}
  else if(d.k){waitKey=d.k;renderOpt()}
  else if(d.o==='full'){const f=document.fullscreenElement;try{(f?document.exitFullscreen():document.documentElement.requestFullscreen()).then(()=>setTimeout(renderOpt,80)).catch(()=>toast2('這個環境不能切換全螢幕，可以改按 F11'))}catch(x){toast2('這個環境不能切換全螢幕，可以改按 F11')}}
