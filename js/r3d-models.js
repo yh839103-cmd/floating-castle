@@ -56,16 +56,17 @@ export function furMat(comb){const m=new T.MeshStandardMaterial({vertexColors:tr
  .replace('#include <opaque_fragment>','{float f=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);outgoingLight+=(uSunC*.15+uHor*.12)*f*vS*(.25+diffuseColor.rgb);}\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>comb?'furc':'fur';return m}
 
 const qz=new T.Quaternion(),AZ=new T.Vector3(0,0,1);
+const eL=new T.Euler();
 export class Char{constructor(d0,low){const d=lookOf(d0);this.isChar=true;this.d=d;this.swy={value:new T.Vector3()};this.mat=actorMat({metal:true,sway:this.swy,side:T.DoubleSide});const bones=M.bones.map(b=>{const x=new T.Bone();x.name=b.n;x.position.fromArray(b.t);x.quaternion.fromArray(b.q);return x});
   const m=this.mesh=new T.SkinnedMesh(charGeo(d,low||OPT.low),this.mat);M.bones.forEach((b,i)=>(b.p<0?m:bones[b.p]).add(bones[i]));this.sk=new T.Skeleton(bones,M.bones.map(b=>b.im));m.bind(this.sk,new T.Matrix4());
   m.castShadow=true;m.receiveShadow=true;m.boundingSphere=new T.Sphere(new T.Vector3(0,1.2,0),2.8);m.scale.set(1.04,1.1,1.04);this.lift=LEG*1.1;m.position.y=this.lift;const hb=this.head=bones[boneIdx.head];hb.scale.setScalar(.79);
   /* 臉 */const tx=faceTex(d),im=M.bones[boneIdx.head].im,fm=(map,c,r)=>{const t=map.clone();t.repeat.set(1/c,1/r);t.needsUpdate=true;const q=new T.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:.5,envMapIntensity:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});q.userData={c,r};return q};
   this.eM=fm(tx.eyes,2,3);this.mM=fm(tx.mouth,5,1);for(const [g,q] of [[eyeG(),this.eM],[mouG(),this.mM]]){const o=new T.Mesh(g,q);o.matrixAutoUpdate=false;o.matrix.copy(im);o.receiveShadow=true;hb.add(o)}this.face('','');this.bt=1+Math.random()*3;
-  this.ub=[[bones[boneIdx.upperarm_l],-1],[bones[boneIdx.upperarm_r],1]];this.root=new T.Group();this.root.add(m);this.mx=new T.AnimationMixer(m);this.ac={};this.cur=null;this.ang=0;this.pp=null;this.vl=new T.Vector3()}
+  this.ub=[[bones[boneIdx.upperarm_l],-1],[bones[boneIdx.upperarm_r],1]];this.hand=bones[boneIdx.handslot_r];this.look=null;this.wv=this.gs=this.wT=this.gT=0;this.root=new T.Group();this.root.add(m);this.mx=new T.AnimationMixer(m);this.ac={};this.cur=null;this.ang=0;this.pp=null;this.vl=new T.Vector3()}
  cell(q,i){if(q.userData.i===i)return;q.userData.i=i;const {c,r}=q.userData;q.map.offset.set(i%c/c,1-(Math.floor(i/c)+1)/r)}
  face(e,m){this.cell(this.eM,Math.max(0,EX.indexOf(e)));this.cell(this.mM,Math.max(0,MO.indexOf(m)))}
  /* 眨眼與布料擺動 */
- live(dt){{const n=this.cur&&this.cur.getClip().name,w=n==='Idle'||n==='Walking_A'?1:n==='Running_A'?.6:0;this.ak=(this.ak||0)+(w-(this.ak||0))*Math.min(1,dt*10);if(this.ak>.01)for(const [b,s] of this.ub){qz.setFromAxisAngle(AZ,s*.34*this.ak);b.quaternion.premultiply(qz)}}
+ live(dt){this.manner(dt);{const n=this.cur&&this.cur.getClip().name,w=n==='Idle'||n==='Walking_A'?1:n==='Running_A'?.6:0;this.ak=(this.ak||0)+(w-(this.ak||0))*Math.min(1,dt*10);if(this.ak>.01)for(const [b,s] of this.ub){qz.setFromAxisAngle(AZ,s*.34*this.ak);b.quaternion.premultiply(qz)}}
   this.bt-=dt;if(this.bt<-.12)this.bt=1.6+Math.random()*3.6;const e=this.bt<0?'blink':this.ex||'';this.face(e,this.mo||'');
   const n=this.cur&&this.cur.getClip().name,lt=n==='Sit_Floor_Idle'||n==='Death_A'?0:LEG*1.1;this.lift+=(lt-this.lift)*Math.min(1,dt*8);this.mesh.position.y=this.lift;
   const r=this.root.position,a=this.root.rotation.y;if(this.pp&&dt>0){const vx=(r.x-this.pp.x)/dt,vy=(r.y-this.pp.y)/dt,vz=(r.z-this.pp.z)/dt,c=Math.cos(a),s=Math.sin(a),cl=(v,k)=>Math.max(-k,Math.min(k,v)),tr=this.pa==null?0:cl(Math.atan2(Math.sin(a-this.pa),Math.cos(a-this.pa))/dt,9);
@@ -75,5 +76,10 @@ export class Char{constructor(d0,low){const d=lookOf(d0);this.isChar=true;this.d
  base(n,ts){const a=this.to(n,.16);a.setLoop(T.LoopRepeat,Infinity);a.timeScale=ts}
  once(n){const a=this.to(n,.1);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=1}
  pose(n,f,fade){const a=this.to(n,fade);a.timeScale=0;a.time=f*clips[n].duration}
- update(dt){this.mx.update(dt);this.live(dt)}
+ /* 轉頭、招手與說話的手勢，疊在原本的動作上。look＝[左右, 上下] */
+ manner(dt){const k=Math.min(1,dt*6),L=this.look,[y,x]=L||[0,0];this.ly=(this.ly||0)+(y-(this.ly||0))*k;this.lx=(this.lx||0)+(x-(this.lx||0))*k;this.wv+=(this.wT-this.wv)*Math.min(1,dt*9);this.gs+=(this.gT-this.gs)*k;this.mt=(this.mt||0)+dt;
+  if(Math.abs(this.ly)+Math.abs(this.lx)>.01){this.hr=(this.hr||new T.Quaternion()).copy(this.head.quaternion);qz.setFromEuler(eL.set(this.lx,this.ly,0,'YXZ'));this.head.quaternion.premultiply(qz)}
+  const t=this.mt;if(this.wv>.01){const b=this.ub[1][0];qz.setFromAxisAngle(AZ,this.wv*(1.75+Math.sin(t*9)*.28));b.quaternion.premultiply(qz)}
+  if(this.gs>.01)for(const [b,s] of this.ub){const o=s>0?.5+.5*Math.sin(t*2.1):(this.g2?1:.35)*(.5+.5*Math.sin(t*2.1+2.4));qz.setFromEuler(eL.set(-this.gs*o*.95,0,s*this.gs*o*.25));b.quaternion.premultiply(qz)}}
+ update(dt){if(this.hr){this.head.quaternion.copy(this.hr);this.hr=null}this.mx.update(dt);this.live(dt)}
  dispose(){this.mx.stopAllAction();this.sk.dispose();this.mat.dispose();for(const q of [this.eM,this.mM]){q.map.dispose();q.dispose()}}}

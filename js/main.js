@@ -23,10 +23,11 @@ function enterScene(id,title){
  if(!title){partTemps(oldBots);dailyGen();p.party.forEach((cid,i)=>S.bots.push(partyBot(cid,i,p.x+(i?34:-34),p.y+30)));recalc()}
  if(WD.kind==='town'){
   p.talked={};
-  const n=WD.house?0:WD.village?4:8;for(let i=0;i<n;i++)S.bots.push(wanderBot(200+R()*(WD.size-400),300+R()*(WD.size-500),WD.village?rint(1,4):rint(2,14)));
+  const n=WD.house?0:WD.village?4:5;for(let i=0;i<n;i++)S.bots.push(wanderBot(200+R()*(WD.size-400),300+R()*(WD.size-500),WD.village?rint(1,4):rint(2,14)));
   if(id===0&&p.story>=5)WD.acts.push({k:'judge',n:'鳴叔',x:850,y:905,npc:'judge'});
   if(id===0&&p.story>=5&&p.rel.kaz>-50)WD.acts.push({k:'kaz',n:'銀狐 Kaz',x:880,y:400,npc:'kaz'});
   if(id===0&&(fl('tao')==='helped'||fl('tao')==='bandage'))WD.acts.push({k:'tao',n:'阿陶',x:430,y:800,npc:'tao'});
+  lifeSpawn();
   if(id===0&&fl('he')==='left'&&!fl('heNews')){p.flags.heNews=1;chat('系統','霧沼濕地又有一名冒險者失聯了','sys')}
   if(WD.house&&p.partner&&!p.party.includes(p.partner)&&COMP[p.partner]){const c=COMP[p.partner],b=makeBot({name:c.n,cls:c.cls,lv:p.lv,x:260,y:300,cloak:c.cloak,hair:c.hair,hs:c.hs});b.home=true;S.bots.push(b);setTimeout(()=>say(b,'歡迎回家。'),600)}
   if(!title){banner(id===0?'起始之鎮':id===-3?'你的小屋':'晨霧村',id===0?'旅店招募隊友、道具店買藥水，整備好就去北邊的迷宮之門':id===-3?'舒適度 '+comfort()+'。床可以休息存檔，爐灶可以料理':'浮城最底層的小村子');save();
@@ -140,7 +141,7 @@ function update(dt){
  for(const e of S.foes)foeUpdate(e,dt);
  for(let i=0;i<S.foes.length;i++)for(let j=i+1;j<S.foes.length;j++){const A=S.foes[i],B=S.foes[j],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy),m=A.r+B.r;if(d<m&&d>0){const o=(m-d)/2;A.x-=dx/d*o;A.y-=dy/d*o;B.x+=dx/d*o;B.y+=dy/d*o}}
  S.foes=S.foes.filter(e=>e.hp>0);
- for(const b of S.bots)botUpdate(b,dt);
+ for(const b of S.bots)botUpdate(b,dt);if(WD.folk)townTick(dt);
  S.bots=S.bots.filter(b=>!b.down||b.party);
  S.respawn=S.respawn.map(t=>t-dt).filter(t=>{if(t<=0){spawnFoe(pick(WD.F.foes));return false}return true});
  S.botRespawn=S.botRespawn.map(t=>t-dt).filter(t=>{if(t<=0){const F=WD.F;const nb=wanderBot(WD.start.x+(R()-.5)*80,WD.start.y-40,rint(F.lv,F.lv+4));S.bots.push(nb);say(nb,'我回來了');return false}return true});
@@ -182,7 +183,7 @@ let last=performance.now();
 /* 遊戲時間跟著真實時間走：畫面慢的時候一格補算好幾小步，角色不會因為掉 FPS 而走慢 */
 function loop(now){const real=clamp((now-last)/1000,0,.25),n=Math.max(1,Math.ceil(real/.0334)),dt=real/n;last=now;
  try{if(!SET.hs)hitstop=0;padTick(real);audioTick(real);
-  for(let i=0;i<n;i++){tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused())S.t+=dt*.3;else if(hitstop>0)hitstop-=dt;else update(dt)}
+  for(let i=0;i<n;i++){tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3;if(dlg&&WD.folk)townTick(dt)}else if(hitstop>0)hitstop-=dt;else update(dt)}
   NET.tick(real);draw();fpsHud();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

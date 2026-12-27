@@ -597,7 +597,7 @@ function talkNPC(id){
  if(id==='lia'&&p.story===4)return runDialog(DLG.guild_1,()=>{p.unlocked=Math.max(p.unlocked,1);setStory(5);toast('第 1 層已開放','#f2c66d')});
  if(id==='tao'){if(!fl('taoGift')){p.flags.taoGift=1;const n=fl('tao')==='helped'?3:1;p.pot+=n;
    return runDialog([{who:'tao',t:'是你！我在鎮上開了個小攤。'+(n>1?'上次那瓶藥水，我一直記得。':'上次謝謝你幫我包紮。'),ex:'smile',mood:'warm'},{who:'tao',t:'這些藥水給你，算我請客！'}],()=>toast('獲得 藥水 ×'+n,'#7dff9b'))}
-  return runDialog([{who:'tao',t:pick(['今天也要活著回來喔！','聽說第三層冷得要命，多穿點。','等城落地，我要回去種田。']),ex:'smile'}])}
+  return runDialog([...newsLine('tao'),{who:'tao',t:pick(['今天也要活著回來喔！','聽說第三層冷得要命，多穿點。','等城落地，我要回去種田。']),ex:'smile'}])}
  if(id==='judge')return duelMenu();
  chatWith(id)}
 function storyOnGate(){if(WD.fi===-2&&p.story===1)setStory(2)}
@@ -621,10 +621,10 @@ const LINES={
  lia:{low:['登記事項請按規定辦理。'],mid:['今天的委託不多呢。','活著回來的人，我都記得名字。'],high:['你回來的時候，我都會偷偷鬆一口氣。','要是有一天城落地了，我想去開一間花店。'],partner:['今天也辛苦了，我等你回來。']},
  kaz:{low:['滾開。','下次在迷宮遇到，別怪我。'],mid:['……還活著啊。','別誤會，我只是剛好路過。'],high:['有你在，第一層的事……我好像能放下了。','下一層，我跟你一起去。'],partner:['……別讓我再失去一次。']}};
 function lineFor(id){const L=LINES[id],t=tierOf(p.rel[id]);
- const arr=p.partner===id&&L.partner[0]?L.partner:(t==='enemy'||t==='cold')?L.low:(t==='good'||t==='best')?L.high:L.mid;return pick(arr)}
+ const arr=p.partner===id&&L.partner[0]?L.partner:(t==='enemy'||t==='cold')?L.low:(t==='good'||t==='best')?L.high:L.mid;return pickN(id,arr)}
 const exFor=id=>{const t=tierOf(p.rel[id]);return p.partner===id||t==='good'||t==='best'?'smile':t==='enemy'||t==='cold'?'angry':''};
 function chatWith(id){dprog('talk',1);if(sideTalk(id))return;const first=!p.talked[id];p.talked[id]=1;
- runDialog([{who:id,t:lineFor(id),ex:exFor(id)}],()=>{if(first&&p.rel[id]>-50)addAff(id,2)})}
+ runDialog(newsLine(id).concat({who:id,t:lineFor(id),ex:exFor(id)}),()=>{if(first&&p.rel[id]>-50)addAff(id,2)})}
 function giveGift(id,g){if(!p.gifts[g])return;p.gifts[g]--;const like=NPCS[id].like;
  const v=like===g?10:like==='none'?2:4;
  runDialog([{who:id,t:like===g?'這個……我很喜歡，謝謝你。':like==='none'?'……我不需要這種東西。不過，收下了。':'謝謝，你有心了。',ex:like===g?'smile':''}],()=>addAff(id,v))}

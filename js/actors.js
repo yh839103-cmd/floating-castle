@@ -249,7 +249,7 @@ function botUpdate(b,dt){
  if(b.invite&&S.mode==='play'){const d=Math.hypot(p.x-b.x,p.y-b.y);if(d>70){const a=Math.atan2(p.y-b.y,p.x-b.x);b.face=a;moveC(b,Math.cos(a)*130*dt,Math.sin(a)*130*dt);b.moving=true}else if(!dlg){b.invite=false;inviteDialog(b)}return}
  const follow=()=>{const d=dist(b,p);if(d>520){b.x=p.x-Math.cos(p.face)*40;b.y=p.y-Math.sin(p.face)*40}
   goTo(p.x+Math.cos(b.slot)*58,p.y+Math.sin(b.slot)*58,d>140?p.spd*1.15:p.spd*.9,14)};
- if(town){if(b.party)follow();else{b.t-=dt;if(b.t<=0){b.wx=180+R()*(WD.size-360);b.wy=360+R()*(WD.size-480);b.t=4+R()*7}goTo(b.wx,b.wy,70,8)}return}
+ if(town){if(b.party)follow();else if(WD.fi===0&&!WD.house)townBot(b,dt);else{b.t-=dt;if(b.t<=0){b.wx=180+R()*(WD.size-360);b.wy=360+R()*(WD.size-480);b.t=4+R()*7}goTo(b.wx,b.wy,70,8)}return}
  if(!b.party&&!b.sos&&b.hp<b.max*.3){say(b,'我先回城補給');b.down=true;burst(b.x,b.y,'#8ff7ea',12,120);S.botRespawn.push(25+R()*20);return}
  if(b.cls==='heal'&&b.hcd<=0){let low=null,lr=.8;for(const a of allies()){if(dist(a,b)<280){const r=a.hp/a.max;if(r<lr){lr=r;low=a}}}
   if(low){const h=Math.round(14+b.lv*3.5);low.hp=Math.min(low.max,low.hp+h);num(low.x,low.y-26,'+'+h,'#7dff9b');S.fx.push({k:'heal',x:low.x,y:low.y,t:0,d:.6});b.hcd=2.6;b.swT=.3}}

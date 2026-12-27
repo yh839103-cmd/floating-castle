@@ -95,7 +95,7 @@ const WIND='uniform float uWind;vec3 wnd(vec3 w){float g=texture2D(uNoise,w.xz*.
 /* 樹葉卡片：法線取自樹冠球面，逆光會透光 */
 export function leafMat(){const m=new T.MeshStandardMaterial({map:TEX.leaf,alphaTest:.42,side:T.DoubleSide,roughness:.9,envMapIntensity:.75,vertexColors:true});m.shadowSide=T.DoubleSide;
  return patch(m,'leaf',s=>{world(s);s.vertexShader='uniform float uT;uniform sampler2D uNoise;\n'+WIND+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\n{vec3 b=(instanceMatrix*vec4(position,1.)).xyz;transformed+=wnd(b)*.028*max(position.y,0.);}`);
-  s.fragmentShader=HEAD+'uniform vec3 uSunD,uSunC;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+CUT)
+  s.fragmentShader=HEAD+'uniform vec3 uSunD,uSunC;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{float nd=length(vWP-cameraPosition);if(nd<8.){vec2 q=floor(mod(gl_FragCoord.xy,4.));if(mod(q.x*5.+q.y*7.+q.x*q.y*3.,16.)/16.>smoothstep(3.8,8.,nd))discard;}}\n'+CUT)
   .replace('#include <normal_fragment_maps>','normal=normalize(vNormal);')
   .replace('#include <opaque_fragment>',`{vec3 v=normalize(vWP-cameraPosition);float b=pow(max(dot(v,uSunD),0.),3.)*.8+.12;outgoingLight+=diffuseColor.rgb*vec3(1.25,1.2,.4)*uSunC*b*.17*(1.-uRage*.7);outgoingLight+=diffuseColor.rgb*vec3(.42,.46,.4)*(1.-uRage*.6);}\n#include <opaque_fragment>`)})}
 

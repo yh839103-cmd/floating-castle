@@ -13,7 +13,7 @@ const THEMES={
  '-2':{sun:'#ffc487',sunK:3,sunI:7.5,zen:'#3465b8',hor:'#cdb7b6',glow:'#ffa868',fog:.0052,dir:[-.62,.44,-.6],env:1.25,exp:1.55,fill:1.7}};
 const tcA=new T.Color(),tcB=new T.Color();
 /* 起始之鎮的時間：0 白天、1 傍晚。二十分鐘一輪，用真實時鐘算，所以連線的玩家看到的是同一個時間 */
-export const townDusk=mode=>{if(mode===1)return 0;if(mode===2)return 1;const u=Date.now()/1.2e6%1;return u<.6?0:u<.68?ss(.6,.68,u):u<.93?1:1-ss(.93,1,u)};
+export const townDusk=mode=>duskNow(mode);
 export function townTheme(k){const a=THEMES['0'],b=THEMES['0e'],o={};for(const i in a)o[i]=typeof a[i]==='string'?'#'+tcA.set(a[i]).lerp(tcB.set(b[i]),k).getHexString():Array.isArray(a[i])?a[i].map((x,j)=>x+(b[i][j]-x)*k):a[i]+(b[i]-a[i])*k;return o}
 const rng=s=>()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
 const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296};

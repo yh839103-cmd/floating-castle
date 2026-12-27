@@ -82,7 +82,7 @@ function drawMini(){const M3=window.R3&&R3.ready&&R3.mini;if(!M3||WD.house)retur
  g.restore();g.save();g.translate(cx,cy);
  const rg=ringArt(r),sz=(r+16)*2;g.drawImage(rg,-sz/2,-sz/2,sz,sz);
  /* 地點徽章：重要目標超出範圍時貼在邊框上 */
- const L=[];for(const n of WD.nodes||[])if(!n.used)L.push([n.k==='fish'?'fish':'gather',n.x,n.y,0]);for(const a of WD.acts){if(a.k==='plot'&&a.i)continue;L.push([a.npc?'npc':/^road|^gate/.test(a.k)?'road':a.k==='fish'?'fish':a.k==='home'?'home':a.k==='plot'?'gather':'shop',a.x,a.y,/^road|^gate/.test(a.k)?1:0])}
+ const L=[];for(const n of WD.nodes||[])if(!n.used)L.push([n.k==='fish'?'fish':'gather',n.x,n.y,0]);for(const a of WD.acts){if(a.k==='plot'&&a.i||a.folk)continue;L.push([a.npc?'npc':/^road|^gate/.test(a.k)?'road':a.k==='fish'?'fish':a.k==='home'?'home':a.k==='plot'?'gather':'shop',a.x,a.y,/^road|^gate/.test(a.k)?1:0])}
  if(WD.arena&&!(S.boss&&S.boss.hp<=0&&!S.portal))L.push(['boss',WD.arena.x,WD.arena.y,1,S.gate]);if(S.sos)L.push(['quest',S.sos.x,S.sos.y,2,1]);for(const t of activeTrigs())L.push(['quest',t.x,t.y,2,1]);
  for(const [kd,x,y,edge,hot] of L){let [a,b]=pt(x,y);const d=Math.hypot(a,b),lim=r-(big?11:8);if(d>lim){if(!edge)continue;a*=(r+2)/d;b*=(r+2)/d}const br=(big?9.5:7.5)*(edge===2?1.12+Math.sin(S.t*5)*.07:1);badge(g,kd,a,b,br,hot)}
  /* 主角箭頭 */
