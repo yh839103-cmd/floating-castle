@@ -55,14 +55,14 @@ export function buildWorld(WD,{K,lod}){
  const block=(x,y)=>WD.bld.some(b=>x>b.x+4&&x<b.x+b.w-4&&y>b.y+4&&y<b.y+b.h-4)||(vill&&((x>366&&x<504&&y>676&&y<796)||Math.hypot(x-WD.pond.x,(y-WD.pond.y)*1.5)<WD.pond.r+12||Math.hypot(x-WD.well.x,y-WD.well.y)<46));
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=x0+(i+.5)/N*dw,y=y0+(j+.5)/N*dh,a=Hat(x,y),dx=Hat(x+.4,y)-a,dy=Hat(x,y+.4)-a,p=pm[k*4];const gr=a<-.25||Math.hypot(dx,dy)>.55||block(x/K,y/K)?0:Math.max(0,1-p/150);
   sp[k*4]=p;sp[k*4+1]=gr*255*Math.min(1,.45+fbm(x*.22,y*.22,2)*.9);sp[k*4+2]=aoR[k]*255;sp[k*4+3]=255}
- const st=keep(new T.DataTexture(sp,N,N,T.RGBAFormat));st.minFilter=T.LinearMipmapLinearFilter;st.magFilter=T.LinearFilter;st.generateMipmaps=true;st.needsUpdate=true;U.uSplat.value=st;
+ const st=keep(new T.DataTexture(sp,N,N,T.RGBAFormat));st.minFilter=T.LinearMipmapLinearFilter;st.magFilter=T.LinearFilter;st.generateMipmaps=true;st.needsUpdate=true;U.uSplat.value=st;const D4=U.uDom.value.clone(),has=(x,z,r)=>{const i0=Math.max(0,((x-r-D4.x)*D4.z*N|0)-1),i1=Math.min(N-1,((x+r-D4.x)*D4.z*N|0)+1),j0=Math.max(0,((z-r-D4.y)*D4.w*N|0)-1),j1=Math.min(N-1,((z+r-D4.y)*D4.w*N|0)+1),q=Math.max(1,Math.floor((i1-i0)/16));for(let j=j0;j<=j1;j+=q)for(let i=i0;i<=i1;i+=q)if(sp[(j*N+i)*4+1]>50)return true;return false};
  const ht=keep(new T.DataTexture(hf,HN,HN,T.RedFormat,T.HalfFloatType));ht.minFilter=ht.magFilter=T.LinearFilter;ht.needsUpdate=true;U.uHgt.value=ht;
  const isPath=(x,y)=>{const i=((x*K-x0)/dw*N)|0,j=((y*K-y0)/dh*N)|0;return pm[(j*N+i)*4]>70};
 
  /* ---- 地形 ---- */
  {const n=lod>1?340:150,G=new T.PlaneGeometry(dw,dh,n,n).rotateX(-Math.PI/2),a=G.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i)+(x0+x1)/2,y=a.getZ(i)+(y0+y1)/2;a.setXYZ(i,x,sh.h(x,y),y)}G.computeVertexNormals();
-  const I=G.index.array,out=[];for(let i=0;i<I.length;i+=3)if(Math.max(a.getY(I[i]),a.getY(I[i+1]),a.getY(I[i+2]))>-25)out.push(I[i],I[i+1],I[i+2]);G.setIndex(out);add(G,gM)}
- root.add(cloudSea(z/2,z/2));const sky=skyMesh(false);root.add(sky);
+  const I=G.index.array,out=[];for(let i=0;i<I.length;i+=3)if(Math.max(a.getY(I[i]),a.getY(I[i+1]),a.getY(I[i+2]))>-25)out.push(I[i],I[i+1],I[i+2]);G.setIndex(out);add(G,gM).renderOrder=2}
+ root.add(cloudSea(z/2,z/2));const sky=skyMesh(false);sky.renderOrder=3;root.add(sky);
 
  /* ---- 岩石 ---- */
  const boulder=(seed,d)=>{const G=new T.IcosahedronGeometry(1,d),a=G.attributes.position,v=new T.Vector3(),pl=[];const q=rng(seed);for(let i=0;i<9;i++)pl.push([new T.Vector3(q()-.5,q()-.35,q()-.5).normalize(),.62+q()*.25]);for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).normalize();let k=1;for(const [n,c] of pl){const d2=v.dot(n);if(d2>0)k=Math.min(k,c/d2)}k*=.93+.16*fbm(v.x*3+seed+9,v.y*3+v.z*2.3+9);v.multiplyScalar(k);a.setXYZ(i,v.x,v.y,v.z)}
@@ -92,7 +92,7 @@ export function buildWorld(WD,{K,lod}){
  kinds.forEach(([w,l],i)=>{inst(w,pM,tl[i].map(e=>({...e,c:null})));const o=inst(l,lM,tl[i]);if(o)o.castShadow=true});
 
  /* ---- 草海與花 ---- */
- const grass=grassField(lod>1?62000:26000,lod>1?46:34);keep(grass.geometry);keep(grass.material);root.add(grass);
+ const grass=grassField(lod>1?62000:26000,lod>1?46:34);junk.push(grass.userData);root.add(grass);
  const fl=[[],[],[]],fc=flat?['#fff1c0','#f59ac0','#ffffff']:(WD.fi===1?['#ffffff','#c8bfe8','#f0e6b8']:['#ffd35a','#f0709a','#c9a8ff']);for(let i=0;i<(lod>1?420:110)*(flat?.6:1);i++){const cx=r()*Z,cy=(WD.chasm?830:0)+r()*(Z-(WD.chasm?830:0)),k=(fbm(cx*.006,cy*.006)*5|0)%3,n=3+(r()*5|0);for(let j=0;j<n;j++){const x=cx+(r()-.5)*70,y=cy+(r()-.5)*70;if(x>10&&y>10&&x<Z-10&&y<Z-10&&!isPath(x,y)&&!block(x,y)&&sh.land(x*K,y*K)>.6&&!(ga&&Math.hypot(x*K-ax,y*K-ay)<13.4))fl[k].push({x:x*K,z:y*K,h:Hat(x*K,y*K),a:r()*6,s:.9+r()*.7,rx:(r()-.5)*.4})}}
  fl.forEach((l,k)=>inst(merge([{g:new T.CylinderGeometry(.01,.016,.55,3),c:'#5a8a34',p:[0,.27,0]},...[0,1,2,3,4,5].map(i=>({g:new T.SphereGeometry(.075,lod>1?6:4,lod>1?4:2),c:fc[k],p:[Math.cos(i*1.047)*.085,.56,Math.sin(i*1.047)*.085],r:[0,-i*1.047,.35],s:[1,.28,.62]})),{g:new T.SphereGeometry(.045,6,5),c:'#e8a020',p:[0,.58,0]}]),pM,l,false));
 
@@ -259,7 +259,7 @@ export function buildWorld(WD,{K,lod}){
   const P=lg.attributes.position;for(let i=0;i<9;i++){const k=i/8;P.setXYZ(i,tx+(bob.position.x-tx)*k,ty+(by-ty)*k-Math.sin(k*Math.PI)*.35,tz+(bob.position.z-tz)*k)}P.needsUpdate=true}
 
  const cA=new T.Color(),cB=new T.Color();
- return {root,theme:t,Hat,signH,fish,grass,lights,update(S,dt,B){const T0=U.uT.value,C=U.uC.value,rg=U.uRage.value;for(const e of nightM){e[2]=e[2]||e[0].color.clone();e[0].color.setRGB(.62,.55,.4).lerp(e[2],e[1]===.12?U.uDusk.value:1);if(e[1]!==.12)e[0].color.multiplyScalar(e[1]+(1-e[1])*U.uDusk.value)}crops();if(jets)jets(T0);for(const [n,m] of nodes)m.visible=!n.used;
+ return {has,root,theme:t,Hat,signH,fish,grass,lights,update(S,dt,B){const T0=U.uT.value,C=U.uC.value,rg=U.uRage.value;for(const e of nightM){e[2]=e[2]||e[0].color.clone();e[0].color.setRGB(.62,.55,.4).lerp(e[2],e[1]===.12?U.uDusk.value:1);if(e[1]!==.12)e[0].color.multiplyScalar(e[1]+(1-e[1])*U.uDusk.value)}crops();if(jets)jets(T0);for(const [n,m] of nodes)m.visible=!n.used;
    for(const o of mist)o.s.position.set(wrap(o.x+T0*o.v,C.x,60),o.h,wrap(o.z+T0*o.v*.3,C.z-6,46));for(const e of puff){e.o.position.y=e.h+Math.sin(T0*.5+e.p)*.8;e.o.material.rotation=0}
    ms.forEach((q,i)=>{const up=rg>.3?1.6:.16;mo.makeTranslation(wrap(q[0]+Math.sin(T0*.4+q[3])*1.5+T0*(WD.fi===1?3.4:.25),C.x,44),.2+(q[1]+T0*up)%7,wrap(q[2]+Math.cos(T0*.3+q[3])*1.2,C.z-3,36));motes.setMatrixAt(i,mo)});motes.instanceMatrix.needsUpdate=true;moM.color.set('#ffdca0').lerp(cA.set('#ff6a1c'),rg).multiplyScalar(2.4+rg*6);
    if(aM){cA.set(S.portal?'#5ff0dc':S.gate?'#ffb45a':'#ff3a2a').lerp(cB.set('#ff6a20'),rg);const k=S.sealed&&!S.portal?1.9+rg*3:S.gate?1.1:.7;aM.userData.u.uRune.value.copy(cA).multiplyScalar(k);aM.userData.u.uCrack.value+=(rg-aM.userData.u.uCrack.value)*Math.min(1,dt*1.2);cryM.color.set(S.portal||S.gate&&!S.sealed?'#46f0dc':'#ff4a30').multiplyScalar(3.4+Math.sin(T0*3)*.9);ringM.color.copy(cA).multiplyScalar(3+rg*4);lights.boss.intensity+=((S.sealed&&!S.portal?14+rg*70:0)-lights.boss.intensity)*Math.min(1,dt*2)}},

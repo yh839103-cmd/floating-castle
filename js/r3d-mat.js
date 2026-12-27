@@ -103,7 +103,8 @@ export function leafMat(){const m=new T.MeshStandardMaterial({map:TEX.leaf,alpha
 export function grassField(n,L){const g=new T.InstancedBufferGeometry(),P=[],I=[],B=5;for(let b=0;b<B;b++){const a=b*2.4,ox=Math.cos(a)*.13*(b?1:0),oz=Math.sin(a)*.13*(b?1:0),h=.75+((b*37)%10)/22,ry=b*1.9,c=Math.cos(ry),s=Math.sin(ry),k=P.length/4;
   for(const [y,w] of [[0,.034],[.38,.03],[.72,.019]])for(const q of [-1,1])P.push(ox+q*w*c,y*h,oz+q*w*s,b);P.push(ox,h,oz,b);for(const t of [0,1,3,0,3,2,2,3,5,2,5,4,4,5,6])I.push(k+t)}
  g.setAttribute('position',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Float32Array(P),4),3,0));const nn=new Float32Array(P.length/4*3);for(let i=1;i<nn.length;i+=3)nn[i]=1;g.setAttribute('normal',new T.BufferAttribute(nn,3));g.setIndex(I);
- const o=new Float32Array(n*4);for(let i=0;i<n*4;i++)o[i]=Math.random();g.setAttribute('aO',new T.InstancedBufferAttribute(o,4));g.instanceCount=n;
+/* 草分成 C×C 塊：看不到的、沒長草的整塊不畫，遠處的草葉用較少的面（輪廓一樣） */
+ const C=L>40?10:7,per=Math.ceil(n/C/C),far=[];for(let b=0;b<B;b++){const k=b*7;for(const t of [0,1,4,1,5,4,4,5,6])far.push(k+t)}const nearI=g.index,farI=new T.BufferAttribute(new Uint16Array(far),1);
  const m=new T.MeshStandardMaterial({roughness:.95,side:T.DoubleSide,envMapIntensity:.8});
  patch(m,'grass',s=>{s.vertexShader=`attribute vec4 aO;uniform float uT;uniform vec3 uC,uWalk,uGrass;uniform sampler2D uNoise,uSplat,uHgt;uniform vec4 uDom;varying float vK;varying vec3 vTint,vWP;\n`+WIND+s.vertexShader.replace('#include <begin_vertex>',`
   vec2 o=(aO.xy-.5)*${L.toFixed(1)};vec2 w=o+floor((uC.xz-o)/${L.toFixed(1)}+.5)*${L.toFixed(1)};vec2 uv0=(w-uDom.xy)*uDom.zw;vec4 sp=texture2D(uSplat,uv0);float hy=texture2D(uHgt,uv0).r;
@@ -115,7 +116,15 @@ export function grassField(n,L){const g=new T.InstancedBufferGeometry(),P=[],I=[
   s.fragmentShader='varying float vK;varying vec3 vTint,vWP;uniform vec3 uSunD,uSunC;uniform float uRage;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=mix(vTint*.32,vTint*1.45,vK);')
   .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
   .replace('#include <opaque_fragment>',`{vec3 v=normalize(vWP-cameraPosition);float b=pow(max(dot(v,uSunD),0.),2.5);outgoingLight+=vTint*vec3(1.5,1.3,.5)*uSunC*vK*vK*(b*.3+.03)*(1.-uRage*.75);}\n#include <opaque_fragment>`)});
- const x=new T.Mesh(g,m);x.frustumCulled=false;x.receiveShadow=true;x.userData.max=n;return x}
+ const x=new T.Group(),cs=L/C,R=cs*.71+1.4,fr=new T.Frustum(),pm=new T.Matrix4(),sp=new T.Sphere(new T.Vector3(),R);x.userData.max=per;let dens=1;
+ for(let i=0;i<C;i++)for(let j=0;j<C;j++){const q=new T.InstancedBufferGeometry();q.setAttribute('position',g.attributes.position);q.setAttribute('normal',g.attributes.normal);q.setIndex(nearI);const o=new Float32Array(per*4);for(let k=0;k<per;k++){o[k*4]=(i+Math.random())/C;o[k*4+1]=(j+Math.random())/C;o[k*4+2]=Math.random();o[k*4+3]=Math.random()}q.setAttribute('aO',new T.InstancedBufferAttribute(o,4));q.instanceCount=per;
+  const M=new T.Mesh(q,m);M.frustumCulled=false;M.receiveShadow=true;M.renderOrder=1;M.userData.c=[(i+.5)*cs-L/2,(j+.5)*cs-L/2];x.add(M)}
+ x.userData.density=f=>{dens=f;for(const M of x.children)M.geometry.instanceCount=per*f|0};
+ x.userData.dispose=()=>{for(const M of x.children)M.geometry.dispose();g.dispose();m.dispose()};
+ /* has(x,z,半徑)：那一塊地上有沒有草 */
+ x.userData.cull=(cam,has)=>{const u=U.uC.value;fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));let shown=0;for(const M of x.children){const [cx,cz]=M.userData.c,X=cx+Math.round((u.x-cx)/L)*L,Z=cz+Math.round((u.z-cz)/L)*L;let v=false,dn=1e9;
+   for(let ix=-1;ix<2;ix++)for(let iz=-1;iz<2;iz++){const px=X+ix*L,pz=Z+iz*L;if(Math.abs(px-u.x)>L/2+cs/2||Math.abs(pz-u.z)>L/2+cs/2||Math.hypot(px-u.x,pz-u.z)>L/2+cs*.71)continue;sp.center.set(px,u.y+.4,pz);sp.radius=R+2;if(fr.intersectsSphere(sp)&&has(px,pz,cs/2+.1)){v=true;dn=Math.min(dn,Math.hypot(px-cam.position.x,u.y-cam.position.y,pz-cam.position.z))}}
+   M.visible=v;if(v){shown++;const I=dn>15?farI:nearI;if(M.geometry.index!==I)M.geometry.setIndex(I)}}return shown};return x}
 
 /* 瀑布 */
 export function fallMat(){return new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:'varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',

@@ -26,7 +26,7 @@ const v3=new T.Vector3(),m4=new T.Matrix4(),qt=new T.Quaternion(),col=new T.Colo
 
 /* ---------- 啟動 ---------- */
 try{
- rd=new T.WebGLRenderer({canvas:gl,antialias:!LOW,alpha:true,powerPreference:'high-performance'});rd.toneMapping=T.ACESFilmicToneMapping;
+ rd=new T.WebGLRenderer({canvas:gl,antialias:false,alpha:true,powerPreference:'high-performance'});rd.toneMapping=T.ACESFilmicToneMapping;
  rd.shadowMap.enabled=true;rd.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;
  scene=new T.Scene();camera=new T.PerspectiveCamera(44,1,.3,900);
  sun=new T.DirectionalLight('#fff',5);sun.castShadow=true;
@@ -45,9 +45,10 @@ function fail(e){console.error('3D 無法啟動，改用 2D',e);R3.failed=true}
 function size(){const pr=devicePixelRatio||1,d=Math.min(lv>3?Math.max(pr,1)*1.5:Math.min([1,1.25,1.5,2][lv],pr),Math.sqrt(CAPS[lv]/(innerWidth*innerHeight)))*res;rd.setPixelRatio(d);rd.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(post)post.size(gl.width,gl.height)}
 
 /* 畫質：0 流暢、1 中、2 高、3 極致。自動模式太慢會往下調，按 G 可手動切換 */
-function setLv(n,quiet,keep){lv=n;if(!keep){res=1;step=0;lite=false;base=0;upAt=0;noUp=false}hold=performance.now()+1500;ft=fn=0;post.q={ao:n>0?1:0,vol:[0,10,16,24,24][n],msaa:n>1?4:2};size();if(world)world.grass.geometry.instanceCount=world.grass.userData.max*[.3,.5,.8,1,1][n]|0;if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
+function setLv(n,quiet,keep){lv=n;if(!keep){res=1;step=0;lite=false;base=0;upAt=0;noUp=false}hold=performance.now()+1500;ft=fn=0;post.q={ao:n>0?1:0,vol:[0,10,16,24,24][n],msaa:n>1?4:2};size();if(world)world.grass.userData.density([.3,.5,.8,1,1][n]);if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
 R3.gfx=()=>{auto=false;setLv((lv+1)%5);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
-R3.sky=()=>townSky(true);R3.cut=()=>U.uCutK.value;R3.dusk=()=>duskK;R3.perf=()=>({lv,step,res,lite,noUp,px:gl.width*gl.height});R3.camPos=()=>camera.position.toArray();
+R3.sky=()=>townSky(true);R3.cut=()=>U.uCutK.value;R3.dusk=()=>duskK;let gpuN='';Object.defineProperty(R3,'gpu',{get(){if(gpuN||!rd)return gpuN;const G=rd.getContext(),x=G.getExtension('WEBGL_debug_renderer_info'),n=String(x?G.getParameter(x.UNMASKED_RENDERER_WEBGL):G.getParameter(G.RENDERER)),q=/^ANGLE \((.*)\)$/.exec(n);return gpuN=(q?q[1].split(', ')[1]||q[1]:n).replace(/ (Direct3D|OpenGL|\(0x).*$/,'')}});
+R3.scene=()=>scene;R3.perf=()=>({lv,step,res,lite,noUp,px:gl.width*gl.height,w:gl.width,h:gl.height,name:LN[lv]});R3.camPos=()=>camera.position.toArray();
 R3.setGfx=n=>{told=0;auto=n<0;if(n<0)setLv(TOUCH?0:3,true);else setLv(n,true);try{n<0?localStorage.removeItem('fc.gfx'):localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
 Object.defineProperties(R3,{lv:{get:()=>lv},auto:{get:()=>auto}});
 /* 自動降載（手動選的畫質也適用）：先讓影子隔格更新，再分段降解析度；完全沒幫助就還原。自動模式最後才換檔 */
@@ -222,7 +223,7 @@ R3.render=()=>{
  fxL.intensity*=Math.pow(.0004,dt);const F=post.f;cineK+=((S.cine>0?1:0)-cineK)*Math.min(1,rdt*(S.cine>0?9:4));F.uDash.value+=((S.slow>0&&S.mode==='play'?.55:p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
  for(const r of S.rings)if(!r._s){r._s=1;const q=scr(r.x,r.y,.2);if(q)shock=[q.x/W,1-q.y/H,.02]}if(shock){shock[2]+=dt*1.5;if(shock[2]>1)shock=null}if(shock)F.uShock.value.set(...shock);else F.uShock.value.set(0,0,0);
  F.uDof.value=mapOn?.55:ck*.95;F.uDofD.value=mapOn?map.d:cine?cine.d:4;if(mapOn)F.uExp.value*=1.05;
- ambience(B);if(!R3.skip)post.render(scene,camera);if(mapOn){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);pins()}else if(ck>.25){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)}else overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
+ ambience(B);world.grass.userData.cull(camera,world.has);if(!R3.skip)post.render(scene,camera);if(mapOn){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);pins()}else if(ck>.25){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)}else overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
 
 /* ---------- 音效加強：揮砍風聲、重擊、環境的風與水聲 ---------- */
 let NB=null,amb=null;
