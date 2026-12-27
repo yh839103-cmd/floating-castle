@@ -25,7 +25,7 @@ export class Post{constructor(rd,sun){this.rd=rd;this.sun=sun;this.q={ao:1,vol:2
   this.blM=mat(`uniform sampler2D t;uniform vec2 uD;varying vec2 vUv;void main(){vec4 c=texture2D(t,vUv);vec3 a=vec3(c.rg,1.)*.25;for(int i=1;i<5;i++){float w=.25-.045*float(i);for(int s=-1;s<2;s+=2){vec4 q=texture2D(t,vUv+uD*float(i*s));float k=w*exp(-abs(q.b-c.b)*4./(.4+c.b*.04));a+=vec3(q.rg,1.)*k;}}gl_FragColor=vec4(a.rg/a.b,c.b,1.);}`,{t:v(null),uD:v(new T.Vector2())});
   this.dnM=mat(`uniform sampler2D t;uniform vec2 uPx;uniform float uF;varying vec2 vUv;vec3 s(float x,float y){vec3 c=texture2D(t,vUv+vec2(x,y)*uPx).rgb;return min(c,vec3(24.));}void main(){vec3 c=s(0.,0.)*.125+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+(s(-2.,0.)+s(2.,0.)+s(0.,-2.)+s(0.,2.))*.0625+(s(-2.,-2.)+s(2.,-2.)+s(-2.,2.)+s(2.,2.))*.03125;if(uF>.5){float l=max(c.r,max(c.g,c.b));c*=smoothstep(.95,2.1,l);}gl_FragColor=vec4(c,1.);}`,{t:v(null),uPx:v(new T.Vector2()),uF:v(0)});
   this.upM=mat(`uniform sampler2D t;uniform vec2 uPx;varying vec2 vUv;void main(){vec3 c=vec3(0.);for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)c+=texture2D(t,vUv+vec2(x,y)*uPx).rgb*(x==0?2.:1.)*(y==0?2.:1.);gl_FragColor=vec4(c/16.*.82,1.);}`,{t:v(null),uPx:v(new T.Vector2())},{blending:T.AdditiveBlending,transparent:true});
-  this.fnM=mat(SKY+POS+`uniform sampler2D tC,tB,tA;uniform float uFogD,uCloudY,uDash,uHurt,uExp,uDof,uDofD;uniform vec3 uShock;uniform float uAsp;varying vec2 vUv;
+  this.fnM=mat(SKY+POS+`uniform sampler2D tC,tB,tA;uniform float uFogK,uFogD,uCloudY,uDash,uHurt,uExp,uDof,uDofD;uniform vec3 uShock;uniform float uAsp;varying vec2 vUv;
   vec3 aces(vec3 x){x*=.62;mat3 m1=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),m2=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=m1*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.432951)+.238081);return clamp(m2*x,0.,1.);}
   void main(){vec2 u=vUv,cc=u-.5;
    if(uShock.z>0.){vec2 d=(u-uShock.xy)*vec2(uAsp,1.);float l=length(d),b=1.-smoothstep(0.,.07,abs(l-uShock.z));u-=normalize(d+1e-4)*b*.022*(1.-uShock.z)/vec2(uAsp,1.);}
@@ -34,7 +34,7 @@ export class Post{constructor(rd,sun){this.rd=rd;this.sun=sun;this.q={ao:1,vol:2
    if(uDash>.01){vec3 a=c;for(int i=1;i<9;i++)a+=texture2D(tC,u-cc*float(i)*.011*uDash).rgb;c=mix(c,a/9.,smoothstep(.12,.5,length(cc)));}
    vec3 p=vpos(u);vec4 q=texture2D(tA,u);float d=-p.z;vec3 w=(uCW*vec4(p,1.)).xyz,o=cameraPosition,dr=normalize(w-o);
    bool sky=texture2D(tDepth,u).r>=.99999;
-   if(!sky){c*=mix(vec3(1.),vec3(.10,.09,.13),q.r*.85);float L=length(w-o);vec3 fc=stormy(skyBase(normalize(vec3(dr.x,max(dr.y,.015),dr.z))));float f=1.-exp(-max(0.,L-10.)*uFogD*(1.+uRage*.5));float lo=smoothstep(uCloudY+11.,uCloudY+2.,w.y)*smoothstep(uCloudY-9.,uCloudY-2.,w.y);f=max(f,lo*.86);c=mix(c,fc*.92,clamp(f,0.,1.));}
+   if(!sky){c*=mix(vec3(1.),vec3(.10,.09,.13),q.r*.85);float L=length(w-o);vec3 fc=stormy(skyBase(normalize(vec3(dr.x,max(dr.y,.015),dr.z))));float f=1.-exp(-max(0.,L-10.)*uFogD*(1.+uRage*.5));float lo=smoothstep(uCloudY+11.,uCloudY+2.,w.y)*smoothstep(uCloudY-9.,uCloudY-2.,w.y);f=max(f,lo*.86);c=mix(c,fc*uFogK,clamp(f,0.,1.));}
    float s=max(dot(dr,uSunD),0.);c+=uSunC*mix(vec3(1.),vec3(.4,.45,.8),uRage*.7)*q.g*(.03+.42*pow(s,5.)+.10*s)*(1.-uRage*.35);
    c+=texture2D(tB,u).rgb*.17;c=aces(c*uExp);
    float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.13-uRage*.08);c=mix(c,c*c*(3.-2.*c),.32);c+=mix(vec3(.004,.006,.022),vec3(0.),smoothstep(0.,.45,l));

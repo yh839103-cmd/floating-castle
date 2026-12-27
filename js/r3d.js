@@ -3,6 +3,7 @@
    2D 的 x,y 對應 3D 地面的 x,z，25 像素 = 1 單位。目前支援晨霧村（-1）與新手原野（-2），其他場景仍走 ui.js 的 2D 繪圖。 */
 import * as T from './vendor/three.js';
 import {loadModels,Char,tint,merge} from './r3d-models.js';
+import {RU,WL} from './r3d-swamp.js';
 import {makeFoe,makeBoss} from './r3d-foes.js';
 import {buildWorld,townDusk,townTheme} from './r3d-world.js';
 
@@ -11,7 +12,7 @@ import {Post} from './r3d-post.js';
 import {Studio,addFace,animFace} from './r3d-items.js';
 import {buildDio,dioTheme} from './r3d-map.js';
 
-const K=1/25,SCENES=[0,1,-1,-2];
+const K=1/25,SCENES=[0,1,2,-1,-2];
 let pref=new URLSearchParams(location.search).get('gfx');try{pref=pref||localStorage.getItem('fc.gfx')}catch(e){}
 const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3,max:4},LN=['流暢','中','高','極致','超高清'];
 let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=lv<2&&(TOUCH||pref==='low');OPT.low=LOW;
@@ -48,7 +49,7 @@ function size(){const pr=devicePixelRatio||1,d=Math.min(lv>3?Math.max(pr,1)*1.5:
 function setLv(n,quiet,keep){lv=n;if(!keep){res=1;step=0;lite=false;base=0;upAt=0;noUp=false}hold=performance.now()+1500;ft=fn=0;post.q={ao:n>0?1:0,vol:[0,10,16,24,24][n],msaa:n>1?4:2};size();if(world)world.grass.userData.density([.3,.5,.8,1,1][n]);if(!quiet)toast('畫質：'+LN[n]+(auto?'（自動）':''),'#8ff7ea')}
 R3.gfx=()=>{auto=false;setLv((lv+1)%5);try{localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
 R3.sky=()=>townSky(true);R3.cut=()=>U.uCutK.value;R3.dusk=()=>duskK;let gpuN='';Object.defineProperty(R3,'gpu',{get(){if(gpuN||!rd)return gpuN;const G=rd.getContext(),x=G.getExtension('WEBGL_debug_renderer_info'),n=String(x?G.getParameter(x.UNMASKED_RENDERER_WEBGL):G.getParameter(G.RENDERER)),q=/^ANGLE \((.*)\)$/.exec(n);return gpuN=(q?q[1].split(', ')[1]||q[1]:n).replace(/ (Direct3D|OpenGL|\(0x).*$/,'')}});
-R3.viewOf=o=>views.get(o);R3.scene=()=>scene;R3.perf=()=>({lv,step,res,lite,noUp,px:gl.width*gl.height,w:gl.width,h:gl.height,name:LN[lv]});R3.camPos=()=>camera.position.toArray();
+R3.viewOf=o=>views.get(o);R3.post=()=>post;R3.scene=()=>scene;R3.perf=()=>({lv,step,res,lite,noUp,px:gl.width*gl.height,w:gl.width,h:gl.height,name:LN[lv]});R3.camPos=()=>camera.position.toArray();
 R3.setGfx=n=>{told=0;auto=n<0;if(n<0)setLv(TOUCH?0:3,true);else setLv(n,true);try{n<0?localStorage.removeItem('fc.gfx'):localStorage.setItem('fc.gfx',Object.keys(LV)[lv])}catch(e){}};
 Object.defineProperties(R3,{lv:{get:()=>lv},auto:{get:()=>auto}});
 /* 自動降載（手動選的畫質也適用）：先讓影子隔格更新，再分段降解析度；完全沒幫助就還原。自動模式最後才換檔 */
@@ -93,9 +94,10 @@ function initFx(){
 function take(k,make){const P=pools[k];let o=P[used[k]];if(!o){o=make();P.push(o);scene.add(o)}used[k]++;o.visible=true;return o}
 /* 地面標記／劍光。a 是 2D 的角度，w 是半角 */
 function dec(x,y,rx,o){const m=take('dec',()=>new T.Mesh(quad,decMat.clone())),u=m.material.uniforms,M=o.m||0;
- m.position.set(x*K,o.h||.05+used.dec*.0015,y*K);m.rotation.set(o.tilt||0,-(o.a||0),0,'YXZ');m.scale.set(rx*K,1,(o.ry||rx)*K);
+ m.position.set(x*K,o.h||(bogAt(x,y)?.2:.05)+used.dec*.0015,y*K);m.rotation.set(o.tilt||0,-(o.a||0),0,'YXZ');m.scale.set(rx*K,1,(o.ry||rx)*K);
  u.uM.value=M;u.uG.value=o.g||(M===2?2.4:o.add?1.7:1.5);u.uC.value.set(o.c);u.uA.value.set(o.w==null?3.2:o.w,o.prog||0,o.pa||0,M===2?o.dir||1:o.inner||0);u.uS.value.set(o.fill||0,o.edge||0,o.th||.06);
- const b=o.add?T.AdditiveBlending:T.NormalBlending;if(m.material.blending!==b)m.material.blending=b;m.renderOrder=o.h?5:2;return m}
+ const b=o.add?T.AdditiveBlending:T.NormalBlending;if(m.material.blending!==b)m.material.blending=b;m.renderOrder=o.h?5:bogAt(x,y)?4:2;return m}
+const bogAt=(x,y)=>WD.fi===2&&Math.hypot(x-WD.arena.x,y-WD.arena.y)>WD.arena.r+38;
 
 /* ---------- 角色與怪物 ---------- */
 const CHARKEY=d=>[d.cls,d.cloak,d.hair,d.hs,d.old?1:0,d.eye||'',d.wp||'',d.ar||'',d.ac||'',d.pl||0].join();
@@ -153,6 +155,14 @@ function drawB(b,dt){botGear(b);const v=charView(b,b);
  else{v.sw=0;if(b.down)v.once('Death_A');else if(b.moving)v.base(WD.kind==='town'&&!b.party?'Walking_A':'Running_A',WD.kind==='town'&&!b.party?1.3:1.1);else v.base(b.itT>0?'Interact':'Idle',1);if(b.look&&!dlg)lookAt(v,b.x,b.y,p.x,p.y);else v.look=null}
  {const q=cine&&dlg&&b.cid===cine.who&&p;place(v,b.x,b.y,q?Math.atan2(q.y-b.y,q.x-b.x):b.face,dlg?rdt:dt)}talkers(v,b)||v.update(dt);flash(v,b.flash>0);v.root.visible=!hiddenBy(b)&&!nearCam(v);v.root.scale.setScalar(map.on?1.8:1)}
 
+/* 沼澤的倒影：從水面下對稱的位置再畫一次，解析度只有一半；太慢時自動改用天空反射 */
+let mirT=null,mirC=null;const mPos=new T.Vector3(),mTar=new T.Vector3(),mUp=new T.Vector3();
+function mirror(){const w=world.water;if(!w){return}const on=lv>=2&&step<2&&!map.on;RU.uRef.value+=((on?1:0)-RU.uRef.value)*(on===RU.uRef.value>.5?1:.2);if(!on)return;
+ const W2=Math.min(960,gl.width>>1),H2=Math.round(W2*gl.height/gl.width);if(!mirT){mirT=new T.WebGLRenderTarget(W2,H2,{type:T.HalfFloatType});mirC=new T.PerspectiveCamera()}if(mirT.width!==W2||mirT.height!==H2)mirT.setSize(W2,H2);
+ const e=camera.matrixWorld.elements;mPos.setFromMatrixPosition(camera.matrixWorld);mTar.set(-e[8],-e[9],-e[10]).add(mPos);mUp.set(e[4],e[5],e[6]);mPos.y=2*WL-mPos.y;mTar.y=2*WL-mTar.y;mUp.y*=-1;mUp.negate();mirC.position.copy(mPos);mirC.up.copy(mUp);mirC.lookAt(mTar);mirC.projectionMatrix.copy(camera.projectionMatrix);mirC.projectionMatrixInverse.copy(camera.projectionMatrixInverse);mirC.updateMatrixWorld();
+ RU.uRM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirC.projectionMatrix).multiply(mirC.matrixWorldInverse);
+ const hid=[];for(const o of world.noMir||(world.noMir=world.root.children.filter(o=>o.isSprite||o===w||o===world.grass||o.renderOrder===2||o.userData.noMir||o.isInstancedMesh&&o.count>500)))if(o.visible){o.visible=false;hid.push(o)}for(const k in pools)for(const o of pools[k])if(o.visible){o.visible=false;hid.push(o)}
+ const pd=U.uPd.value,ck2=U.uCutK.value,au=rd.shadowMap.autoUpdate,nu=rd.shadowMap.needsUpdate;U.uPd.value=-99;U.uCutK.value=0;rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=false;RU.tRef.value=null;rd.setRenderTarget(mirT);rd.clear();rd.render(scene,mirC);rd.setRenderTarget(null);rd.shadowMap.autoUpdate=au;rd.shadowMap.needsUpdate=nu;U.uPd.value=pd;U.uCutK.value=ck2;for(const o of hid)o.visible=true;RU.tRef.value=mirT.texture}
 /* 鎮民：依照 townlife.js 的狀態擺動作；打鐵的人手上有鎚子 */
 const lookAt=(v,x,y,tx,ty)=>{const r=adiff(v.ang,Math.atan2(ty-y,tx-x));v.look=Math.abs(r)<2.3?[clamp(-r,-1.1,1.1),0]:null};
 let hamG=null;const hammer=()=>{if(!hamG){const M=new T.MeshStandardMaterial({color:'#7a4e2c',roughness:.7}),I=new T.MeshStandardMaterial({color:'#6a7078',roughness:.35,metalness:.7});hamG=new T.Group();const a=new T.Mesh(new T.CylinderGeometry(.022,.026,.62,8),M),b=new T.Mesh(new T.BoxGeometry(.13,.14,.27),I);a.position.y=.2;b.position.y=.5;a.castShadow=b.castShadow=true;hamG.add(a,b)}return hamG.clone()};
@@ -239,7 +249,7 @@ R3.render=()=>{
  fxL.intensity*=Math.pow(.0004,dt);const F=post.f;cineK+=((S.cine>0?1:0)-cineK)*Math.min(1,rdt*(S.cine>0?9:4));F.uDash.value+=((S.slow>0&&S.mode==='play'?.55:p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
  for(const r of S.rings)if(!r._s){r._s=1;const q=scr(r.x,r.y,.2);if(q)shock=[q.x/W,1-q.y/H,.02]}if(shock){shock[2]+=dt*1.5;if(shock[2]>1)shock=null}if(shock)F.uShock.value.set(...shock);else F.uShock.value.set(0,0,0);
  F.uDof.value=mapOn?.55:ck*.95;F.uDofD.value=mapOn?map.d:cine?cine.d:4;if(mapOn)F.uExp.value*=1.05;
- ambience(B);world.grass.userData.cull(camera,world.has);if(!R3.skip)post.render(scene,camera);if(mapOn){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);pins()}else if(ck>.25){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)}else overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
+ ambience(B);world.grass.userData.cull(camera,world.has);if(!R3.skip){mirror();post.render(scene,camera)};if(mapOn){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);pins()}else if(ck>.25){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)}else overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
 
 /* ---------- 音效加強：揮砍風聲、重擊、環境的風與水聲 ---------- */
 let NB=null,amb=null;
@@ -251,6 +261,10 @@ function ambience(B){if(!AC||!nz())return;if(!amb){try{const mk=(ty,f,q)=>{const
 
 
 /* 地面標記：互動圈、劇情點、祭壇、紅圈預警 */
+/* 毒霧：貼地翻滾的煙團 */
+let pzT=null;const pz=[];function poison(){let n=0;if(S.clouds.length){if(!pzT){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),k=g.createRadialGradient(32,32,2,32,32,31);k.addColorStop(0,'rgba(255,255,255,.75)');k.addColorStop(.5,'rgba(255,255,255,.3)');k.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=k;g.fillRect(0,0,64,64);pzT=new T.CanvasTexture(c)}
+  for(const c of S.clouds)for(let i=0;i<(LOW?4:9);i++){let s=pz[n];if(!s){s=pz[n]=new T.Sprite(new T.SpriteMaterial({map:pzT,transparent:true,depthWrite:false,fog:false}));s.renderOrder=5;scene.add(s)}n++;const a=i*2.4+S.t*.35*(i%2?1:-1),q=Math.sqrt((i+.5)/9)*c.r*K*.8,f=Math.min(1,c.t*2,(c.d-c.t)*1.2);s.visible=true;s.position.set(c.x*K+Math.cos(a)*q,.55+(i%3)*.4+Math.sin(S.t*1.3+i)*.15,c.y*K+Math.sin(a)*q);s.scale.setScalar(1.9+(i%4)*.45);s.material.color.set(i%3?'#8d5cc0':'#a8c05a');s.material.opacity=.62*Math.max(0,f);s.material.rotation=S.t*.2+i}}
+ for(let i=n;i<pz.length;i++)pz[i].visible=false}
 function marks(B){const pu=Math.sin(S.t*5);
  if(S.near)dec(S.near.x,S.near.y,28,{c:'#f2c66d',edge:.75+pu*.2,fill:.08,th:.14});
  for(const a of WD.acts)if(a.k.startsWith('road'))dec(a.x,a.y,46,{m:3,c:'#ffe2a0',pa:.55+pu*.1,add:true});
@@ -268,7 +282,7 @@ function marks(B){const pu=Math.sin(S.t*5);
   else if(B.st==='chargeW')dec(B.x+Math.cos(B.cdir)*220,B.y+Math.sin(B.cdir)*220,220,{...o,m:1,ry:B.r,a:B.cdir,th:.1});
   else if(B.st==='slamW')dec(B.x,B.y,135,o);
   else if(B.st==='spikesW')for(const s of B.spots)dec(s.x,s.y,s.r,o)}
- for(const c of S.clouds)dec(c.x,c.y,c.r,{m:3,c:'#aa6edc',pa:.8});
+ for(const c of S.clouds)dec(c.x,c.y,c.r,{m:3,c:'#aa6edc',pa:.8});poison();
  for(const r of S.rings){const a=1-r.r/380;dec(r.x,r.y,r.r+10,{c:'#ffaa50',edge:a,th:20/r.r,inner:Math.max(0,1-40/r.r),add:true});dec(r.x,r.y,r.r+6,{c:'#ffd9a0',edge:a*.6,th:14/r.r,h:.5,add:true})}
  for(const r of S.rains)dec(r.x,r.y,r.r,{c:'#8ff7ea',edge:.6,fill:.1,th:.04})}
 /* 受擊：往被打的方向後仰再彈回 */

@@ -81,6 +81,7 @@ const SONGS={
  town:{bpm:104,root:62,sc:MAJ,ch:[0,3,0,4,5,3,1,4],arp:[0,4,2,4,7,4,2,4],lead:'pluck',m:[[7,.5],[7,.5],[8,1],[7,.5],[5,.5],[4,1],[5,.5],[4,.5],[3,1],[2,2],[4,.5],[4,.5],[5,1],[4,.5],[2,.5],[1,1],[2,.5],[1,.5],[0,1],[1,2],[9,1],[8,.5],[7,.5],[5,2],[7,1],[5,.5],[4,.5],[3,2],[1,1],[2,1],[3,1],[5,1],[4,2],[_,2]],bass:1,shk:1},
  field:{bpm:88,root:57,sc:DOR,ch:[0,6,3,0,5,6,0,4],arp:[0,4,7,9,7,4],lead:'flute',m:[[7,2],[8,1],[9,1],[6,3],[_,1],[5,1],[7,1],[8,2],[7,3],[_,1],[9,1.5],[8,.5],[7,1],[5,1],[6,2],[8,2],[7,1],[4,1],[2,2],[4,3],[_,1]],bass:1,drum:.5},
  gale:{bpm:76,root:50,sc:MIN,ch:[0,5,2,6,0,3,5,4],arp:[0,4,7,11,9,7],lead:'flute',m:[[_,1],[7,1],[9,2],[8,1.5],[7,.5],[5,2],[_,1],[9,1],[11,2],[10,1],[8,1],[6,2],[_,1],[7,1],[9,1],[11,1],[10,1.5],[9,.5],[7,2],[5,1],[7,1],[9,2],[8,3],[_,1]],bass:1,drum:.7,choir:1},
+ mire:{bpm:70,root:52,sc:DOR,ch:[0,3,0,6,5,3,4,0],arp:[0,4,8,7,11,7,4,2],lead:'pluck',m:[[_,2],[7,1.5],[8,.5],[9,3],[_,1],[7,1],[5,1],[8,2],[6,3],[_,1],[4,1],[7,1],[9,1.5],[10,.5],[11,2],[8,2],[7,1],[5,1],[4,3],[_,1]],bass:1,drum:.45,choir:1},
  ink:{bpm:66,root:52,sc:PHR,ch:[0,1,0,5,3,1,6,0],arp:[0,2,4,8,4,2],lead:'pluck',m:[[7,2],[8,2],[7,1],[4,3],[9,2],[8,1],[5,1],[7,4],[5,2],[3,2],[8,1],[7,3],[6,2],[1,2],[0,4]],choir:1},
  boss:{bpm:142,root:48,sc:MIN,ch:[0,0,5,6,0,3,5,4],arp:[0,0,7,0,8,0,7,4],lead:'brass',m:[[7,1.5],[8,.5],[9,2],[8,1],[7,1],[4,2],[9,1.5],[10,.5],[11,2],[10,1],[8,1],[6,2],[7,.5],[7,.5],[9,1],[11,2],[10,1.5],[9,.5],[8,2],[9,1],[8,1],[7,1],[5,1],[6,4]],bass:2,taiko:1,choir:1}};
 const hz=m=>440*Math.pow(2,(m-69)/12),deg=(s,n)=>s.root+12*Math.floor(n/7)+s.sc[((n%7)+7)%7];
@@ -101,7 +102,7 @@ function songStep(M,i,t){const s=M.s,b=60/s.bpm,e=b/2,bar=Math.floor(i/8),k=i%8,
  /* 旋律：第一輪留白，之後每兩輪換八度 */
  while(M.li<s.m.length&&M.lt<=i%M.len+.001){let [n,d]=s.m[M.li++];/* 強拍落在和弦音上 */if(n!=null&&M.lt%4===0&&d>=1){const c2=s.ch[Math.floor((i-i%M.len+M.lt)/8)%s.ch.length],ok=x=>[0,2,4].includes((((x-c2)%7)+7)%7);if(!ok(n))n=ok(n-1)?n-1:n+1}if(n!=null&&(rep>0||B||bar%8>3))INS[s.lead](hz(deg(s,n)+(B?12:s.root<56?12:0)),t+(M.lt-i%M.len)*e,d*b);M.lt+=d*2}
  if((i+1)%M.len===0){M.li=0;M.lt=0}}
-function music(kind){if(!AC)return;if(kind==='field'&&WD&&WD.fi>0)kind='gale';if(MUS&&MUS.kind===kind)return;stopMusic();const s=SONGS[kind];if(!s)return;
+function music(kind){if(!AC)return;if(kind==='field'&&WD&&WD.fi>0)kind=WD.fi===2?'mire':'gale';if(MUS&&MUS.kind===kind)return;stopMusic();const s=SONGS[kind];if(!s)return;
  try{const g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(kind==='boss'?.8:.72,t+(kind==='boss'?.4:2));g.connect(BUS.mus);MUS={kind,g,s,i:0,t:t+.12,li:0,lt:0,len:s.m.reduce((a,n)=>a+n[1]*2,0)};MUS.id=setInterval(()=>musicTick(.35),110);musicTick(.35)}catch(e){MUS=null}}
 function musicTick(ahead){const M=MUS;if(!M||!AC)return;if(M.t<AC.currentTime-.3)M.t=AC.currentTime+.05;M.ph2=!!(S&&S.boss&&S.boss.ph===2);while(M.t<AC.currentTime+ahead){if(SET.vMus)try{songStep(M,M.i,M.t)}catch(e){}else if((M.i+1)%M.len===0){M.li=0;M.lt=0}M.i++;M.t+=30/M.s.bpm}}
 function stopMusic(){if(!MUS)return;clearInterval(MUS.id);const g=MUS.g,t=AC.currentTime;MUS=null;try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(.0001,t,.35);setTimeout(()=>{try{g.disconnect()}catch(e){}},2600)}catch(e){}}

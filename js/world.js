@@ -29,6 +29,11 @@ function makeField(id){
   const bz=[];for(let i=0;i<=24;i++){const k=i/24,q=1-k;bz.push([q*q*q*1000+3*q*q*k*820+3*q*k*k*1180+k*k*k*1000,q*q*q*1760+3*q*q*k*1320+3*q*k*k*960+k*k*k*610])}
   const near=t=>(t.y<230&&Math.abs(t.x-1000)<430)||(((t.x*7+t.y*13)|0)%5<2&&t.y>640)||bz.some(q=>Math.hypot(t.x-q[0],t.y-q[1])<95+t.r)||deco.some(d=>Math.hypot(t.x-d.x,t.y-d.y)<(d.k==='arch'?95:75+d.r));for(const L of [trees,rocks])for(let i=L.length;i--;)if(near(L[i]))L.splice(i,1);for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&near(sol[i]))sol.splice(i,1);
   for(const d of deco)if(d.r)sol.push({x:d.x,y:d.y,r:d.r});for(const d of deco)if(d.k==='arch')for(const s of [-1,1])sol.push({x:d.x+Math.cos(d.a)*58*s,y:d.y-Math.sin(d.a)*58*s,r:20})}
+ if(id===2){ // 霧沼濕地：高腳藥草屋、巨根拱門、沉沒的石像
+  deco=[{k:'hut',x:560,y:1140,a:.35,r:78},{k:'arch2',x:1048,y:908,a:0,r:0},{k:'idol',x:1505,y:1455,a:0,r:66}];
+  const bz=[];for(let i=0;i<=24;i++){const k=i/24,q=1-k;bz.push([q*q*q*1000+3*q*q*k*820+3*q*k*k*1180+k*k*k*1000,q*q*q*1760+3*q*q*k*1320+3*q*k*k*960+k*k*k*610]);bz.push([q*q*945+2*q*k*760+k*k*600,q*q*1330+2*q*k*1260+k*k*1215],[q*q*1060+2*q*k*1300+k*k*1480,q*q*1130+2*q*k*1240+k*k*1420])}
+  const near=t=>(t.y<240&&Math.abs(t.x-1000)<330)||bz.some(q=>Math.hypot(t.x-q[0],t.y-q[1])<78+t.r)||deco.some(d=>Math.hypot(t.x-d.x,t.y-d.y)<110+t.r);for(const L of [trees,rocks])for(let i=L.length;i--;)if(near(L[i]))L.splice(i,1);for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&near(sol[i]))sol.splice(i,1);
+  for(const d of deco)if(d.r)sol.push({x:d.x,y:d.y,r:d.r});sol.push({x:950,y:908,r:24},{x:1146,y:908,r:24})}
  return {kind:'field',fi:id,home:id===-2?-1:0,chasm,deco,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
   solids:sol,pat:makePattern(F.pal),pal:F.pal}}
 
