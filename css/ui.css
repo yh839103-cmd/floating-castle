@@ -116,3 +116,10 @@ body:has(#dlg.on) #optBtn2,body.mapping #optBtn2,body:has(#menu.on) #optBtn2{dis
 
 .cprev{overflow:hidden}.cprev #pv{width:auto!important;height:min(58vh,520px)!important;max-width:100%;aspect-ratio:3/4;object-fit:contain}
 @media (max-height:500px){.cprev #pv{height:52vh!important}}
+
+/* 新手指引 */
+#tut{position:fixed;left:50%;top:96px;transform:translate(-50%,-8px);z-index:3;display:grid;grid-template-columns:auto auto;gap:2px 18px;align-items:center;padding:10px 12px 12px 20px;background:rgba(9,14,28,.86);border-left:3px solid var(--g1);color:#f2f4f8;font-size:17px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(560px,calc(100vw - 40px))}
+#tut.on{opacity:1;transform:translate(-50%,0)}#tut.on #tutX{pointer-events:auto}#tut small{grid-column:1;color:var(--g1);font-size:13px}#tutT{grid-column:1;line-height:1.7}#tut b{display:inline-block;min-width:26px;text-align:center;margin:0 3px;padding:0 7px;border:1px solid rgba(246,211,138,.65);border-radius:4px;background:rgba(246,211,138,.12);color:#fff}
+#tutX{grid-column:2;grid-row:1/3;min-height:44px;padding:0 10px;background:none;border:0;color:#9aa6bd;font:400 13px "Noto Sans TC",sans-serif;cursor:pointer}#tutX:hover{color:#fff}#tut.ok{border-color:#7dffb0}#tut.ok #tutT::after{content:" ✓";color:#7dffb0}
+body:has(#dlg.on) #tut,body.mapping #tut,body:has(.ov.on) #tut{opacity:0;pointer-events:none}body:has(#dlg.on) #tutX,body:has(.ov.on) #tutX{pointer-events:none!important}
+@media (max-height:500px){#tut{top:14px;font-size:15px;padding:6px 8px 7px 14px;max-width:400px}}

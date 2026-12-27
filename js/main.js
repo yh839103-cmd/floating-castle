@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk')};
 let worldT=8;
-const SAVEKEYS=['name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
+const SAVEKEYS=['tut','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -11,7 +11,7 @@ function applySave(s){
  newChar({cls:s.cls||'sword',name:s.name,look:s.look});
  for(const k of SAVEKEYS)if(s[k]!==undefined&&s[k]!==null)p[k]=s[k];
  if(s.v===1){p.story=Math.min(7,5+(s.cleared||[]).length);p.unlocked=Math.max(1,s.unlocked||1);p.rel={...REL0,rin:15}}
- p.rel={...REL0,...p.rel};p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.stat={kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0,...(p.stat||{})};p.ach=p.ach||[];lifeInit();p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
+ p.rel={...REL0,...p.rel};if(s.tut===undefined)p.tut=(s.lv||1)>2||(s.story||0)>1?99:0;p.kc=p.kc||{};p.kcBase=p.kcBase||{};p.side={rin:0,mika:0,dou:0,...(p.side||{})};p.seen=p.seen||[];p.flags=p.flags||{};p.seenT=p.seenT||[];p.stat={kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0,...(p.stat||{})};p.ach=p.ach||[];lifeInit();p.gifts={flower:0,sweet:0,tea:0,...p.gifts};p.talked={};
  p.party=(p.party||[]).filter(c=>COMP[c]);p.bag=p.bag.filter(id=>ITEMS[id]);p.max=0;recalc();p.hp=p.max}
 
 function enterScene(id,title){
@@ -178,7 +178,7 @@ try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navig
 newChar();enterScene(-1,true);refreshTitle();keyHint();addEventListener('pointerdown',()=>{if(!AC){initAudio();if(S.mode==='title')music('village')}},true);
 let last=performance.now();
 function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
- try{if(!SET.hs)hitstop=0;padTick(dt);audioTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
+ try{if(!SET.hs)hitstop=0;padTick(dt);audioTick(dt);tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);
   NET.tick(dt);draw();fpsHud();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

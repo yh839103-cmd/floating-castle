@@ -33,7 +33,7 @@ export function tint(C,i,t,ref){const l=(C[i]*.3+C[i+1]*.6+C[i+2]*.1)/ref,k=Math
 
 const EYES=['#2f9e97','#3f73c9','#8a5a2c','#4d8f4a','#8057b8','#b0683a','#5b6b86'];
 export function lookOf(d){if(d.eye)return d;let h=0;for(const c of d.hair+d.cloak)h=(h*31+c.charCodeAt(0))>>>0;return {...d,eye:EYES[h%EYES.length]}}
-function charGeo(d,low){const key=[d.cls,d.cloak,d.hair,d.hs,d.old?1:0,d.skin||'',d.beard?1:0,d.glasses?1:0,low?1:0].join();if(cache.has(key))return cache.get(key);const g=heroGeo(d,boneIdx,bindW,low);if(cache.size>40){for(const [k,x] of cache){x.dispose();cache.delete(k);break}}cache.set(key,g);return g}
+function charGeo(d,low){const key=[d.cls,d.cloak,d.hair,d.hs,d.old?1:0,d.skin||'',d.beard?1:0,d.glasses?1:0,d.nowpn?1:0,d.wp||'',d.ar||'',d.ac||'',d.pl||0,low?1:0].join();if(cache.has(key))return cache.get(key);const g=heroGeo(d,boneIdx,bindW,low);if(cache.size>40){for(const [k,x] of cache){x.dispose();cache.delete(k);break}}cache.set(key,g);return g}
 const eyeG=()=>cache.eg||(cache.eg=facePatch(-.385,.385,1.392,1.873,.006,20,14)),mouG=()=>cache.mg||(cache.mg=facePatch(-.112,.112,1.345,1.485,.005,8,6));
 
 /* 角色與怪物共用的材質：PBR 加邊光；metal 會讓灰色的盔甲、武器帶金屬反光 */

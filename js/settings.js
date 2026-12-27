@@ -40,3 +40,4 @@ $('opt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(b.id==='oHome'){if(!b.dataset.c){b.dataset.c='1';b.textContent='再按一次確定';return}save();optOpen=false;$('opt').classList.remove('on');newChar();enterScene(-1,true);refreshTitle();show('title');music('village')}});
 $('optBtn').addEventListener('click',()=>{initAudio();openOpt('snd')});$('optBtn2').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused())openOpt()});
 let fpsN=0,fpsT=0,fpsV=0;function fpsHud(){const n=performance.now();fpsN++;if(n-fpsT>500){fpsV=Math.round(fpsN*1000/(n-fpsT));fpsN=0;fpsT=n}if(!SET.fps)return;ctx.textAlign='left';ctx.font=`700 13px ${FONT}`;ctx.fillStyle=fpsV<30?'#ff9a8a':'#8ff7ea';ctx.fillText(fpsV+' FPS',16,H-12)}
+if(/Electron/.test(navigator.userAgent)){$('quitBtn').hidden=false;$('quitBtn').addEventListener('click',()=>{save();window.close()})}

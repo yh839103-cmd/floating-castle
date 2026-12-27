@@ -1,0 +1,3 @@
+{"name":"floating-castle","productName":"百層浮城","version":"0.9.0","private":true,"main":"main.js","author":"yh839103-cmd","description":"百層浮城",
+ "scripts":{"game":"node build.mjs game","start":"npm run game && electron .","win":"node build.mjs win"},
+ "devDependencies":{"electron":"45.8.2","@electron/packager":"*","@fontsource/noto-sans-tc":"*","@fontsource/noto-serif-tc":"*","png-to-ico":"*"}}

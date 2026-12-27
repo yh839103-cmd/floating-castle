@@ -88,7 +88,8 @@ function dec(x,y,rx,o){const m=take('dec',()=>new T.Mesh(quad,decMat.clone())),u
  const b=o.add?T.AdditiveBlending:T.NormalBlending;if(m.material.blending!==b)m.material.blending=b;m.renderOrder=o.h?5:2;return m}
 
 /* ---------- 角色與怪物 ---------- */
-const CHARKEY=d=>[d.cls,d.cloak,d.hair,d.hs,d.old?1:0,d.eye||''].join();
+const CHARKEY=d=>[d.cls,d.cloak,d.hair,d.hs,d.old?1:0,d.eye||'',d.wp||'',d.ar||'',d.ac||'',d.pl||0].join();
+const gearOf=()=>{const w=p.eq.weapon,n=p.plus[w]||0;return {wp:w&&ITEMS[w]&&ITEMS[w].wt===p.cls?w:'',ar:p.eq.armor||'',ac:p.eq.acc||'',pl:n>=6?2:n>=3?1:0}};
 const EYE0='#2f9e97';
 function view(o,make){let v=views.get(o);if(!v){v=make();v.o=o;views.set(o,v);scene.add(v.root)}v.seen=true;return v}
 function charView(o,d){const k=CHARKEY(d);let v=views.get(o);if(v&&v.key!==k){scene.remove(v.root);v.dispose();views.delete(o)}
@@ -105,7 +106,7 @@ const ACTS={
 let cineK=0;
 const IDLE={great:'2H_Melee_Idle'};
 function drawP(dt){
- const v=charView(p,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0}),A=p.act,pr=A?clamp(1-p.actT/p.actD,0,1):0;let h=0,face=p.face;
+ const v=charView(p,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0,...gearOf()}),A=p.act,pr=A?clamp(1-p.actT/p.actD,0,1):0;let h=0,face=p.face;
  if(S.mode==='dead')v.once('Death_A');
  else if(A==='slash'){const L=ACTS[p.cls],a=L[p.combo%L.length],K0=p.stk,at=K0?K0.at:.4,q=pr<at?a[1]+(a[2]-a[1])*.62*Math.pow(pr/at,1.7):a[1]+(a[2]-a[1])*(.62+.38*(1-Math.pow(1-(pr-at)/(1-at),2.2)));v.pose(a[0],q,.05)}
  else if(A==='exec'){const q=clamp((pr-.28)/.3,0,1);h=pr<.56?Math.sin(clamp(pr/.56,0,1)*Math.PI*.82)*2.7:Math.max(0,1.45*(1-(pr-.56)/.09));v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':p.cls==='bow'?'1H_Ranged_Shoot':'1H_Melee_Attack_Chop',p.cls==='bow'?.05+pr*.5:.36+q*.34,.06)}
@@ -131,8 +132,10 @@ function drawP(dt){
 const EMO={cheer:['Cheer',1],hi:['Interact',1],sit:['Sit_Floor_Idle',1]};
 function emo(v,e){const m=EMO[e.k||e]||EMO.hi;v.base(m[0],m[1])}
 /* 其他真人玩家 */
-function drawN(o,dt){const v=charView(o,{cls:o.cls,cloak:o.cloak,hair:o.hair,hs:o.hs});if(o.jz>.05)v.pose('Jump_Full_Short',clamp(.3+(o.jp||0)*.42,.3,.72),.07);else if(o.moving)v.base('Running_A',1.2);else if(o.emote)emo(v,o.emote);else v.base(IDLE[o.cls]||'Idle',1);place(v,o.x,o.y,o.face,dt,o.jz);v.update(rdt);v.root.visible=!hiddenBy(o);v.root.scale.setScalar(map.on?2:1)}
-function drawB(b,dt){const v=charView(b,b);
+function drawN(o,dt){const v=charView(o,{cls:o.cls,cloak:o.cloak,hair:o.hair,hs:o.hs,eye:o.eye,wp:o.wp,ar:o.ar,ac:o.ac,pl:o.pl});if(o.jz>.05)v.pose('Jump_Full_Short',clamp(.3+(o.jp||0)*.42,.3,.72),.07);else if(o.moving)v.base('Running_A',1.2);else if(o.emote)emo(v,o.emote);else v.base(IDLE[o.cls]||'Idle',1);place(v,o.x,o.y,o.face,dt,o.jz);v.update(rdt);v.root.visible=!hiddenBy(o);v.root.scale.setScalar(map.on?2:1)}
+const BT=['0','_s','steel','reed','frost','rune','sun','sting'],BA=['armor0','armor_s','hide','shell','furcoat','runeplate','sandscale'];
+function botGear(b){if(b.gear||b.cid)return;b.gear=1;const t=clamp(Math.floor((b.lv||1)/3+(b.name?b.name.length%3:0)-1),0,7),q={sword:'',great:'g_',dagger:'d_',bow:'b_'}[b.cls];if(q!=null)b.wp=Object.keys(ITEMS).find(k=>ITEMS[k].wt===b.cls&&(k.endsWith(BT[t])||BT[t]==='steel'&&k==='sword1'))||'';b.ar=BA[clamp(t,0,6)]}
+function drawB(b,dt){botGear(b);const v=charView(b,b);
  if(b.swT>0&&!b.down){const L=ACTS[b.cls]||ACTS.sword;if(!v.sw){v.sw=1;v.swi=((v.swi||0)+1)%L.length}const a=L[v.swi||0];v.pose(a[0],a[1]+(a[2]-a[1])*clamp(1-b.swT/.2,0,1),.05)}
  else{v.sw=0;if(b.down)v.once('Death_A');else if(b.moving)v.base(WD.kind==='town'&&!b.party?'Walking_A':'Running_A',WD.kind==='town'&&!b.party?1.3:1.1);else v.base('Idle',1)}
  {const q=cine&&dlg&&b.cid===cine.who&&p;place(v,b.x,b.y,q?Math.atan2(q.y-b.y,q.x-b.x):b.face,dlg?rdt:dt)}talkers(v,b)||v.update(dt);flash(v,b.flash>0);v.root.visible=!hiddenBy(b);v.root.scale.setScalar(map.on?1.8:1)}
@@ -306,12 +309,14 @@ function talkers(v,o){if(!dlg||!cine||(o!==cine.a&&o!==cine.npc&&o!==p))return f
 function hiddenBy(b){if(ck<.2||!cine||b===cine.a||b===cine.npc)return false;const a=cine.pos,h=cine.head,x=b.x*K,z=b.y*K,dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<1}
 
 /* ---------- 介面畫布：每幀更新立繪、展示台與圖示佇列 ---------- */
-const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0};const P=PORT[w]||{};const c=COMP[w];return {cls:c?c.cls:w==='kaz'||w==='sel'?'sword':w==='gran'?'great':w==='tao'?'dagger':'heal',cloak:P.cloak||'#8a6a4a',hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:w==='elder'||w==='gran',eye:P.eye,skin:P.skin,glasses:P.glasses,scar:P.scar}};
+const deskOf=w=>{if(w==='me')return {cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0,...gearOf()};const P=PORT[w]||{};const c=COMP[w];return {cls:c?c.cls:w==='kaz'||w==='sel'?'sword':w==='gran'?'great':w==='tao'?'dagger':'heal',cloak:P.cloak||'#8a6a4a',hair:P.hair||'#444',hs:P.hs>4?0:P.hs||0,old:w==='elder'||w==='gran',eye:P.eye,skin:P.skin,glasses:P.glasses,scar:P.scar}};
+/* 裝備頁點到還沒裝備的東西時先試穿 */
+const tryOn=d=>{const id=R3.try,it=ITEMS[id];if(!it)return d;if(it.slot==='weapon'){if(it.wt===p.cls)d.wp=id}else d[it.slot==='armor'?'ar':'ac']=id;return d};
 R3.studioDbg=()=>studio;R3.deskOf=deskOf;R3.icon=(cv,kind,id)=>studio&&studio.icon(cv,kind,id,kind==='npc'?deskOf(id):null);R3.spin=d=>{if(studio)studio.yaw+=d};
 let half=0;
 R3.ui=()=>{const n=performance.now();rdt=clamp((n-lastNow2)/1000,.001,.05);lastNow2=n;if(!studio||R3.skip)return;half^=1;
  if(dlg&&talkSt.who&&$('dlg').classList.contains('p3')&&!(LOW&&half)){const c=studio.char('port',deskOf(talkSt.who)),r=talkSt.who==='me';if(!c.fc)addFace(c,{old:deskOf(talkSt.who).old});studio.bust($('dPort'),c,{yaw:r?-.42:.42,talk:!!typer,ex:talkSt.ex,dt:rdt*(LOW?2:1)})}
- if(menuOpen){const c=$('stage');if(c&&!(LOW&&half)){const k=c.dataset.item;if(k==='hero')studio.stage(c,'hero',deskOf('me'),rdt*(LOW?2:1));else if(k){const i=k.indexOf(':');studio.stage(c,k.slice(0,i),k.slice(i+1),rdt*(LOW?2:1))}}}
+ if(menuOpen){const c=$('stage');if(c&&!(LOW&&half)){const k=c.dataset.item;if(k==='hero')studio.stage(c,'hero',tryOn(deskOf('me')),rdt*(LOW?2:1));else if(k){const i=k.indexOf(':');studio.stage(c,k.slice(0,i),k.slice(i+1),rdt*(LOW?2:1))}}}
  studio.flush(LOW?2:4)};
 
 /* ---------- 地圖沙盤 ---------- */
