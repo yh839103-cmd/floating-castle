@@ -175,7 +175,7 @@ function titleUpdate(dt){S.t+=dt;for(const b of S.bots)botUpdate(b,dt);for(const
 
 /* ---------- 主迴圈 ---------- */
 try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-newChar();enterScene(-1,true);refreshTitle();keyHint();addEventListener('pointerdown',()=>{if(!AC){initAudio();if(S.mode==='title')music('village')}},true);
+newChar();enterScene(-2,true);S.foes=[];S.bots=[];refreshTitle();keyHint();addEventListener('pointerdown',()=>{if(!AC){initAudio();if(S.mode==='title')music('field')}},true);
 let last=performance.now();
 function loop(now){const dt=clamp((now-last)/1000,0,.033);last=now;
  try{if(!SET.hs)hitstop=0;padTick(dt);audioTick(dt);tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3}else if(hitstop>0)hitstop-=dt;else update(dt);

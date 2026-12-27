@@ -160,7 +160,8 @@ let wait=null,odd=0;
 R3.render=()=>{
  if(curWD!==WD&&wait!==WD&&S.mode!=='title'){wait=WD;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#121a33';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.font=`700 16px ${FONT}`;ctx.fillStyle='#f2c66d';ctx.fillText('正在建立 3D 場景…',W/2,H/2);return}
  wait=null;if(LOW){odd^=1;rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=!!odd||curWD!==WD}
- if(S.mode==='title'&&!creating)return; // 標題畫面蓋住全部，不用畫
+ if(S.mode==='title'&&(creating||optOpen)){if(creating)R3.preview(pvx,CF);return}
+ document.body.classList.toggle('t3',S.mode==='title');
  if(creating)R3.preview(pvx,CF);
  if(curWD!==WD||curS!==S)enter();
  if(!creating&&mini.wd!==WD)shootMini();
@@ -174,7 +175,7 @@ R3.render=()=>{
  const fx=cam.x*K+(B?(B.x*K-cam.x*K)*look3:0),fz=cam.y*K+(B?(B.y*K-cam.y*K)*look3:0),tx=fx+Math.sin(tt*41)*sh,tz=fz+Math.cos(tt*37)*sh,ty=1.35+bPitch*.5+look3*1.2;
  camDist+=((B?intro?10.5*(B.r/30):18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);const cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
  camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
- camera.lookAt(tx,ty,tz);const mapOn=map.on;if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
+ camera.lookAt(tx,ty,tz);const mapOn=map.on;if(title)titleCam();else if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
  const ex=mapOn?Math.min(62,map.d*.62):LOW?17:30;{const c=sun.shadow.camera;if(c.right!==ex){c.left=c.bottom=-ex;c.right=c.top=ex;c.updateProjectionMatrix()}}const sx=mapOn?map.x:fx-Math.sin(ry)*ex*.42,sz=mapOn?map.z:fz-Math.cos(ry)*ex*.42;
  const s=ex*2/sun.shadow.mapSize.x,D=U.uSunD.value;v3.set(sx,0,sz);
@@ -187,6 +188,7 @@ R3.render=()=>{
  U.uPS.value.set((v3.x+1)/2*gl.width,(v3.y+1)/2*gl.height,gl.height*(ck>.3?.5:.17));if(mapOn)U.uC.value.set(map.x,0,map.z);U.uFogD.value=world.theme.fog*(mapOn?.22:1);
 
  world.update(S,dt,B);
+ if(title)drawTitle(dt);
  if(!title)drawP(S.slow>0&&S.mode==='play'?Math.min(.05,dt*4.1):dt);
  for(const b of S.bots)drawB(b,dt);
  for(const o of NET.list)drawN(o,dt);
@@ -270,6 +272,11 @@ function txt(s,a,px,c,lw){ctx.font=`${px>=16?900:700} ${px}px ${FONT}`;ctx.lineW
 function plate(s,a,px){ctx.font=`700 ${px}px ${FONT}`;const w=ctx.measureText(s).width+18;ctx.fillStyle='rgba(43,32,22,.86)';ctx.fillRect(a.x-w/2,a.y-px-5,w,px+12);ctx.fillStyle='#f2c66d';ctx.fillText(s,a.x,a.y)}
 /* 真人說話的對話框：最多三行 */
 function talk(b,x,y){ctx.font=`700 15px ${FONT}`;const L=[''];for(const c of b.s){if(ctx.measureText(L.at(-1)+c).width>230)L.push('');L[L.length-1]+=c}const n=L.slice(0,3),w=Math.max(...n.map(s=>ctx.measureText(s).width))+26,h=n.length*20+14,X=clamp(x-w/2,6,W-w-6);ctx.globalAlpha=clamp(b.t*2,0,1);ctx.fillStyle='rgba(255,252,242,.97)';ctx.beginPath();ctx.roundRect(X,y-h-8,w,h,8);ctx.fill();ctx.beginPath();ctx.moveTo(x-7,y-9);ctx.lineTo(x+7,y-9);ctx.lineTo(x,y);ctx.fill();ctx.fillStyle='#1c2238';ctx.textAlign='left';n.forEach((s,i)=>ctx.fillText(s,X+13,y-h+13+i*20));ctx.textAlign='center';ctx.globalAlpha=1}
+/* 標題：主角（有存檔就用存檔的造型）站在崖邊望著浮城 */
+const TT={k:'title',x:1000,y:880};let tLook=null,tAt=-1e9;
+function drawTitle(dt){if(performance.now()-tAt>1500){tAt=performance.now();const s=loadSave(),l=s&&s.look||{hs:0,hc:'#e9d9b0',cloak:'#14706e'},q=s&&s.eq||{},w=ITEMS[q.weapon];tLook={cls:s&&CLASSES[s.cls]?s.cls:'sword',cloak:l.cloak,hair:l.hc,hs:l.hs,eye:l.eye||EYE0,...(s?{wp:w&&w.wt===s.cls?q.weapon:'',ar:q.armor||'',ac:q.acc||''}:{})}}
+ const v=charView(TT,tLook);v.base(IDLE[tLook.cls]||'Idle',1);place(v,TT.x,TT.y,-Math.PI/2-.12,dt);v.update(rdt);const r=Math.sin(U.uT.value*1.3)*.5+Math.sin(U.uT.value*3.1)*.2;v.swy.value.x+=.05+r*.05;v.swy.value.z-=.05}
+function titleCam(){const t=U.uT.value,x=TT.x*K,z=TT.y*K,T0=R3.tc||[-.1,1.3,5.9,-5.9,5.2,-13.5,40];camera.fov=T0[6];camera.updateProjectionMatrix();camera.position.set(x+T0[0]+Math.sin(t*.13)*.35,T0[1]+Math.sin(t*.21)*.08,z+T0[2]);camera.lookAt(x+T0[3]+Math.sin(t*.13)*.2,T0[4],z+T0[5])}
 function overlay(title){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(title)return;ctx.textAlign='center';ctx.lineJoin='round';
  for(const b of WD.bld){const a=scr(b.x+b.w/2,b.y+b.h,world.signH[b.k]||4);if(a&&Math.hypot(b.x+b.w/2-p.x,b.y+b.h-p.y)<420)plate(b.n,a,14)}
  for(const a of WD.acts){if(a.npc){const N=NPCS[a.npc],q=scr(a.x,a.y-18,2.75);if(q){txt(N.n,q,12,'#ffe9a8');if((a.npc==='elder'&&(p.story===0||p.story===3))||(a.npc==='tao'&&!fl('taoGift'))){q.y-=18+Math.sin(S.t*5)*3;txt('!',q,26,'#f2c66d',5)}}}

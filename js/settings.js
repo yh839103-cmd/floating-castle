@@ -37,7 +37,7 @@ $('opt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.o==='full'){const f=document.fullscreenElement;try{(f?document.exitFullscreen():document.documentElement.requestFullscreen()).then(()=>setTimeout(renderOpt,80)).catch(()=>toast2('這個環境不能切換全螢幕，可以改按 F11'))}catch(x){toast2('這個環境不能切換全螢幕，可以改按 F11')}}
  else if(b.id==='oClose')closeOpt();
  else if(b.id==='oReset'){if(optTab==='key'){Object.assign(BIND,BIND0);for(const k of ['cam','inv','rum'])SET[k]=SET0[k]}else for(const k of optTab==='snd'?['vM','vMus','vSfx','vAmb','bg']:['shake','hs','num','fps'])SET[k]=SET0[k];if(optTab==='gfx'&&window.R3&&R3.ready)R3.setGfx(-1);saveSet();mix();keyHint();renderOpt();toast2('這一頁已恢復預設值')}
- else if(b.id==='oHome'){if(!b.dataset.c){b.dataset.c='1';b.textContent='再按一次確定';return}save();optOpen=false;$('opt').classList.remove('on');newChar();enterScene(-1,true);refreshTitle();show('title');music('village')}});
+ else if(b.id==='oHome'){if(!b.dataset.c){b.dataset.c='1';b.textContent='再按一次確定';return}save();optOpen=false;$('opt').classList.remove('on');newChar();enterScene(-2,true);S.foes=[];S.bots=[];refreshTitle();show('title');music('field')}});
 $('optBtn').addEventListener('click',()=>{initAudio();openOpt('snd')});$('optBtn2').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused())openOpt()});
 let fpsN=0,fpsT=0,fpsV=0;function fpsHud(){const n=performance.now();fpsN++;if(n-fpsT>500){fpsV=Math.round(fpsN*1000/(n-fpsT));fpsN=0;fpsT=n}if(!SET.fps)return;ctx.textAlign='left';ctx.font=`700 13px ${FONT}`;ctx.fillStyle=fpsV<30?'#ff9a8a':'#8ff7ea';ctx.fillText(fpsV+' FPS',16,H-12)}
 if(/Electron/.test(navigator.userAgent)){$('quitBtn').hidden=false;$('quitBtn').addEventListener('click',()=>{save();window.close()})}

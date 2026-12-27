@@ -123,3 +123,10 @@ body:has(#dlg.on) #optBtn2,body.mapping #optBtn2,body:has(#menu.on) #optBtn2{dis
 #tutX{grid-column:2;grid-row:1/3;min-height:44px;padding:0 10px;background:none;border:0;color:#9aa6bd;font:400 13px "Noto Sans TC",sans-serif;cursor:pointer}#tutX:hover{color:#fff}#tut.ok{border-color:#7dffb0}#tut.ok #tutT::after{content:" ✓";color:#7dffb0}
 body:has(#dlg.on) #tut,body.mapping #tut,body:has(.ov.on) #tut{opacity:0;pointer-events:none}body:has(#dlg.on) #tutX,body:has(.ov.on) #tutX{pointer-events:none!important}
 @media (max-height:500px){#tut{top:14px;font-size:15px;padding:6px 8px 7px 14px;max-width:400px}}
+
+/* 標題畫面：3D 場景在後面，選單靠左 */
+body.t3 #title{background:linear-gradient(90deg,rgba(8,12,28,.78) 0%,rgba(8,12,28,.5) 34%,rgba(8,12,28,0) 62%);align-items:flex-start;text-align:left;padding:28px clamp(24px,6vw,110px)}
+body.t3 #title svg{display:none}body.t3 #title h1{font-size:clamp(52px,8.6vw,118px);color:#fbf3df;text-shadow:0 4px 30px rgba(10,14,34,.6)}body.t3 #title .sub{font-size:clamp(17px,1.7vw,24px)}
+body.t3 #title .row{justify-content:flex-start}body.t3 #title p{max-width:30em}body.t3 #title #kHint{line-height:2.1}
+@media (max-height:500px){body.t3 #title{padding:10px 24px}body.t3 #title h1{font-size:46px}}
+body.t3 #title .keys{max-width:min(33em,48vw)}@media (max-height:500px){body.t3 #title .keys{font-size:12px;line-height:1.7;max-width:50vw}}
