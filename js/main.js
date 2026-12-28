@@ -3,7 +3,7 @@ const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
 const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk'),sw:$('b-sw')};
 let worldT=8;
-const SAVEKEYS=['tut','bond','duel','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
+const SAVEKEYS=['learn','tipLn','tipFe','tipLd','tut','bond','duel','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -146,14 +146,14 @@ function update(dt){
  S.bots=S.bots.filter(b=>!b.down||b.party);
  S.respawn=S.respawn.map(t=>t-dt).filter(t=>{if(t<=0){spawnFoe(pick(WD.F.foes));return false}return true});
  S.botRespawn=S.botRespawn.map(t=>t-dt).filter(t=>{if(t<=0){const F=WD.F;const nb=wanderBot(WD.start.x+(R()-.5)*80,WD.start.y-40,rint(F.lv,F.lv+4));S.bots.push(nb);say(nb,'我回來了');return false}return true});
- const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0&&!brokenTick(B,dt)){if(B.duel)duelUpdate(B,dt);else if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt)}}
+ const B=S.boss;if(B&&B.hp>0&&S.mode==='play'){B.flash-=dt;B.t-=dt;foeStatus(B,dt);if(B.hp>0&&!brokenTick(B,dt)){if(B.duel)duelUpdate(B,dt);else if(B.ai==='vine')vineUpdate(B,dt);else golemUpdate(B,dt);learnTick(B,dt)}}
 
  for(const s of S.shots){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.team==='e'){for(const al of allies())if(dist(s,al)<al.r+s.r){const hit=hurtAlly(al,s.dmg,s.a,{poison:s.poison,slow:s.slow});if(hit||al!==p){s.life=0;break}}}
-  else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){{HIT={po:s.po||(s.sk==='s1'?14:4),fin:s.fin||(s.sk==='s1'?1:0)};damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);HIT={po:4,fin:0}}if(s.src===p&&s.sk)gainMast(s.sk,1);
+  else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){{HIT={po:s.po||(s.sk==='s1'?14:4),fin:s.fin||(s.sk==='s1'?1:0)};hitSk=s.sk||'atk';damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);HIT={po:4,fin:0}}if(s.src===p&&s.sk)gainMast(s.sk,1);
    if(s.pierce){(s.hits=s.hits||new Set()).add(e)}else{s.life=0;break}}}}
  S.shots=S.shots.filter(s=>s.life>0);
- for(const r of S.rains){r.t+=dt;if(r.t>=r.n*.28){r.n++;let hit=0;for(const e of targets())if(dist(e,r)<r.r+e.r){damageFoe(e,1.1*p.atk*atkMul()*mm('s2'),angTo(r,e),60,p);hit++}if(hit)gainMast('s2',1);sfx(500,.06,'triangle',.02)}}
+ for(const r of S.rains){r.t+=dt;if(r.t>=r.n*.28){r.n++;let hit=0;for(const e of targets())if(dist(e,r)<r.r+e.r){hitSk='s2';damageFoe(e,1.1*p.atk*atkMul()*mm('s2'),angTo(r,e),60,p);hit++}if(hit)gainMast('s2',1);sfx(500,.06,'triangle',.02)}}
  S.rains=S.rains.filter(r=>r.n<3);
  for(const c of S.clouds){c.t+=dt;for(const al of allies())if(dist(c,al)<c.r){if(al===p){if(!p.res&&S.mode==='play'){if(p.poison<=0)toast('吸到毒霧了！','#c58cff');p.poison=Math.max(p.poison,1.5)}}else al.hp-=6*dt}}
  S.clouds=S.clouds.filter(c=>c.t<c.d);

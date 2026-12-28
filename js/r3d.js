@@ -239,6 +239,7 @@ R3.render=()=>{
  for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.root.rotation.set(0,0,0);v.anim(e,S.t,dt);recoil(e,v);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
  if(B){const v=view(B,()=>makeBoss(B.type,B));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,B.duel?.9:.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
+  if(B.L&&B.L.seen&&!(B.brk>0)){const q=B.L.fl>0?1:.45;dec(B.x,B.y,B.r+30,{c:'#a86cff',edge:q,fill:.05,th:.1,add:true});dec(B.x,B.y,B.r+16,{c:'#d8b8ff',edge:q*.7,th:.08,h:B.r*.06+Math.sin(S.t*3)*.25,add:true})}
   if(B.brk>0){for(let i=0;i<5;i++){const a=S.t*3+i*TAU/5;dec(B.x+Math.cos(a)*B.r*.8,B.y+Math.sin(a)*B.r*.8,7,{m:3,c:'#ffe27a',pa:1.2,h:B.r*.105+.4,add:true})}dec(B.x,B.y,B.r+34,{c:'#ffe27a',edge:.9,fill:.08,th:.08,add:true})}}
  lockCam(rdt);townSky();
  if(!map.on&&ck<.4)marks(B);effects(dt);
@@ -275,7 +276,7 @@ function marks(B){const pu=Math.sin(S.t*5);
   if(S.sealed)dec(A.x,A.y,A.r+4,{c:'#ff9650',edge:.6,th:.03});
   if(S.portal){const P=S.portal;dec(P.x,P.y,70,{m:3,c:'#5fe0d0',pa:1,add:true});for(let i=0;i<4;i++){const f=(S.t*.6+i/4)%1;dec(P.x,P.y,34,{c:'#aefff2',edge:(1-f)*.8,th:.25,h:.1+f*3.2,add:true})}}}
  if(B&&B.duel&&B.st==='jump'){const pr=clamp(1-B.t/B.wind,0,1);dec(B.jx,B.jy,92,{c:'#ff3c3c',fill:.2,edge:.8,pa:.28,prog:pr,th:.04})}
- if(B&&B.st.endsWith('W')){const pr=clamp(1-B.t/B.wind,0,1),C='#ff3c3c',o={c:C,fill:.2,edge:.75,pa:.28,prog:pr,th:.03};
+ if(B&&B.st.endsWith('W')){const pr=clamp(1-B.t/B.wind,0,1),C=B.L&&B.L.sl?'#ff3ca8':'#ff3c3c',o={c:C,fill:.2,edge:.75,pa:.28,prog:pr,th:.03};
   if(B.duel){if(B.st==='cutW')dec(B.x,B.y,B.ci>=B.cn-1?98:86,{...o,w:1.05,a:B.face});else if(B.st==='dashW')dec(B.x,B.y,270,{...o,w:.13,a:B.face});}
   if(B.st==='swipeW')dec(B.x,B.y,B.r+120,{...o,w:1.1,a:B.face});
   else if(B.st==='sweepW')dec(B.x,B.y,B.r+190,{...o,w:1.4,a:B.face});

@@ -69,7 +69,7 @@ function arenaRules(e){if(WD.kind!=='field')return false;const A=WD.arena,d=dist
 /* ---------- 傷害 ---------- */
 function damageFoe(e,raw,dir,kb,src,o){
  if(e.hp<=0)return;if(e.duel){raw=duelHit(e,raw,dir);if(!raw)return}
- const isP=src===p,crit=isP&&((o&&o.crit)||R()<p.crit);
+ const isP=src===p,lk=isP&&e.k==='boss'&&!e.duel?learnHit(e,hitSk):1;raw*=lk;if(lk<1)HIT={...HIT,po:HIT.po*.3};const crit=isP&&((o&&o.crit)||R()<p.crit);
  const v=Math.max(1,Math.round(raw*(crit?1.8:1)*(e.brk>0?1.35:1)*(.9+R()*.2)*(1-(e.armor||0))));
  e.hp-=v;e.flash=.12;const m=e.k==='boss'?(e.type==='vine'?0:e.duel?.45:.12):e.k==='crab'?.5:1;e.kx+=Math.cos(dir)*kb*m;e.ky+=Math.sin(dir)*kb*m;
  if(isP){num(e.x,e.y-e.r-6,v,crit?'#ffd75e':'#ffffff',crit);burst(e.x,e.y,crit?'#ffe27a':'#dff8ff',crit?10:5);S.shake=Math.max(S.shake,crit?7:3);onHit(e,v,crit,dir)}
@@ -81,7 +81,7 @@ function damageFoe(e,raw,dir,kb,src,o){
 function hitArc(x,y,a,range,w,mult,kb,sk){let n=0;
  for(const e of targets()){const d=Math.hypot(e.x-x,e.y-y);if(d-e.r>range)continue;
   const ea=Math.atan2(e.y-y,e.x-x);if(w<6.2&&Math.abs(adiff(a,ea))>w/2&&d>e.r+12)continue;
-  damageFoe(e,mult*p.atk*atkMul()*mm(sk),ea,kb,p);n++}
+  hitSk=sk;damageFoe(e,mult*p.atk*atkMul()*mm(sk),ea,kb,p);n++}
  if(n)gainMast(sk,1);return n}
 
 function killFoe(e,src){
@@ -103,14 +103,14 @@ function foeStatus(e,dt){if(e.stun>0)e.stun-=dt;if(e.poison>0){e.poison-=dt;e.pt
 
 function hurtAlly(a,dmg,dir,o){return a===p?hurtP(dmg,dir,o||{}):hurtBot(a,dmg,dir)}
 function hurtP(dmg,dir,o){
- if(p.act==='roll'&&p.actD-p.actT<.2&&S.mode==='play')perfect();
+ if(p.act==='roll'&&S.mode==='play'){const pf=p.actD-p.actT<.2;learnDef(1,pf&&!p.pfd);if(pf)perfect()}
  if(p.inv>0||p.act==='roll'||p.act==='exec'||p.act==='duo'||S.mode!=='play')return false;
  if(p.act==='block'){const el=p.actD-p.actT;
   if(el<.22){p.inv=.4;num(p.x,p.y-30,'彈反！','#ffe27a',true);burst(p.x+Math.cos(p.face)*16,p.y+Math.sin(p.face)*16,'#ffe27a',14,200);S.shake=Math.max(S.shake,8);hitstop=.08;snd('parry');
-   for(const e of targets())if(dist(e,p)<e.r+110){if(e.k==='boss'){e.t+=.9;e.flash=.2}else{e.stun=1.3;e.st='chase';e.cd=1.3}}p.stat.parries++;parryBonus();return false}
+   for(const e of targets())if(dist(e,p)<e.r+110){if(e.k==='boss'){e.t+=.9;e.flash=.2}else{e.stun=1.3;e.st='chase';e.cd=1.3}}p.stat.parries++;learnDef(1,1);parryBonus();return false}
   dmg*=.3;o={}}
  dmg=Math.max(1,Math.round(dmg*(1-Math.min(.6,p.def*.015))));
- if(S.cmb)S.cmb.n=0;p.hp-=dmg;p.inv=.6;S.hurt=.4;S.shake=Math.max(S.shake,10);p.vx=Math.cos(dir)*240;p.vy=Math.sin(dir)*240;
+ learnDef(0);if(S.cmb)S.cmb.n=0;p.hp-=dmg;p.inv=.6;S.hurt=.4;S.shake=Math.max(S.shake,10);p.vx=Math.cos(dir)*240;p.vy=Math.sin(dir)*240;
  num(p.x,p.y-26,dmg,'#ff6b6b',false);snd('hurt');
  if(o.slow){if(p.slow<=0)toast('被凍住了，移動變慢','#bfe8ff');p.slow=Math.max(p.slow,o.slow)}
  if(o.poison&&!p.res){if(p.poison<=0)toast('中毒了！喝藥水可以解毒','#c58cff');p.poison=Math.max(p.poison,o.poison)}
@@ -121,7 +121,7 @@ function hurtBot(b,dmg,dir){if(b.down)return false;
  if(b.hp<=0){b.down=true;burst(b.x,b.y,'#8ff7ea',20,200);
   if(b.party)chat('系統',b.name+' 倒下了，會回到起始之鎮等你','sys');else chat(b.name,'啊…先回城了','near')}
  return true}
-function die(){p.hp=0;S.mode='dead';S.endT=1.1;p.act=null;burst(p.x,p.y,'#8ff7ea',40,240);burst(p.x,p.y,'#ffffff',20,180)}
+function die(){learnEnd(S.boss);p.hp=0;S.mode='dead';S.endT=1.1;p.act=null;burst(p.x,p.y,'#8ff7ea',40,240);burst(p.x,p.y,'#ffffff',20,180)}
 
 function shoot(x,y,a,spd,team,dmg,o){o=o||{};S.shots.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,a,team,dmg,r:o.r||5,c:o.c||'#fff',poison:o.poison||0,slow:o.slow||0,life:o.life||1.6,src:o.src||null,k:o.k||'orb',pierce:!!o.pierce,sk:o.sk||null})}
 
@@ -151,7 +151,7 @@ function doGreat(a,mx,my){
 function doDagger(a,mx,my){
  if(a==='s1'){if(p.cd.s1>0)return;const t=nearest(260);p.cd.s1=5;
   if(t){const bk=(t.face!=null?t.face:angTo(t,p))+Math.PI;burst(p.x,p.y,'#6a5aa0',12,120);moveC(p,t.x+Math.cos(bk)*(t.r+16)-p.x,t.y+Math.sin(bk)*(t.r+16)-p.y);arenaRules(p);
-   p.face=angTo(p,t);HIT={po:16,fin:1};damageFoe(t,3.5*p.atk*atkMul()*mm('s1'),p.face,160,p,{crit:true});HIT={po:4,fin:0};gainMast('s1',1);burst(p.x,p.y,'#b9a8ff',14,160);p.act='slash';p.actD=p.actT=.15}
+   p.face=angTo(p,t);HIT={po:16,fin:1};hitSk='s1';damageFoe(t,3.5*p.atk*atkMul()*mm('s1'),p.face,160,p,{crit:true});HIT={po:4,fin:0};gainMast('s1',1);burst(p.x,p.y,'#b9a8ff',14,160);p.act='slash';p.actD=p.actT=.15}
   else{p.act='roll';p.actD=p.actT=.2;p.vx=Math.cos(p.face)*700;p.vy=Math.sin(p.face)*700}
   p.inv=Math.max(p.inv,.3);snd('blink')}
  else if(a==='s2'){if(p.cd.s2>0)return;p.cd.s2=12;p.venom=8;toast('淬毒！攻擊會讓敵人中毒','#c58cff');snd('venom')}}
@@ -180,7 +180,7 @@ function playerUpdate(dt,mx,my,ml){
   else if(p.act==='exec')execUpdate(dt,prog);
   else if(p.act==='plunge'){if(!(p.jz>0||p.jv>0))p.actT=0;else if(p.jv>0)moveP(Math.cos(p.face)*150*dt,Math.sin(p.face)*150*dt)}
   else if(p.act==='rush'){p.swing=p.face;moveP(p.vx*dt,p.vy*dt);
-   for(const e of targets()){if(!p.hitset.has(e)&&dist(p,e)<e.r+p.r+26){p.hitset.add(e);HIT={po:16,fin:1};damageFoe(e,3.1*p.atk*mm('s1'),p.face,220,p);HIT={po:4,fin:0};gainMast('s1',1)}}
+   for(const e of targets()){if(!p.hitset.has(e)&&dist(p,e)<e.r+p.r+26){p.hitset.add(e);HIT={po:16,fin:1};hitSk='s1';damageFoe(e,3.1*p.atk*mm('s1'),p.face,220,p);HIT={po:4,fin:0};gainMast('s1',1)}}
    if(R()<.7)S.fx.push({k:'p',x:p.x,y:p.y,vx:0,vy:0,t:0,d:.3,c:'#8ff7ea',s:4,rot:0})}
   else if(p.act==='spin'){p.swing=p.face+prog*TAU*2;const ticks=[0,.2,.4],el=p.actD-p.actT;
    while(p.tick<3&&el>=ticks[p.tick]){HIT={po:7,fin:0};hitArc(p.x,p.y,0,84,TAU,1.3,170,'s2');HIT={po:4,fin:0};S.fx.push({k:'slash',x:p.x,y:p.y,a:p.face,w:TAU,r:80,t:0,d:.22,c:1,dir:1});p.tick++}}
@@ -273,7 +273,7 @@ function startBoss(){
  const A=WD.arena,B=BOSSES[WD.F.boss];
  S.sealed=true;S.foes=S.foes.filter(e=>dist(e,A)>A.r+200);S.respawn=[];
  S.boss={k:'boss',type:WD.F.boss,ai:B.ai,dm:B.dm,sp:B.sp||1,psn:B.psn||0,addk:B.add||'frog',n:B.n,x:A.x,y:A.y-70,r:B.r,hp:Math.round(B.hp*1.5),max:Math.round(B.hp*1.5),st:'intro',t:1.6,wind:1,face:Math.PI/2,flash:0,kx:0,ky:0,ph:1,cdir:0,hitset:new Set(),tgt:p,spots:[]};
- for(const b of S.bots)if(b.party&&!b.down){b.x=p.x+(R()-.5)*60;b.y=p.y+20}
+ learnInit(S.boss);for(const b of S.bots)if(b.party&&!b.down){b.x=p.x+(R()-.5)*60;b.y=p.y+20}
  banner(B.n,'地面亮紅光時就翻滾閃開');music('boss');S.shake=14;snd('roar',{rock:/golem|statue/.test(WD.F.boss)});
  const pb=S.bots.find(b=>b.party&&!b.down);if(pb)say(pb,'BOSS 來了，小心紅圈！')}
 
@@ -292,12 +292,12 @@ function golemUpdate(b,dt){
    b.face+=clamp(adiff(b.face,a),-dt*3,dt*3);
    if(d>95)moveC(b,Math.cos(b.face)*78*sp*dt,Math.sin(b.face)*78*sp*dt);
    if(b.t<=0){bossTarget(b);const r=R(),dd=dist(b,b.tgt);
-    if(dd<150&&r<.6)go('swipeW',.65/sp);else if(b.ph===2&&r<.75)go('slamW',.9/sp);else{go('chargeW',.85/sp);b.cdir=angTo(b,b.tgt)}}
+    if(dd<150&&r<.6)go('swipeW',.65/sp);else if(b.ph===2&&r<.75)go('slamW',.9/sp);else{go('chargeW',.85/sp);b.cdir=angTo(b,learnAim(b,b.tgt))}}
    break;
   case 'swipeW':b.face+=clamp(adiff(b.face,a),-dt*1.2,dt*1.2);
    if(b.t<=0){hitAllies(al=>dist(b,al)<b.r+120+al.r&&Math.abs(adiff(b.face,angTo(b,al)))<1.1,22*b.dm,al=>angTo(b,al),PO);S.shake=Math.max(S.shake,6);snd('swing',{c:'great',fin:1});snd('rumble',{f:80,d:.25});
     S.fx.push({k:'slash',x:b.x,y:b.y,a:b.face,w:2.2,r:140,t:0,d:.25,c:9,dir:1});go('rec',.6)}break;
-  case 'chargeW':b.cdir+=clamp(adiff(b.cdir,a),-dt*.6,dt*.6);b.face=b.cdir;
+  case 'chargeW':b.cdir+=clamp(adiff(b.cdir,angTo(b,learnAim(b,t))),-dt*.6,dt*.6);b.face=b.cdir;
    if(b.t<=0){go('charge',.6);b.hitset=new Set();snd('rush')}break;
   case 'charge':{const v=660*sp;b.x+=Math.cos(b.cdir)*v*dt;b.y+=Math.sin(b.cdir)*v*dt;
    for(const al of allies())if(!b.hitset.has(al)&&dist(b,al)<b.r+al.r+6){b.hitset.add(al);hurtAlly(al,26*b.dm,b.cdir,PO)}
@@ -318,7 +318,7 @@ function vineUpdate(b,dt){
   case 'intro':if(b.t<=0)go('idle',.8);break;
   case 'idle':if(b.t<=0){bossTarget(b);const r=R(),adds=S.foes.filter(e=>e.add).length;
     if(b.ph===2&&r<.22)go('cloudW',.7/sp);
-    else if(r<.45){go('spikesW',.95/sp);const n=b.ph===2?5:3;b.spots=[];for(let i=0;i<n;i++){const ang=R()*TAU,rr=i?40+R()*90:0;b.spots.push({x:clamp(b.tgt.x+Math.cos(ang)*rr,A.x-A.r+40,A.x+A.r-40),y:clamp(b.tgt.y+Math.sin(ang)*rr,A.y-A.r+40,A.y+A.r-40),r:54})}}
+    else if(r<.45){go('spikesW',.95/sp);const n=b.ph===2?5:3;b.spots=[];const lt=learnAim(b,b.tgt);for(let i=0;i<n;i++){const ang=R()*TAU,rr=i?40+R()*90:0;b.spots.push({x:clamp(lt.x+Math.cos(ang)*rr,A.x-A.r+40,A.x+A.r-40),y:clamp(lt.y+Math.sin(ang)*rr,A.y-A.r+40,A.y+A.r-40),r:54})}}
     else if(r<.8||adds>=3){go('sweepW',.8/sp);b.face=angTo(b,b.tgt)}
     else go('spawnW',.6)}
    break;
@@ -332,7 +332,7 @@ function vineUpdate(b,dt){
     sfx(220,.5,'sine',.05);go('idle',1)}break}}
 
 function bossDefeated(b){if(b.duel)return duelEnd(true);S.slow=1.1;hitstop=.16;
- if(b.dead)return;b.dead=true;b.hp=0;const B=BOSSES[b.type],fi=WD.fi,A=WD.arena;
+ if(b.dead)return;b.dead=true;b.hp=0;learnEnd(b,1);const B=BOSSES[b.type],fi=WD.fi,A=WD.arena;
  burst(b.x,b.y,'#ffcf7a',60,320);burst(b.x,b.y,'#ffffff',40,260);S.shake=18;
  snd('win');
  for(const e of S.foes)if(e.add){e.hp=0;burst(e.x,e.y,'#9fe8ff',10,160)}

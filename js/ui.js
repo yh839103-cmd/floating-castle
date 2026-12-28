@@ -404,7 +404,7 @@ function drawHUD(){
   ctx.fillStyle='rgba(10,15,30,.78)';ctx.fillRect(bx-8,by-24,bw+16,46);ctx.textAlign='left';ctx.font=`900 15px ${FONT}`;ctx.fillStyle=B.ph===2?'#ffb07a':'#fff';ctx.fillText(B.n,bx,by-6);
   const seg=300,n=Math.ceil(B.hp/seg),cur=(B.hp-(n-1)*seg)/seg,cols=['#ff5252','#f2a24d','#f2d24d','#c58cff','#6fd3ff','#7dff9b'];
   bar(bx,by+2,bw,12,cur,cols[(n-1)%6],n>1?cols[(n-2)%6]:'rgba(0,0,0,.55)');{const br=B.brk>0,f=br?B.brk/3.4:(B.po||0)/100;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(bx,by+16,bw,4);ctx.fillStyle=br?(Math.floor(S.t*8)%2?'#fff':'#ffe27a'):f>.75?'#ffcf5a':'#c9b48a';ctx.fillRect(bx,by+16,bw*clamp(f,0,1),4)}
-  ctx.textAlign='right';ctx.font=`900 14px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText('×'+n,bx+bw,by-6)}
+  ctx.textAlign='right';ctx.font=`900 14px ${FONT}`;ctx.fillStyle='#fff';ctx.fillText('×'+n,bx+bw,by-6);learnHud(B,bx,by+26,bw)}
  combatHud();
  if(S.banner){const t=S.banner.t,a=t<.3?t/.3:t>S.banner.d-.5?(S.banner.d-t)/.5:1;ctx.globalAlpha=clamp(a,0,1);
   const cy=H*.38;ctx.fillStyle='rgba(10,15,30,.65)';ctx.fillRect(0,cy-38,W,74);ctx.textAlign='center';ctx.font=`900 ${Math.min(30,W/13)}px "Noto Serif TC",serif`;ctx.fillStyle='#fff';ctx.fillText(S.banner.a,W/2,cy+2);
