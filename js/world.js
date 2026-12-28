@@ -16,8 +16,9 @@ function makeField(id){
  const pillars=[];for(let i=0;i<12;i++){if(i===3)continue;const a=i/12*TAU;pillars.push({x:arena.x+Math.cos(a)*(arena.r+20),y:arena.y+Math.sin(a)*(arena.r+20),r:17})}
  const nodes=fieldNodes(F,id);let lake=null;
  for(const pl of pools.slice(0,3))nodes.push({k:'fish',n:'釣魚',ft:'swamp',x:pl.x,y:pl.y-pl.ry-18,px:pl.x,py:pl.y});
- if(F.snow){lake={x:1480,y:1300,r:110,ice:true};nodes.push({k:'fish',n:'冰釣',ft:'snow',x:lake.x,y:lake.y-lake.r*.66-22,px:lake.x,py:lake.y-lake.r*.66+26})}
- const sol=trees.concat(rocks,pillars).filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40);if(lake)sol.push({x:lake.x,y:lake.y,r:lake.r*.66/.8});
+ if(id===3){lake={x:1500,y:1280,r:205,ice:true,walk:true};nodes.push({k:'fish',n:'冰釣',ft:'snow',x:1470,y:1392,px:1492,py:1346})}
+ else if(F.snow){lake={x:1480,y:1300,r:110,ice:true};nodes.push({k:'fish',n:'冰釣',ft:'snow',x:lake.x,y:lake.y-lake.r*.66-22,px:lake.x,py:lake.y-lake.r*.66+26})}
+ const sol=trees.concat(rocks,pillars).filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40);if(lake)sol.push(lake.walk?{x:1492,y:1346,r:17}:{x:lake.x,y:lake.y,r:lake.r*.66/.8});
  let chasm=null;
  if(id===-2){ // 新手原野北側是深谷，祭壇懸在雲海上，只能走石橋過去
   chasm={y:836,w:50};const ok=t=>t.y>875+t.r&&!(Math.abs(t.x-1000)<150&&t.y<960);for(const L of [trees,rocks])for(let i=L.length;i--;)if(!ok(L[i]))L.splice(i,1);
@@ -34,6 +35,12 @@ function makeField(id){
   const bz=[];for(let i=0;i<=24;i++){const k=i/24,q=1-k;bz.push([q*q*q*1000+3*q*q*k*820+3*q*k*k*1180+k*k*k*1000,q*q*q*1760+3*q*q*k*1320+3*q*k*k*960+k*k*k*610]);bz.push([q*q*945+2*q*k*760+k*k*600,q*q*1330+2*q*k*1260+k*k*1215],[q*q*1060+2*q*k*1300+k*k*1480,q*q*1130+2*q*k*1240+k*k*1420])}
   const near=t=>(t.y<240&&Math.abs(t.x-1000)<330)||bz.some(q=>Math.hypot(t.x-q[0],t.y-q[1])<78+t.r)||deco.some(d=>Math.hypot(t.x-d.x,t.y-d.y)<110+t.r);for(const L of [trees,rocks])for(let i=L.length;i--;)if(near(L[i]))L.splice(i,1);for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&near(sol[i]))sol.splice(i,1);
   for(const d of deco)if(d.r)sol.push({x:d.x,y:d.y,r:d.r});sol.push({x:950,y:908,r:24},{x:1146,y:908,r:24})}
+ if(id===3){ // 霜牙雪原：獵人小屋、冰拱、冰湖上的巨獸骨
+  deco=[{k:'cabin',x:560,y:1110,a:.3,r:88},{k:'arch3',x:1048,y:908,a:0,r:0},{k:'ribs',x:1585,y:1215,a:.5,r:0}];
+  const bz=[];for(let i=0;i<=24;i++){const k=i/24,q=1-k;bz.push([q*q*q*1000+3*q*q*k*820+3*q*k*k*1180+k*k*k*1000,q*q*q*1760+3*q*q*k*1320+3*q*k*k*960+k*k*k*610]);bz.push([q*q*945+2*q*k*760+k*k*600,q*q*1330+2*q*k*1260+k*k*1215],[q*q*1060+2*q*k*1300+k*k*1480,q*q*1130+2*q*k*1240+k*k*1420])}
+  const near=t=>(t.y<250&&Math.abs(t.x-1000)<420)||bz.some(q=>Math.hypot(t.x-q[0],t.y-q[1])<78+t.r)||deco.some(d=>Math.hypot(t.x-d.x,t.y-d.y)<(d.k==='cabin'?175:110)+t.r)||Math.hypot(t.x-lake.x,t.y-lake.y)<lake.r+46;for(const L of [trees,rocks])for(let i=L.length;i--;)if(near(L[i]))L.splice(i,1);for(let i=sol.length;i--;)if(!pillars.includes(sol[i])&&sol[i].r!==17&&near(sol[i]))sol.splice(i,1);
+  for(const n of nodes)if(n.k!=='fish'&&Math.hypot(n.x-lake.x,n.y-lake.y)<lake.r+20){n.x=lake.x-lake.r-60;n.y=lake.y+(n.y%80)}
+  for(const d of deco)if(d.r)sol.push({x:d.x,y:d.y,r:d.r});sol.push({x:950,y:908,r:24},{x:1146,y:908,r:24});for(const s of [-1,1])sol.push({x:1585+s*42,y:1215-s*30,r:20})}
  return {kind:'field',fi:id,home:id===-2?-1:0,chasm,deco,F,size,arena,start,trees:trees.filter(t=>!lake||Math.hypot(t.x-lake.x,t.y-lake.y)>lake.r+40),rocks,pools,pillars,bld:[],acts:[],nodes,lake,
   solids:sol,pat:makePattern(F.pal),pal:F.pal}}
 

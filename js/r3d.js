@@ -12,7 +12,7 @@ import {Post} from './r3d-post.js';
 import {Studio,addFace,animFace} from './r3d-items.js';
 import {buildDio,dioTheme} from './r3d-map.js';
 
-const K=1/25,SCENES=[0,1,2,-1,-2];
+const K=1/25,SCENES=[0,1,2,3,-1,-2];
 let pref=new URLSearchParams(location.search).get('gfx');try{pref=pref||localStorage.getItem('fc.gfx')}catch(e){}
 const TOUCH=matchMedia('(pointer:coarse)').matches,LV={low:0,mid:1,high:2,ultra:3,max:4},LN=['流暢','中','高','極致','超高清'];
 let lv=pref in LV?LV[pref]:TOUCH?0:3,auto=!(pref in LV);const LOW=lv<2&&(TOUCH||pref==='low');OPT.low=LOW;
