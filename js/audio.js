@@ -108,7 +108,7 @@ function musicTick(ahead){const M=MUS;if(!M||!AC)return;if(M.t<AC.currentTime-.3
 function stopMusic(){if(!MUS)return;clearInterval(MUS.id);const g=MUS.g,t=AC.currentTime;MUS=null;try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(.0001,t,.35);setTimeout(()=>{try{g.disconnect()}catch(e){}},2600)}catch(e){}}
 /* 每幀：腳步聲、戰鬥熱度、慢動作時把音樂悶住 */
 const stp={x:0,y:0,d:0,s:null,g:9};
-function audioTick(dt){if(!AC||!S)return;const f=S.mode==='play'&&S.slow>0?420:S.mode==='dead'?500:optOpen||menuOpen||mapOpen?2600:16000;if(BUS.f!==f){BUS.f=f;BUS.duck.frequency.setTargetAtTime(f,AC.currentTime,f<1000?.05:.3)}
+function audioTick(dt){if(!AC||!S)return;const f=S.mode==='play'&&S.slow>0?420:S.mode==='dead'?500:optOpen||menuOpen||hubOpen||mapOpen?2600:16000;if(BUS.f!==f){BUS.f=f;BUS.duck.frequency.setTargetAtTime(f,AC.currentTime,f<1000?.05:.3)}
  if(S.mode!=='play')return;if(stp.s!==S){stp.s=S;stp.x=p.x;stp.y=p.y;stp.d=0}
  let hot=false;for(const e of S.foes)if(e.st!=='roam'&&e.tgt===p&&dist(p,e)<420){hot=true;break}combatHeat=hot?4:Math.max(0,combatHeat-dt);
  const d=Math.hypot(p.x-stp.x,p.y-stp.y);stp.x=p.x;stp.y=p.y;if(d>60||p.act||p.jz>0)return;stp.d+=d;if(stp.d>52){stp.d=0;snd('step',{st:!!(WD.house||WD.kind==='town'&&!WD.village||S.sealed)})}}

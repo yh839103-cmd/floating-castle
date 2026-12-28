@@ -49,7 +49,7 @@ function setClassButtons(){const C=CLASSES[p.cls].sk;btns.s1.firstElementChild.t
  btns.atk.firstElementChild.textContent=p.cls==='bow'?'射擊':'攻擊'}
 
 /* ---------- 輸入 ---------- */
-const paused=()=>menuOpen||!!dlg||creating||mapOpen||optOpen;
+const paused=()=>menuOpen||!!dlg||creating||mapOpen||optOpen||hubOpen;
 function rest(){p.talked={};p.hp=p.max;p.poison=0;for(const x of S.bots)if(x.party){x.hp=x.max;x.down=false}save();toast('休息完畢，HP 全滿，已存檔','#7dff9b');sfx(660,.4,'sine',.05)}
 function interact(a){
  if(a.npc)return talkNPC(a.npc);
@@ -85,11 +85,12 @@ addEventListener('keydown',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.t
  const a=actOf(k);
  if(dlg){const L=dlg.lines[dlg.i];if(L&&L.ch&&!typer&&L.ch[+k-1]){e.preventDefault();pickChoice(+k-1);return}if([' ','enter'].includes(k)||['atk','act','jump'].includes(a)){e.preventDefault();nextLine()}return}
  if(mapOpen){if(k==='escape'||a==='map'){e.preventDefault();closeMap()}return}
- if(menuOpen){if(k==='escape'||a==='menu'){e.preventDefault();closeMenu()}return}
+ if(menuOpen){if(k==='escape'){e.preventDefault();backMenu()}else if(a==='menu'){e.preventDefault();closeMenu()}return}
+ if(hubOpen){if(hubKey(k,a))e.preventDefault();return}
  if(k==='escape'){e.preventDefault();if(S&&S.mode==='play'&&S.placing){S.placing=null;return}openOpt();return}
  if(!S||S.mode!=='play')return;
  if(a==='map'){if(!e.repeat)openMap();return}
- if(a==='menu'){e.preventDefault();openMenu(menuTabs());return}
+ if(a==='menu'){e.preventDefault();openHub();return}
  if(k==='enter'&&NET.open()){e.preventDefault();return}
  if(k==='g'&&!a&&!e.repeat&&window.R3&&R3.active){R3.gfx();return}
  keys[k]=true;if(a&&!['up','down','left','right'].includes(a)&&!e.repeat)press(a);if(k===' '||k.startsWith('arrow')||k==='tab')e.preventDefault()});
@@ -107,7 +108,7 @@ cv.addEventListener('pointermove',e=>{if(look&&e.pointerId===look.id){if(window.
 const endJoy=e=>{if(look&&e.pointerId===look.id)look=null;if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 for(const k in btns)btns[k].addEventListener('pointerdown',e=>{e.preventDefault();press(k)});
-$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openMenu(menuTabs())}});
+$('menuBtn').addEventListener('click',()=>{if(S&&S.mode==='play'&&!paused()){if(S.placing){S.placing=null;toast('取消擺放','#9aa6bd');return}openHub()}});
 $('rotSkip').addEventListener('click',()=>$('rot').classList.remove('need'));
 
 function goFull(){try{const el=document.documentElement;if(matchMedia('(pointer:coarse)').matches&&el.requestFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)
@@ -183,7 +184,7 @@ let last=performance.now();
 /* 遊戲時間跟著真實時間走：畫面慢的時候一格補算好幾小步，角色不會因為掉 FPS 而走慢 */
 function loop(now){const real=clamp((now-last)/1000,0,.25),n=Math.max(1,Math.ceil(real/.0334)),dt=real/n;last=now;
  try{if(!SET.hs)hitstop=0;padTick(real);audioTick(real);
-  for(let i=0;i<n;i++){tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3;if(dlg&&WD.folk)townTick(dt)}else if(hitstop>0)hitstop-=dt;else update(dt)}
+  for(let i=0;i<n;i++){tutTick(dt);if(S.mode==='title')titleUpdate(dt);else if(paused()){S.t+=dt*.3;if((dlg||hubOpen)&&WD.folk)townTick(dt)}else if(hitstop>0)hitstop-=dt;else update(dt)}
   NET.tick(real);draw();fpsHud();if(creating)drawPreview()}catch(err){console.error(err)}
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

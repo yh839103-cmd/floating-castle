@@ -75,7 +75,7 @@ function combatHud(){duoHud();duelHud();const c=S.cmb;
 /* ---------- 手把 ---------- */
 const PAD={on:false,x:0,y:0,b:[],nav:0,used:false};
 function rumble(k,ms){if(!PAD.used||!SET.rum)return;const g=PAD.gp;try{g&&g.vibrationActuator&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,k),weakMagnitude:Math.min(1,k*.7)}).catch(()=>{})}catch(e){}}
-const padEls=()=>{const top=optOpen?$('opt'):dlg?$('dCh'):mapOpen?$('map'):['create','menu','over','title'].map($).find(o=>o.classList.contains('on'));return top?[...top.querySelectorAll('button,input,select,[data-go],[tabindex]')].filter(e=>!e.disabled&&e.getClientRects().length>0):[]};
+const padEls=()=>{const top=optOpen?$('opt'):dlg?$('dCh'):hubOpen?$('hList'):mapOpen?$('map'):['create','menu','over','title'].map($).find(o=>o.classList.contains('on'));return top?[...top.querySelectorAll('button,input,select,[data-go],[tabindex]')].filter(e=>!e.disabled&&e.getClientRects().length>0):[]};
 function padMove(dx,dy){const L=padEls();if(!L.length)return;const cur=L.includes(document.activeElement)?document.activeElement:null;let best=null;
  if(!cur)best=L[0];else{const a=cur.getBoundingClientRect(),ax=a.x+a.width/2,ay=a.y+a.height/2;let bs=1e9;for(const e of L){if(e===cur)continue;const b=e.getBoundingClientRect(),x=b.x+b.width/2-ax,y=b.y+b.height/2-ay,f=x*dx+y*dy;if(f<4)continue;const s=f+Math.abs(x*dy)+Math.abs(y*dx)*2.4;if(s<bs){bs=s;best=e}}}
  if(best){best.focus({preventScroll:true});best.scrollIntoView({block:'nearest'});document.body.classList.add('pad')}}
@@ -86,8 +86,8 @@ function padTick(dt){let g=null;try{g=[...(navigator.getGamepads?navigator.getGa
  const ui=!S||S.mode!=='play'||paused();PAD.x=ui?0:lx;PAD.y=ui?0:ly;
  if(ui){PAD.nav-=dt;const dx=now[15]?1:now[14]?-1:Math.abs(lx)>.6?Math.sign(lx):0,dy=now[13]?1:now[12]?-1:Math.abs(ly)>.6?Math.sign(ly):0;if(dx||dy){if(PAD.nav<=0){const R=document.activeElement;if(dx&&!dy&&R&&R.type==='range'){R.value=+R.value+dx*5;for(const n of ['input','change'])R.dispatchEvent(new Event(n,{bubbles:true}))}else padMove(dy?0:dx,dy);PAD.nav=PAD.held?.12:.32;PAD.held=true}}else{PAD.nav=0;PAD.held=false}
   if(hit(0)){const L=!optOpen&&dlg&&dlg.lines[dlg.i],e=document.activeElement;if(dlg&&!optOpen&&!(L&&L.ch&&!typer))nextLine();else if(padEls().includes(e))e.click();else padMove(0,1)}
-  if(hit(1)||hit(9)&&optOpen){if(optOpen)closeOpt();else if(mapOpen)closeMap();else if(menuOpen)closeMenu()}if(hit(8)&&mapOpen)closeMap();if(hit(9)&&menuOpen)closeMenu()}
+  if(hit(1)||hit(9)&&optOpen){if(optOpen)closeOpt();else if(hubOpen){closeHub();PAD.b=now;return}else if(mapOpen)closeMap();else if(menuOpen){backMenu();PAD.b=now;return}}if(hit(8)&&mapOpen)closeMap();if(hit(9)){if(menuOpen)closeMenu();else if(hubOpen)closeHub()}}
  else{if((rx||ry)&&window.R3&&R3.active)R3.turn(rx*430*dt,ry*330*dt);
   if(hit(0))press(S.near||S.fish||S.placing?'act':'jump');if(hit(2)||hit(7))press('atk');if(hit(1))press('dg');if(hit(3))press('s1');if(hit(5))press('s2');if(hit(4)||hit(12))press('pot');if(hit(6))press('lock');if(hit(11))press('sw');
-  if(hit(9))openMenu(menuTabs());if(hit(8))openMap()}
+  if(hit(9))openHub();if(hit(8))openMap()}
  PAD.b=now}

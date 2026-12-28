@@ -551,7 +551,7 @@ const fill=s=>s.replace(/\{name\}/g,p.name).replace(/\{reso\}/g,reso()).replace(
 const whoOf=L=>typeof L.who==='function'?L.who():L.who;
 function runDialog(lines,done){if(!lines||!lines.length){done&&done();return}
  if(dlg){const prev=dlg.done;dlg.lines=dlg.lines.slice(0,dlg.i+1).concat(lines);dlg.done=()=>{prev&&prev();done&&done()};return}
- dlg={lines,i:-1,done};const el=$('dlg');el.classList.add('on');requestAnimationFrame(()=>el.classList.add('in'));joy=null;for(const k in keys)keys[k]=false;advance()}
+ if(hubOpen)closeHub(1);dlg={lines,i:-1,done};const el=$('dlg');el.classList.add('on');requestAnimationFrame(()=>el.classList.add('in'));joy=null;for(const k in keys)keys[k]=false;advance()}
 function advance(){if(!dlg)return;
  for(;;){dlg.i++;const L=dlg.lines[dlg.i];if(!L)break;if(L.if&&!L.if())continue;if(L.go&&!L.t){dlg.lines=DLG[L.go];dlg.i=-1;continue}break}
  if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;stopTyper();clearTimeout(autoT);if(window.R3&&R3.ready)R3.hush();const el=$('dlg');el.classList.remove('in','on','cine','p3','port','narr','left','right','title');d&&d();return}

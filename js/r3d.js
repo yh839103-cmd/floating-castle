@@ -136,7 +136,7 @@ function drawP(dt){
  else if(S.fish)v.base('1H_Ranged_Aiming',1);
  else if(p.moving&&S.mode==='play'&&!paused())v.base('Running_A',p.slow>0?.8:1.25);
  else v.base(IDLE[p.cls]||'Idle',1);
- {const q=cine&&dlg&&cine.other(p);if(q)face=Math.atan2(q.y-p.y,q.x-p.x);place(v,p.x,p.y,face,dlg?rdt:dt,Math.max(h,p.jz||0));{const f=S.near&&S.near.f;if(f&&!dlg&&!p.act)lookAt(v,p.x,p.y,f.x,f.y);else v.look=null}talkers(v,p)||v.update(dt);v.root.scale.setScalar(map.on?2.1:1)}
+ {const q=cine&&dlg&&cine.other(p);if(q)face=Math.atan2(q.y-p.y,q.x-p.x);if(hubOn)face=hubFace();v.gT=hubOn?1.25:0;place(v,p.x,p.y,face,dlg||hubOn||hubK>.05?rdt:dt,Math.max(h,p.jz||0));{const f=S.near&&S.near.f;if(f&&!dlg&&!p.act)lookAt(v,p.x,p.y,f.x,f.y);else v.look=null;if(hubOn)v.look=[.35,.02]}talkers(v,p)||v.update(hubOn?rdt:dt);v.root.scale.setScalar(map.on?2.1:1)}
  flash(v,p.flash>0,p.rage>0?'#5a1c08':p.venom>0?'#2a1046':null);
  v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&A!=='exec'&&A!=='duo'&&!S.duel&&!(p.counter>0)&&S.mode==='play'&&Math.floor(S.t*20)%2);
  if(p.rage>0)dec(p.x,p.y,38,{m:3,c:'#ff6a3a',pa:.6+Math.sin(S.t*12)*.2,add:true});
@@ -218,7 +218,7 @@ R3.render=()=>{
  camDist+=((B?intro?10.5*(Math.max(B.r,26)/30):B.duel?11.5:18.5:15)*R3.zoom*(1-cineK*.46)-camDist)*Math.min(1,cineK>.05?rdt*8:dt*(intro?6:3)+.01);let cp=Math.cos(pi)*camDist,cy=Math.sin(pi)*camDist;
  if(isTown()){let q=1;const hit=q=>WD.bld.some(b=>{const x=tx+Math.sin(ry)*cp*q,y=ty+cy*q,z=tz+Math.cos(ry)*cp*q;return y<9.6&&x>b.x*K-.75&&x<(b.x+b.w)*K+.75&&z>b.y*K-.75&&z<(b.y+b.h)*K+.8});for(q=.2;q<1&&!hit(q+.04);q+=.04);if(q<.99)q=Math.max(.42,q-.03);else q=1;pull+=(q-pull)*(dt?Math.min(1,dt*(q<pull?14:3)):1)}else pull=1;cp*=pull;cy*=pull;
  camera.position.set(tx+Math.sin(ry)*cp,ty+cy+Math.sin(tt*53)*sh*.6,tz+Math.cos(ry)*cp);kick*=Math.pow(.002,dt);const fv=(innerWidth<innerHeight?60:44)+kick;if(Math.abs(camera.fov-fv)>.01){camera.fov=fv;camera.updateProjectionMatrix()}{let ly=0,cutB=null;const P=camera.position;for(const b of WD.bld){const m=1.4,x=P.x/K,y=P.z/K;const ix=Math.min(x-b.x,b.x+b.w-x)*K+m,iy=Math.min(y-b.y,b.y+b.h-y)*K+m;if(isTown()){if(ix>.3&&iy>.3&&P.y<10){cutB=b;U.uCutB.value.set(b.x*K-.95,b.y*K-.95,(b.x+b.w)*K+.95,(b.y+b.h)*K+1.3)}}else if(ix>0&&iy>0)ly=Math.max(ly,8.6*Math.min(1,Math.min(ix,iy)/1.6))}U.uCutK.value=clamp(U.uCutK.value+(cutB?1:-1)*rdt*6,0,1);ly=Math.max(ly,world.Hat(P.x,P.z)+1.2);lift+=(Math.max(0,ly-P.y)-lift)*Math.min(1,dt*7+(dt?.02:0));P.y+=lift}
- camera.lookAt(tx,ty,tz);const mapOn=map.on;if(title)titleCam();else if(mapOn)mapCam();else cineCam(tx,ty,tz);camera.updateMatrixWorld();
+ camera.lookAt(tx,ty,tz);const mapOn=map.on;if(title)titleCam();else if(mapOn)mapCam();else{cineCam(tx,ty,tz);hubCam(tx,ty,tz)}camera.updateMatrixWorld();
  U.uC.value.set(fx-Math.sin(ry)*7,0,fz-Math.cos(ry)*7);U.uWalk.value.set(p.x*K,0,p.y*K);
  const ex=mapOn?Math.min(62,map.d*.62):LOW?17:30;{const c=sun.shadow.camera;if(c.right!==ex){c.left=c.bottom=-ex;c.right=c.top=ex;c.updateProjectionMatrix()}}const sx=mapOn?map.x:fx-Math.sin(ry)*ex*.42,sz=mapOn?map.z:fz-Math.cos(ry)*ex*.42;
  const s=ex*2/sun.shadow.mapSize.x,D=U.uSunD.value;v3.set(sx,0,sz);
@@ -227,15 +227,15 @@ R3.render=()=>{
  const rg=U.uRage.value+=((B&&B.ph===2?1:0)-U.uRage.value)*Math.min(1,dt*.9),th=world.theme;sun.intensity=th.sunI*(1-rg*.72);scene.environmentIntensity=th.env*(1-rg*.42);fill.intensity=th.fill*(1-rg*.3);fill.target.position.set(fx,0,fz);fill.position.set(fx+Math.sin(ry)*10,9,fz+Math.cos(ry)*10);
  /* 擋在主角前面的樹和房子會鏤空 */
  v3.set(p.x*K,1.1,p.y*K).applyMatrix4(camera.matrixWorldInverse);U.uPd.value=title?-99:-v3.z;v3.applyMatrix4(camera.projectionMatrix);
- if(mapOn)U.uPd.value=-99;else if(ck>.05&&cine){v3.copy(cine.head).applyMatrix4(camera.matrixWorldInverse);U.uPd.value=-v3.z;v3.applyMatrix4(camera.projectionMatrix)}
- U.uPS.value.set((v3.x+1)/2*gl.width,(v3.y+1)/2*gl.height,gl.height*(ck>.3?.5:.17));if(mapOn)U.uC.value.set(map.x,0,map.z);U.uFogD.value=world.theme.fog*(mapOn?.22:1);
+ if(mapOn)U.uPd.value=-99;else if(hubK>.3){v3.set(p.x*K,1.1,p.y*K).applyMatrix4(camera.matrixWorldInverse);U.uPd.value=-v3.z+.6;v3.applyMatrix4(camera.projectionMatrix)}else if(ck>.05&&cine){v3.copy(cine.head).applyMatrix4(camera.matrixWorldInverse);U.uPd.value=-v3.z;v3.applyMatrix4(camera.projectionMatrix)}
+ U.uPS.value.set((v3.x+1)/2*gl.width,(v3.y+1)/2*gl.height,gl.height*(hubK>.3?.85:ck>.3?.5:.17));if(mapOn)U.uC.value.set(map.x,0,map.z);U.uFogD.value=world.theme.fog*(mapOn?.22:1);
 
  world.update(S,dt,B);
  if(title)drawTitle(dt);
  if(!title)drawP(S.slow>0&&S.mode==='play'?Math.min(.05,dt*4.1):dt);
  for(const b of S.bots)drawB(b,dt);
  for(const o of NET.list)drawN(o,dt);
- for(const f of WD.folk||[])drawF(f,dlg?rdt:dt);
+ for(const f of WD.folk||[])drawF(f,dlg||hubOn?rdt:dt);
  for(const e of S.foes){const v=view(e,()=>makeFoe(e.k));v.root.rotation.set(0,0,0);v.anim(e,S.t,dt);recoil(e,v);flash(v,e.flash>0);
   if(e.st==='wind')dec(e.x,e.y,e.r+14,{c:'#ff4646',edge:.9,fill:.12,th:.12})}
  if(B){const v=view(B,()=>makeBoss(B.type,B));v.root.rotation.set(0,0,0);v.anim(B,S.t,dt);recoil(B,v,B.duel?.9:.3);flash(v,B.flash>0,B.brk>0?'#4a3a08':B.ph===2?'#4a1206':null);
@@ -248,7 +248,7 @@ R3.render=()=>{
  for(const L of world.lights)if(L!==world.lights.boss)L.intensity=(L.nt?.06+.94*U.uDusk.value:1)*L.i0*(.86+.14*Math.sin(tt*9+L.position.x)*Math.sin(tt*5.3));
  fxL.intensity*=Math.pow(.0004,dt);const F=post.f;cineK+=((S.cine>0?1:0)-cineK)*Math.min(1,rdt*(S.cine>0?9:4));F.uDash.value+=((S.slow>0&&S.mode==='play'?.55:p.act==='rush'||p.act==='roll'&&p.cls==='dagger'?1:0)-F.uDash.value)*Math.min(1,dt*14);F.uHurt.value=0;F.uExp.value=th.exp+rg*.25;
  for(const r of S.rings)if(!r._s){r._s=1;const q=scr(r.x,r.y,.2);if(q)shock=[q.x/W,1-q.y/H,.02]}if(shock){shock[2]+=dt*1.5;if(shock[2]>1)shock=null}if(shock)F.uShock.value.set(...shock);else F.uShock.value.set(0,0,0);
- F.uDof.value=mapOn?.55:ck*.95;F.uDofD.value=mapOn?map.d:cine?cine.d:4;if(mapOn)F.uExp.value*=1.05;
+ F.uDof.value=mapOn?.55:Math.max(ck*.95,hubK*.8);F.uDofD.value=mapOn?map.d:cine?cine.d:hubK?4.5:4;if(mapOn)F.uExp.value*=1.05;if(hubK)F.uExp.value*=1+.2*hubK;
  ambience(B);world.grass.userData.cull(camera,world.has);if(!R3.skip){mirror();post.render(scene,camera)};if(mapOn){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);pins()}else if(ck>.25){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H)}else overlay(title);if(look3>.02){ctx.fillStyle='#000';const q=H*.09*look3;ctx.fillRect(0,0,W,q);ctx.fillRect(0,H-q,W,q)}};
 
 /* ---------- 音效加強：揮砍風聲、重擊、環境的風與水聲 ---------- */
@@ -360,11 +360,17 @@ R3.speak=(who,ex)=>{talkSt.who=who;talkSt.ex=ex||'';if(!who)return cine&&R3.acti
   cine={on:true,kind,who,a,npc,sd:s2,pos,head,look:head.clone().addScaledVector(rt,kind==='two'?0:(a===p?-1:1)*s2*(kind==='close'?.3:.42)).setY(kind==='two'?1.3:kind==='close'?hy-.24:hy-.43),t:0,d:pos.distanceTo(head),cut:!!cine&&ck>.5,other:q=>q===p?posOf(npc):null}}
  cine.on=true;return 'cine'};
 R3.hush=()=>{talkSt.who=null;if(cine)cine.on=false};
+/* 星盤選單：鏡頭繞到角色前方，讓角色站在畫面左側；方向會避開房子與障礙 */
+let hubOn=false,hubK=0,hubY=0;const hv=new T.Vector3(),hl=new T.Vector3();
+R3.hub=on=>{hubOn=on;if(!on||!R3.active)return;const bad=y=>{for(const d of [2,3.2,4.4]){const x=p.x+Math.sin(y)*d/K,z=p.y+Math.cos(y)*d/K;if(WD.bld.some(b=>x>b.x-16&&x<b.x+b.w+16&&z>b.y-16&&z<b.y+b.h+26)||WD.solids.some(s=>!s.rect&&Math.hypot(s.x-x,s.y-z)<s.r+9))return true}return false};hubY=R3.yaw;for(const o of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.14])if(!bad(R3.yaw+o)){hubY=R3.yaw+o;break}};
+const hubFace=()=>{const s=Math.sin(hubY),c=Math.cos(hubY);return Math.atan2(c-s*.42,s+c*.42)};
+function hubCam(tx,ty,tz){hubK+=((hubOn?1:0)-hubK)*Math.min(1,rdt*(hubOn?7:9));if(hubK<.004){hubK=0;return}const k=e3(Math.min(1,hubK)),s=Math.sin(hubY),c=Math.cos(hubY),x=p.x*K,z=p.y*K,q=performance.now()/1000,w=Math.min(1.45,.86*innerWidth/innerHeight);
+ hv.set(x+s*4.5,1.72+Math.sin(q*.5)*.02,z+c*4.5);camera.position.lerp(hv,k);hl.set(tx,ty,tz).lerp(hv.set(x+c*w,1.2,z-s*w),k);camera.fov+=(38-camera.fov)*k;camera.updateProjectionMatrix();camera.lookAt(hl)}
 const e3=x=>x*x*(3-2*x);let cP=new T.Vector3(),cL=new T.Vector3();
 function cineCam(tx,ty,tz){const on=!!dlg&&!!cine&&cine.on;ck+=((on?1:0)-ck)*Math.min(1,rdt*(on?4.2:5));if(ck<.004){ck=0;if(!dlg)cine=null;return}if(!cine)return;
  cine.t+=rdt;const k=e3(Math.min(1,ck)),push=1-Math.min(.13,cine.t*.012),sw=Math.sin(cine.t*.5)*.035;cP.copy(cine.pos).sub(cine.head).multiplyScalar(push).add(cine.head);cP.x+=sw;cP.y+=Math.sin(cine.t*.37)*.02;camera.position.lerp(cP,k);cL.set(tx,ty,tz).lerp(cine.look,k);camera.fov+=(31-camera.fov)*k;camera.updateProjectionMatrix();camera.lookAt(cL)}
 function talkers(v,o){if(!dlg||!cine||(o!==cine.a&&o!==cine.npc&&o!==p))return false;if(!v.fc)addFace(v,{old:o.npc==='elder'});animFace(v,o===cine.a&&!!typer&&talkSt.who,o===cine.a?talkSt.ex:'',performance.now()/1000,rdt);{const sp=o===cine.a&&!!typer&&!!talkSt.who,L=dlg.lines[dlg.i],em=L&&/[！!]/.test(L.t||'');v.wT=0;v.gT=sp&&talkSt.ex!=='sad'?(em?1.15:.8):0;v.g2=em||talkSt.ex==='angry';if(v.look)v.look=null;if(!sp){const q=performance.now()/1000%3.4;v.look=[0,q<.5?Math.sin(q/.5*Math.PI)*.16:0]}}return true}
-const nearCam=v=>!map.on&&camera.position.y<2.9&&Math.hypot(v.root.position.x-camera.position.x,v.root.position.z-camera.position.z)<1.5;
+const nearCam=v=>!map.on&&camera.position.y<2.9&&Math.hypot(v.root.position.x-camera.position.x,v.root.position.z-camera.position.z)<(hubOn?3.9:1.5);
 function hiddenBy(b){if(ck<.2||!cine||b===cine.a||b===cine.npc)return false;const a=cine.pos,h=cine.head,x=b.x*K,z=b.y*K;if(Math.hypot(x-a.x,z-a.z)<2.1)return true;const dx=h.x-a.x,dz=h.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<1}
 
 /* ---------- 介面畫布：每幀更新立繪、展示台與圖示佇列 ---------- */

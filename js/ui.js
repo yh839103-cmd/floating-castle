@@ -429,7 +429,7 @@ function desc(it,id){const a=[],pl=id?p.plus[id]||0:0;
  const hp=(it.hp||0)+(it.slot==='armor'?pl*6:it.slot==='acc'?pl*5:0);if(hp)a.push('HP +'+hp);
  if(it.str)a.push('力量 +'+it.str);if(it.agi)a.push('敏捷 +'+it.agi);if(it.vit)a.push('體質 +'+it.vit);if(it.crit)a.push('暴擊 +'+Math.round(it.crit*100)+'%');if(it.res)a.push('免疫中毒');return a.join(' · ')}
 function openMenu(tabs){mSet=tabs;mTab=tabs[0];menuOpen=true;$('menu').classList.add('on');joy=null;for(const k in keys)keys[k]=false;renderMenu();snd('open')}
-function closeMenu(){menuOpen=false;$('menu').classList.remove('on');save();snd('close')}
+function closeMenu(){menuOpen=false;hubFrom=-1;$('menu').classList.remove('on');save();snd('close')}
 function renderMenu(){
  const keep=[...document.querySelectorAll('#mBody [data-keep]')].map(e=>[e.dataset.keep,e.scrollTop]);
  $('mNav').innerHTML=mSet.map(t=>`<button data-t="${t}" class="${t===mTab?'on':''}">${TABN[t]}</button>`).join('');
@@ -550,4 +550,4 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else if(d.go){closeMenu();enterScene(+d.go);return}
  renderMenu();save()});
 $('mNav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){mTab=b.dataset.t;renderMenu()}});
-$('mClose').addEventListener('click',closeMenu);
+$('mClose').addEventListener('click',()=>backMenu());
