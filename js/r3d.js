@@ -141,7 +141,7 @@ function drawP(dt){
  else v.base(IDLE[p.cls]||'Idle',1);
  {const q=cine&&dlg&&cine.other(p);if(q)face=Math.atan2(q.y-p.y,q.x-p.x);if(hubOn)face=hubFace();v.gT=hubOn?1.25:0;place(v,p.x,p.y,face,dlg||hubOn||hubK>.05?rdt:dt,Math.max(h,p.jz||0));{const f=S.near&&S.near.f;if(f&&!dlg&&!p.act)lookAt(v,p.x,p.y,f.x,f.y);else v.look=null;if(hubOn)v.look=[.35,.02]}talkers(v,p)||v.update(hubOn?rdt:dt);v.root.scale.setScalar(map.on?2.1:1)}
  flash(v,p.flash>0,p.rage>0?'#5a1c08':p.venom>0?'#2a1046':null);
- v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&A!=='exec'&&A!=='duo'&&!S.duel&&!(p.counter>0)&&S.mode==='play'&&Math.floor(S.t*20)%2);
+ v.root.visible=!(p.inv>0&&A!=='roll'&&A!=='block'&&A!=='rush'&&A!=='leap'&&A!=='exec'&&A!=='skl'&&A!=='duo'&&!S.duel&&!(p.counter>0)&&S.mode==='play'&&Math.floor(S.t*20)%2);
  if(p.rage>0)dec(p.x,p.y,38,{m:3,c:'#ff6a3a',pa:.6+Math.sin(S.t*12)*.2,add:true});
  if(A==='block')dec(p.x,p.y,34,{c:p.actD-p.actT<.22?'#ffe27a':'#c8e6ff',w:1,a:p.face,edge:.9,fill:.12,th:.16,h:1.1,add:true});
  return v}

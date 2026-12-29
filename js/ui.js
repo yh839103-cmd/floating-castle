@@ -59,7 +59,7 @@ function drawHuman(o,cloak,hair,weapon,hs){
 function drawPlayer(){if(S.mode==='dead')return;
  if(p.rage>0){ctx.globalAlpha=.35+Math.sin(S.t*12)*.15;circ(p.x,p.y,24,'#ff6a3a');ctx.globalAlpha=1}
  if(p.act==='block'){ctx.strokeStyle=p.actD-p.actT<.22?'#ffe27a':'rgba(200,230,255,.8)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,22,p.face-1,p.face+1);ctx.stroke()}
- if(p.inv>0&&p.act!=='roll'&&p.act!=='block'&&Math.floor(S.t*20)%2)ctx.globalAlpha=.45;
+ if(p.inv>0&&p.act!=='roll'&&p.act!=='block'&&p.act!=='skl'&&Math.floor(S.t*20)%2)ctx.globalAlpha=.45;
  drawHuman(p,p.look.cloak,p.look.hc,p.cls,p.look.hs);ctx.globalAlpha=1;
  const tt=titleText();if(tt){ctx.textAlign='center';ctx.font=`700 11px ${FONT}`;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText('【'+tt+'】',p.x,p.y-30);ctx.fillStyle='#ffd36b';ctx.fillText('【'+tt+'】',p.x,p.y-30)}
  if(p.venom>0)for(let i=0;i<2;i++)circ(p.x+Math.cos(p.face+(i?1.2:-1.2))*22,p.y+Math.sin(p.face+(i?1.2:-1.2))*22,3,'#b46cff');

@@ -51,7 +51,7 @@ const SKX={
    st:()=>{const L=zn().filter(z=>z.k==='trap');if(L.length>=2)L[0].t=99;zn().push({k:'trap',x:p.x,y:p.y,t:0,id:'k5'});p.skv={a:p.face+Math.PI};snd('jump')},mv:dt=>moveP(Math.cos(p.skv.a)*430*dt,Math.sin(p.skv.a)*430*dt),ev:[]},
   k6:{n:'流星矢',cd:25,d:'蓄力瞄準，射出一道貫穿全場的光矢。施放時不會受傷。',D:1.3,inv:1.3,ani:[[0,'1H_Ranged_Aiming',.3,.6],[.8,'1H_Ranged_Shoot',.1,.5]],mv:(dt,t)=>{if(t<.75){const q=p.skt;if(q&&q.hp>0)p.face+=clamp(adiff(p.face,angTo(p,q)),-6*dt,6*dt);if(R()<.6){const a=R()*TAU;fx('p',p.x+Math.cos(a)*60,p.y+Math.sin(a)*60,.3,{vx:-Math.cos(a)*190,vy:-Math.sin(a)*190,c:'#bff6ff',s:4,rot:0})}}else if(t<.95)moveP(-Math.cos(p.face)*150*dt,-Math.sin(p.face)*150*dt)},
    st:()=>{fx('ring',p.x,p.y,.8,{r:70,c:'#bff6ff',rev:1});snd('exec0')},
-   ev:[[.8,()=>{const a=p.face,L=820;fx('beam',...fwd(16),.55,{a,len:L,w:34,c:'#8fe8ff'});fx('dome',...fwd(20),.3,{r:70,c:'#bff6ff'});let n=0;for(const e of targets()){const dx=e.x-p.x,dy=e.y-p.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(u>-e.r&&u<L&&v<44+e.r){skHit('k6',e,7.6,{po:42,fin:1,dir:a,kb:300});n++}}if(n)gainMast('k6',1);S.shake=20;S.slow=.3;snd('exec');rumble(1,380)}]]}}};
+   ev:[[.8,()=>{const a=p.face,L=820;fx('beam',...fwd(44),.55,{a,len:L,w:22,c:'#8fe8ff'});fx('ring',...fwd(40),.3,{r:60,c:'#bff6ff'});let n=0;for(const e of targets()){const dx=e.x-p.x,dy=e.y-p.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(u>-e.r&&u<L&&v<44+e.r){skHit('k6',e,7.6,{po:42,fin:1,dir:a,kb:300});n++}}if(n)gainMast('k6',1);S.shake=20;S.slow=.3;snd('exec');rumble(1,380)}]]}}};
 for(const c in SKX)for(const k in SKX[c]){const d=SKX[c][k];d.lv=SKLV[k];CLASSES[c].sk[k]=d}
 
 /* 解鎖與裝備 */
