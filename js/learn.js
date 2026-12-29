@@ -1,10 +1,10 @@
 /* 百層浮城：會學習的魔王。一直用同一招會被看穿，換招可以破解；總是準時閃避會遇到變招；一直繞圈跑會被預判。
    新手原野不學習；第 1 層只看招式；第 2 層起會變招；第 3 層起會預判走位。輸過的魔王會記得你的習慣。 */
-const LMV=['atk','s1','s2','plg'],LGAIN={s1:24,s2:24,plg:20};
+const LMV=['atk','s1','s2','k3','k4','k5','k6','plg'],LGAIN={s1:24,s2:24,k3:24,k4:24,k5:20,k6:0,plg:20};
 let hitSk='atk',actN=0;
 const lvLearn=()=>S&&S.boss&&!S.boss.duel&&S.boss.hp>0&&WD.fi>0?Math.min(3,WD.fi):0;
 const mvName=m=>m==='plg'?(p.cls==='bow'?'空中射擊':'空中下砸'):CLASSES[p.cls].sk[m].n;
-function learnInit(b){b.L={rd:{atk:0,s1:0,s2:0,plg:0},seen:null,bk:null,cd:0,ch:0,df:0,fe:0,run:0,ld:0,vx:0,vy:0,x:p.x,y:p.y,a:-1,fl:0};
+function learnInit(b){b.L={rd:Object.fromEntries(LMV.map(k=>[k,0])),seen:null,bk:null,cd:0,ch:0,df:0,fe:0,run:0,ld:0,vx:0,vy:0,x:p.x,y:p.y,a:-1,fl:0};
  const m=p.learn&&p.learn[b.type];if(lvLearn()&&LMV.includes(m)){b.L.rd[m]=70;b.L.mem=1;setTimeout(()=>{if(S&&S.boss===b&&b.hp>0)toast('牠還記得你愛用「'+mvName(m)+'」','#c9a0ff')},2200)}}
 /* 命中魔王時呼叫，回傳 [傷害倍率, 破勢倍率] */
 function learnHit(b,sk){const L=b.L,lv=lvLearn();if(!L||!lv||HIT.ex||b.brk>0)return 1;const m=p.act==='land'?'plg':LMV.includes(sk)?sk:'atk',fresh=L.a!==actN+m;L.a=actN+m;

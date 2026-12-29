@@ -14,10 +14,10 @@ function newChar(o){o=o||{};const cls=o.cls||'sword',C=CLASSES[cls];
  for(const k in p)delete p[k];
  Object.assign(p,{r:14,hp:0,max:0,lv:1,xp:0,pts:0,cls,name:o.name||'旅人',look:o.look||{hs:0,hc:'#e9d9b0',cloak:'#14706e'},base:{...C.base},
   eq:{weapon:C.start,armor:'armor0',acc:null},bag:[C.start,'armor0'],plus:{},
-  mast:{atk:{lv:1,xp:0},s1:{lv:1,xp:0},s2:{lv:1,xp:0}},gold:120,pot:3,unlocked:0,cleared:[],party:[],
+  mast:{atk:{lv:1,xp:0},s1:{lv:1,xp:0},s2:{lv:1,xp:0}},slots:null,skNew:null,gold:120,pot:3,unlocked:0,cleared:[],party:[],
   story:0,rel:{...REL0},partner:null,gifts:{flower:0,sweet:0,tea:0},talked:{},pending:null,partyKills:0,kc:{},kcBase:{},side:{rin:0,mika:0,dou:0},seen:[],flags:{},seenT:[],stat:{kills:0,bosses:0,parries:0,sos:0,invites:0,dailies:0,nopot:0},ach:[],title:null,daily:null,tut:0,bond:0,duel:{}});lifeInit();
  resetActor();recalc();p.hp=p.max}
-function resetActor(){Object.assign(p,{face:-Math.PI/2,act:null,actT:0,actD:0,combo:0,comboT:0,stk:null,counter:0,plg:0,inv:0,buf:null,bufT:0,cd:{s1:0,s2:0,dg:0,pot:0},vx:0,vy:0,swing:null,tick:0,hitset:null,moving:false,poison:0,ptick:0,rage:0,venom:0,slow:0,jz:0,jv:0,emote:null})}
+function resetActor(){Object.assign(p,{face:-Math.PI/2,act:null,actT:0,actD:0,combo:0,comboT:0,stk:null,counter:0,plg:0,inv:0,buf:null,bufT:0,cd:{s1:0,s2:0,k3:0,k4:0,k5:0,k6:0,dg:0,pot:0},ward:0,skh:0,skd:null,vx:0,vy:0,swing:null,tick:0,hitset:null,moving:false,poison:0,ptick:0,rage:0,venom:0,slow:0,jz:0,jv:0,emote:null})}
 /* 跳躍：只改變高度；離地時不會被貼地的震波掃到 */
 function jump(){if(S.mode!=='play'||S.fish||p.jz>0||p.jv>0||p.act==='roll'||p.act==='leap'||p.act==='rush')return;p.jv=8.4;p.jn=(p.jn||0)+1;p.emote=null;snd('jump')}
 function jumpUpdate(dt){if(p.jv||p.jz>0){p.jz+=p.jv*dt;p.jv-=(p.act==='plunge'?62:23)*dt;if(p.jz<=0){p.jz=0;p.jv=0;p.plg=0;if(p.act==='plunge')plungeLand();else snd('land');for(let i=0;i<5;i++){const a=i*1.257;S.fx.push({k:'p',x:p.x,y:p.y,vx:Math.cos(a)*70,vy:Math.sin(a)*70,t:0,d:.3,c:'#cdbb98',s:2.4,rot:0})}}}}
@@ -39,7 +39,7 @@ const mm=k=>1+(p.mast[k].lv-1)*.06;
 const xpNeed=()=>p.lv*40+20;
 function gainMast(k,v){const m=p.mast[k];if(m.lv>=10)return;m.xp+=v;if(m.xp>=m.lv*12){m.xp=0;m.lv++;toast(CLASSES[p.cls].sk[k].n+' 熟練度提升到 '+m.lv,'#7dffe0')}}
 function gainXP(v){p.xp+=v;
- while(p.xp>=xpNeed()){p.xp-=xpNeed();p.lv++;p.pts+=3;recalc();p.hp=p.max;
+ while(p.xp>=xpNeed()){p.xp-=xpNeed();p.lv++;p.pts+=3;skInit();setClassButtons();recalc();p.hp=p.max;
   toast('升級到 Lv '+p.lv+'！獲得 3 點屬性點','#7dffe0');S.fx.push({k:'lv',t:0,d:1.2});num(p.x,p.y-34,'LEVEL UP','#7dffe0',true);
   snd('level');
   for(const b of S.bots)if(b.party&&b.cid){b.lv=p.lv;const nb=partyBot(b.cid,0,b.x,b.y);b.max=nb.max;b.atk=nb.atk;b.hp=b.max}}}
@@ -54,9 +54,9 @@ function usePotion(){if(S.mode!=='play'||p.cd.pot>0)return;
  num(p.x,p.y-28,'+'+h,'#7dff9b');S.fx.push({k:'heal',x:p.x,y:p.y,t:0,d:.6});snd('heal')}
 
 /* ---------- 陣營 ---------- */
-function allies(){if(S.duel)return S.mode==='play'?[p]:[];const a=S.bots.filter(b=>!b.down);if(S.mode==='play')a.push(p);return a}
+function allies(){if(S.duel)return S.mode==='play'?[p]:[];const a=S.bots.filter(b=>!b.down);if(S.mode==='play')a.push(p);if(S.decoy&&!S.decoy.down)a.push(S.decoy);return a}
 function targets(){const t=S.foes.filter(e=>e.hp>0);if(S.boss&&S.boss.hp>0)t.push(S.boss);return t}
-function nearAlly(e,range){let best=null,bd=range;for(const a of allies()){const d=dist(e,a);if(d<bd){bd=d;best=a}}return best}
+function nearAlly(e,range){const D=S.decoy;if(D&&!D.down&&dist(e,D)<range+80)return D;let best=null,bd=range;for(const a of allies()){const d=dist(e,a);if(d<bd){bd=d;best=a}}return best}
 function nearest(range){let best=null,bd=range;for(const e of targets()){const d=dist(p,e)-e.r;if(d<bd){bd=d;best=e}}return best}
 
 function arenaRules(e){if(WD.kind!=='field')return false;const A=WD.arena,d=dist(e,A);
@@ -101,7 +101,7 @@ function killFoe(e,src){
 function foeStatus(e,dt){if(e.stun>0)e.stun-=dt;if(e.poison>0){e.poison-=dt;e.ptick-=dt;if(e.ptick<=0){e.ptick=.5;const v=Math.max(1,Math.round(p.atk*.3));e.hp-=v;e.flash=.06;num(e.x,e.y-e.r-6,v,'#c58cff',false,true);
   if(e.hp<=0){if(e.k==='boss')bossDefeated(e);else killFoe(e,p)}}}}
 
-function hurtAlly(a,dmg,dir,o){return a===p?hurtP(dmg,dir,o||{}):hurtBot(a,dmg,dir)}
+function hurtAlly(a,dmg,dir,o){if(a.decoy){if(a.t>.3)decoyPop();return true}return a===p?hurtP(dmg,dir,o||{}):hurtBot(a,dmg,dir)}
 function hurtP(dmg,dir,o){
  if(p.act==='roll'&&S.mode==='play'){const pf=p.actD-p.actT<.2;learnDef(1,pf&&!p.pfd);if(pf)perfect()}
  if(p.inv>0||p.act==='roll'||p.act==='exec'||p.act==='duo'||S.mode!=='play')return false;
@@ -109,7 +109,7 @@ function hurtP(dmg,dir,o){
   if(el<.22){p.inv=.4;num(p.x,p.y-30,'彈反！','#ffe27a',true);burst(p.x+Math.cos(p.face)*16,p.y+Math.sin(p.face)*16,'#ffe27a',14,200);S.shake=Math.max(S.shake,8);hitstop=.08;snd('parry');
    for(const e of targets())if(dist(e,p)<e.r+110){if(e.k==='boss'){e.t+=.9;e.flash=.2}else{e.stun=1.3;e.st='chase';e.cd=1.3}}p.stat.parries++;learnDef(1,1);parryBonus();return false}
   dmg*=.3;o={}}
- dmg=Math.max(1,Math.round(dmg*(1-Math.min(.6,p.def*.015))));
+ if(p.ward>0)dmg*=.55;dmg=Math.max(1,Math.round(dmg*(1-Math.min(.6,p.def*.015))));
  learnDef(0);if(S.cmb)S.cmb.n=0;p.hp-=dmg;p.inv=.6;S.hurt=.4;S.shake=Math.max(S.shake,10);p.vx=Math.cos(dir)*240;p.vy=Math.sin(dir)*240;
  num(p.x,p.y-26,dmg,'#ff6b6b',false);snd('hurt');
  if(o.slow){if(p.slow<=0)toast('被凍住了，移動變慢','#bfe8ff');p.slow=Math.max(p.slow,o.slow)}
@@ -128,13 +128,14 @@ function shoot(x,y,a,spd,team,dmg,o){o=o||{};S.shots.push({x,y,vx:Math.cos(a)*sp
 /* ---------- 玩家行動 ---------- */
 function pshoot(mult,o){o=o||{};shoot(p.x+Math.cos(p.face)*12,p.y+Math.sin(p.face)*12,p.face,o.spd||720,'a',mult*p.atk*atkMul()*mm(o.sk||'atk'),{src:p,k:'arrow',c:o.c||'#fff3c8',r:o.r||4,life:o.life||.7,pierce:o.pierce,sk:o.sk||'atk'})}
 function doAct(a,mx,my){
+ if(SLOTK.includes(a)){const id=sidOf(a);if(!id){if(!p.act)toast('這一格還沒有技能','#c9c4d8');return}a=id}
  const C=CLASSES[p.cls].sk;
  if(a==='dg'){if(p.cd.dg>0)return;p.stk=null;p.pfd=0;p.counter=p.counter||0;p.cd.dg=C.dg.cd;
   if(p.cls==='sword'){p.act='block';p.actD=p.actT=.5;snd('guard');return}
   let d=(mx||my)?Math.atan2(my,mx):p.face;if(p.cls==='bow'&&!(mx||my))d=p.face+Math.PI;
   p.act='roll';p.actD=p.actT=p.cls==='dagger'?.22:.3;p.inv=Math.max(p.inv,p.actD+.06);const v=p.cls==='dagger'?620:540;
   p.vx=Math.cos(d)*v;p.vy=Math.sin(d)*v;snd('roll');return}
- p.stk=null;if(a==='atk')return comboAtk(mx,my);
+ p.stk=null;if(a==='atk')return comboAtk(mx,my);if(a[0]==='k')return doSkill(a,mx,my);
  if(p.cls==='great')return doGreat(a,mx,my);
  if(p.cls==='dagger')return doDagger(a,mx,my);
  if(p.cls==='bow')return doBow(a,mx,my);
@@ -174,7 +175,7 @@ function playerUpdate(dt,mx,my,ml){
  }else{
   p.actT-=dt;const prog=1-p.actT/p.actD;
   /* 出招可以取消：閃避隨時、技能在命中後、下一段在收招尾段 */
-  if(p.bufT>0&&p.buf&&['slash','shot','land'].includes(p.act)){const a=p.buf,hit=!p.stk||p.stk.done;if((a==='dg'&&!(p.cd.dg>0))||(hit&&(a==='s1'||a==='s2')&&!(p.cd[a]>0))||(a==='atk'&&hit&&prog>.72)){p.buf=null;p.bufT=0;p.act=null;p.vx=p.vy=0;p.swing=null;doAct(a,mx,my);return}}
+  if(p.bufT>0&&p.buf&&(['slash','shot','land'].includes(p.act)||skDone())){const a=p.buf,hit=!p.stk||p.stk.done;if((a==='dg'&&!(p.cd.dg>0))||(hit&&SLOTK.includes(a)&&sidOf(a)&&!(p.cd[sidOf(a)]>0))||(a==='atk'&&hit&&prog>.72)){p.buf=null;p.bufT=0;p.act=null;p.vx=p.vy=0;p.swing=null;doAct(a,mx,my);return}}
   if(p.stk&&!p.stk.done&&(p.act==='slash'||p.act==='shot')){if(p.stk.v)moveP(Math.cos(p.face)*p.stk.v*dt,Math.sin(p.face)*p.stk.v*dt);if(p.actT<=p.stk.left)strikeNow()}
   if(p.act==='slash'){const w=p.stk?p.stk.w:2.1,dir=p.combo%2?-1:1;p.swing=p.face+dir*w/2*(2*prog-1)}
   else if(p.act==='exec')execUpdate(dt,prog);
@@ -184,6 +185,7 @@ function playerUpdate(dt,mx,my,ml){
    if(R()<.7)S.fx.push({k:'p',x:p.x,y:p.y,vx:0,vy:0,t:0,d:.3,c:'#8ff7ea',s:4,rot:0})}
   else if(p.act==='spin'){p.swing=p.face+prog*TAU*2;const ticks=[0,.2,.4],el=p.actD-p.actT;
    while(p.tick<3&&el>=ticks[p.tick]){HIT={po:7,fin:0};hitArc(p.x,p.y,0,84,TAU,1.3,170,'s2');HIT={po:4,fin:0};S.fx.push({k:'slash',x:p.x,y:p.y,a:p.face,w:TAU,r:80,t:0,d:.22,c:1,dir:1});p.tick++}}
+  else if(p.act==='skl')sklUpdate(dt,mx,my,ml);
   else if(p.act==='roll')moveP(p.vx*dt,p.vy*dt);
   else if(p.act==='shot'){p.swing=null;if(ml>.05)moveP(mx*p.spd*.4*dt,my*p.spd*.4*dt)}
   else if(p.act==='leap'){if(p.actT>.12)moveP(Math.cos(p.face)*300*dt,Math.sin(p.face)*300*dt);
@@ -269,15 +271,17 @@ function botUpdate(b,dt){
  else{b.t-=dt;if(b.t<=0){b.wx=clamp(b.x+(R()-.5)*500,100,WD.size-100);b.wy=clamp(b.y+(R()-.5)*500,700,WD.size-100);b.t=3+R()*4}goTo(b.wx,b.wy,90,10)}}
 
 /* ---------- BOSS ---------- */
+/* 第 2 層起玩家有更多技能，魔王血量跟著補 */
+const bossHp=()=>1.5*(WD.fi>=3?1.3:WD.fi===2?1.18:1);
 function startBoss(){
  const A=WD.arena,B=BOSSES[WD.F.boss];
  S.sealed=true;S.foes=S.foes.filter(e=>dist(e,A)>A.r+200);S.respawn=[];
- S.boss={k:'boss',type:WD.F.boss,ai:B.ai,dm:B.dm,sp:B.sp||1,psn:B.psn||0,addk:B.add||'frog',n:B.n,x:A.x,y:A.y-70,r:B.r,hp:Math.round(B.hp*1.5),max:Math.round(B.hp*1.5),st:'intro',t:1.6,wind:1,face:Math.PI/2,flash:0,kx:0,ky:0,ph:1,cdir:0,hitset:new Set(),tgt:p,spots:[]};
+ S.boss={k:'boss',type:WD.F.boss,ai:B.ai,dm:B.dm,sp:B.sp||1,psn:B.psn||0,addk:B.add||'frog',n:B.n,x:A.x,y:A.y-70,r:B.r,hp:Math.round(B.hp*bossHp()),max:Math.round(B.hp*bossHp()),st:'intro',t:1.6,wind:1,face:Math.PI/2,flash:0,kx:0,ky:0,ph:1,cdir:0,hitset:new Set(),tgt:p,spots:[]};
  learnInit(S.boss);for(const b of S.bots)if(b.party&&!b.down){b.x=p.x+(R()-.5)*60;b.y=p.y+20}
  banner(B.n,'地面亮紅光時就翻滾閃開');music('boss');S.shake=14;snd('roar',{rock:/golem|statue/.test(WD.F.boss)});
  const pb=S.bots.find(b=>b.party&&!b.down);if(pb)say(pb,'BOSS 來了，小心紅圈！')}
 
-function bossTarget(b){const bs=S.bots.filter(x=>x.party&&!x.down);b.tgt=(bs.length&&R()<.3)?pick(bs):p}
+function bossTarget(b){if(S.decoy&&!S.decoy.down){b.tgt=S.decoy;return}const bs=S.bots.filter(x=>x.party&&!x.down);b.tgt=(bs.length&&R()<.3)?pick(bs):p}
 function hitAllies(fn,dmg,dir,o){for(const al of allies())if(fn(al))hurtAlly(al,dmg,typeof dir==='function'?dir(al):dir,o)}
 
 function golemUpdate(b,dt){

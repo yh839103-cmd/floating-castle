@@ -8,7 +8,7 @@ function renderCreate(){
  $('cHc').innerHTML=HAIRCOLORS.map(c=>`<button data-hc="${c}" class="${CF.hc===c?'on':''}" style="background:${c}" aria-label="髮色 ${c}"></button>`).join('');
  $('cCloak').innerHTML=CLOAKS.map(c=>`<button data-cl="${c}" class="${CF.cloak===c?'on':''}" style="background:${c}" aria-label="斗篷 ${c}"></button>`).join('');
  $('cEye').innerHTML=EYECOLORS.map(c=>`<button data-ey="${c}" class="${CF.eye===c?'on':''}" style="background:${c}" aria-label="眼睛 ${c}"></button>`).join('');
- const C=CLASSES[CF.cls];$('cInfo').innerHTML=`<b>${C.n}</b>${C.w} · ${C.d}<br><small>技能：${C.sk.s1.n}、${C.sk.s2.n}、${C.sk.dg.n}</small>`}
+ const C=CLASSES[CF.cls];$('cInfo').innerHTML=`<b>${C.n}</b>${C.w} · ${C.d}<br><small>技能：${C.sk.s1.n}、${C.sk.s2.n}、${C.sk.dg.n}<br>升級後還能學會：${['k3','k4','k5','k6'].map(k=>C.sk[k].n).join('、')}</small>`}
 $('create').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.c)CF.cls=d.c;else if(d.h)CF.hs=+d.h;else if(d.hc)CF.hc=d.hc;else if(d.cl)CF.cloak=d.cl;else if(d.ey)CF.eye=d.ey;else return;renderCreate()});
 function openCreate(){creating=true;$('title').classList.remove('on');$('create').classList.add('on');renderCreate()}

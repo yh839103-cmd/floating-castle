@@ -157,3 +157,10 @@ body:has(#hub.on) :is(#pad,#menuBtn,#optBtn2,#tut){display:none}body.hub3 #cv{op
 #hFoot{position:absolute;left:44vw;bottom:3.4vh;color:#d9cfba;font-size:14px;text-shadow:0 1px 5px #000}#hFoot b{color:var(--g1)}
 @media (max-height:500px){#hub header{top:9px}.hn b{font-size:19px}.hb.hbig{height:6px;margin:4px 0}.hm{font-size:12px}#hList{display:grid;grid-template-columns:1fr 1fr;top:58%;left:42vw;width:54vw;gap:6px}#hList button{height:44px;margin-left:0!important;gap:8px;padding-right:12px}#hList b{font-size:15px;letter-spacing:.06em}#hList span{font-size:11px}#hList i{margin-left:8px}#hList .hot::after{left:42px}#hPrev{display:none}#hFoot{bottom:4px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){#hub *,#hub .hsc{animation:none!important;transition:none!important}}
+
+/* 技能欄 */
+#b-s3{width:56px;height:56px;right:174px;bottom:-9px}#b-s4{width:56px;height:56px;right:238px;bottom:22px}#pad button.no{opacity:.4}
+@media (hover:hover) and (pointer:fine){#b-s1::before,#b-s2::before,#b-s3::before,#b-s4::before{content:attr(data-k);position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font-size:10px;font-weight:700;color:#f6d38a;z-index:2}}
+.skbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.skbar>div{border:1px solid rgba(246,211,138,.4);background:linear-gradient(160deg,rgba(246,211,138,.12),rgba(246,211,138,.02));padding:10px 12px;border-radius:3px;min-width:0}.skbar>div.no{opacity:.5}.skbar small{display:block;color:#f6d38a;font-size:12px}.skbar i{font-style:normal;color:#a8a2b8;margin-left:6px}.skbar b{display:block;font-family:var(--serif);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk.lock{opacity:.55}.sk.eqd{border-color:rgba(246,211,138,.55)}.sks{display:flex;align-items:center;gap:6px;margin-top:10px}.sks small{white-space:nowrap;color:#a8a2b8;margin-right:2px}.sks button{min-width:40px;min-height:36px;padding:4px 0;flex:1;max-width:58px}.sks button.on{background:#e8c274;color:#231a10;border-color:#e8c274}
+@media (max-width:560px){.skbar{gap:5px}.skbar>div{padding:8px}.skbar b{font-size:14px}.skbar i{display:none}}

@@ -88,6 +88,6 @@ function padTick(dt){let g=null;try{g=[...(navigator.getGamepads?navigator.getGa
   if(hit(0)){const L=!optOpen&&dlg&&dlg.lines[dlg.i],e=document.activeElement;if(dlg&&!optOpen&&!(L&&L.ch&&!typer))nextLine();else if(padEls().includes(e))e.click();else padMove(0,1)}
   if(hit(1)||hit(9)&&optOpen){if(optOpen)closeOpt();else if(hubOpen){closeHub();PAD.b=now;return}else if(mapOpen)closeMap();else if(menuOpen){backMenu();PAD.b=now;return}}if(hit(8)&&mapOpen)closeMap();if(hit(9)){if(menuOpen)closeMenu();else if(hubOpen)closeHub()}}
  else{if((rx||ry)&&window.R3&&R3.active)R3.turn(rx*430*dt,ry*330*dt);
-  if(hit(0))press(S.near||S.fish||S.placing?'act':'jump');if(hit(2)||hit(7))press('atk');if(hit(1))press('dg');if(hit(3))press('s1');if(hit(5))press('s2');if(hit(4)||hit(12))press('pot');if(hit(6))press('lock');if(hit(11))press('sw');
+  if(hit(0))press(S.near||S.fish||S.placing?'act':'jump');if(hit(2))press('atk');if(hit(7))press('s3');if(hit(15))press('s4');if(hit(1))press('dg');if(hit(3))press('s1');if(hit(5))press('s2');if(hit(4)||hit(12))press('pot');if(hit(6))press('lock');if(hit(11))press('sw');
   if(hit(9))openHub();if(hit(8))openMap()}
  PAD.b=now}

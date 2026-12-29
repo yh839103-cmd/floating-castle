@@ -46,6 +46,7 @@
 - `js/story.js`：主線、對話、人際關係
 - `js/create.js`：建立角色
 - `js/live.js`：機器人事件、成就與稱號、每日任務
+- `js/skills.js`、`js/r3d-skill.js`：進階技能（每職業 6 招、4 個技能欄）與 3D 特效
 - `js/learn.js`：會學習的魔王（看穿慣用招、變招、預判走位）
 - `js/hub.js`：星盤選單
 - `js/life.js`：釣魚、採集、種田、料理、自己的家

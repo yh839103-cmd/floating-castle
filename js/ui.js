@@ -336,10 +336,11 @@ function draw(){
  list.sort((a,c)=>a[0]-c[0]);for(const it of list){const y=it[0]+oy;if(y>-160&&y<H+200)it[1]()}
  for(const r of S.rains){ctx.strokeStyle='rgba(143,247,234,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,TAU);ctx.stroke();
   ctx.strokeStyle='#fff3c8';for(let i=0;i<10;i++){const a=i*2.4+r.t*9,rr=(i*37)%r.r,yy=((r.t*900+i*40)%60);ctx.beginPath();ctx.moveTo(r.x+Math.cos(a)*rr,r.y+Math.sin(a)*rr-60+yy);ctx.lineTo(r.x+Math.cos(a)*rr,r.y+Math.sin(a)*rr-46+yy);ctx.stroke()}}
- for(const s of S.shots){if(s.k==='arrow'){ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-Math.cos(s.a)*16,s.y-Math.sin(s.a)*16);ctx.stroke()}
+ sklDrawZ2();for(const s of S.shots){if(s.k==='cres'){ctx.strokeStyle=s.c;ctx.lineWidth=8;ctx.beginPath();ctx.arc(s.x-Math.cos(s.a)*20,s.y-Math.sin(s.a)*20,s.r,s.a-1.1,s.a+1.1);ctx.stroke()}else if(s.k==='arrow'||s.k==='knife'){ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-Math.cos(s.a)*16,s.y-Math.sin(s.a)*16);ctx.stroke()}
   else{circ(s.x,s.y,s.r+4,s.team==='e'?'rgba(180,108,255,.3)':'rgba(190,255,215,.3)');circ(s.x,s.y,s.r,s.c)}}
  for(const f of S.fx){const pr=f.t/f.d;
-  if(f.k==='p'){ctx.globalAlpha=1-pr;ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillRect(-f.s/2,-f.s/2,f.s,f.s);ctx.restore()}
+  if(['ring','dome','pil','beam','star','spk'].includes(f.k))sklDraw2(f,pr);
+  else if(f.k==='p'){ctx.globalAlpha=1-pr;ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillRect(-f.s/2,-f.s/2,f.s,f.s);ctx.restore()}
   else if(f.k==='slash'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.globalAlpha=1-pr;ctx.strokeStyle=f.c===9?'#ffb07a':f.c===8?'#9fd36a':f.c===5?'#ffd8a8':f.c===2?'#9ff5ff':'#ffffff';ctx.lineWidth=(f.c>=8?16:f.c===5?6:11)*(1-pr)+2;ctx.lineCap='round';ctx.beginPath();
    if(f.w>=TAU)ctx.arc(0,0,f.r*(.8+pr*.3),0,TAU);else ctx.arc(0,0,f.r*(.85+pr*.25),-f.w/2,f.w/2);ctx.stroke();ctx.restore()}
   else if(f.k==='trail'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);ctx.globalAlpha=(1-pr)*.6;ctx.fillStyle='#8ff7ea';ctx.fillRect(0,-5,200,10);ctx.restore()}
@@ -415,7 +416,7 @@ function drawHUD(){
  const shown=NET.shown?[]:CHAT.filter(c=>c.t<14).slice(-3);shown.forEach((c,i)=>{const yy=H-16-(shown.length-1-i)*19;ctx.globalAlpha=clamp((14-c.t)/2,0,1)*.95;const s=KC[c.kind][0]+(c.who==='系統'?'':c.who+'：')+c.msg;
   const tw=Math.min(W*.42,ctx.measureText(s).width);ctx.fillStyle='rgba(10,15,30,.5)';ctx.fillRect(10,yy-14,tw+10,18);ctx.fillStyle=KC[c.kind][1];ctx.fillText(s,15,yy,W*.42)});ctx.globalAlpha=1;
  ptsDot.style.display=p.pts?'block':'none';
- const CS=CLASSES[p.cls].sk;btns.s1.style.setProperty('--cd',p.cd.s1/CS.s1.cd);btns.s2.style.setProperty('--cd',p.cd.s2/CS.s2.cd);btns.dg.style.setProperty('--cd',p.cd.dg/CS.dg.cd);btns.pot.style.setProperty('--cd',p.cd.pot);
+ const CS=CLASSES[p.cls].sk;SLOTK.forEach((a,i)=>{const k=p.slots&&p.slots[i];btns[a].style.setProperty('--cd',k?(p.cd[k]||0)/CS[k].cd:0)});btns.dg.style.setProperty('--cd',p.cd.dg/CS.dg.cd);btns.pot.style.setProperty('--cd',p.cd.pot);
  const pl='藥水 '+p.pot;if(potLabel.textContent!==pl)potLabel.textContent=pl;
  const lbl=S.fish?'收竿':S.placing?'放這裡':S.near?S.near.n:'';btns.act.classList.toggle('on',!!lbl);if(lbl&&actLabel.textContent!==lbl)actLabel.textContent=lbl}
 
@@ -448,8 +449,7 @@ function renderMenu(){
   <div><h3>背包</h3>${p.bag.map(id=>{const it=ITEMS[id],on=p.eq[it.slot]===id;return `<div class="item"><div><strong style="color:${RAR[it.r]}">${nm(id)}</strong><span>${RN[it.r]} · ${desc(it,id)}</span></div><button data-eq="${id}" ${on||!canEquip(id)?'disabled':''}>${on?'已裝備':canEquip(id)?'裝備':'職業不符'}</button></div>`}).join('')}
   <p class="hint">打怪有機會掉落稀有裝備，BOSS 一定掉傳說飾品。裝備可以到鐵匠鋪強化。</p></div></div>`}
  else if(mTab==='sk'){
-  const CS=CLASSES[p.cls].sk,KEY={atk:'J',s1:'K',s2:'L',dg:'Shift'};
-  h=`<div class="skl">${['atk','s1','s2','dg'].map(k=>{const s=CS[k],m=p.mast[k];return `<div class="sk"><div class="skh"><strong>${s.n}</strong><span>按鍵 ${KEY[k]} · 冷卻 ${s.cd?s.cd+' 秒':'無'}</span></div><p>${s.d}</p>${m?`<div class="row"><span>熟練度 ${m.lv}${m.lv>=10?'（最高）':' / 10'}</span><b>傷害 +${Math.round((mm(k)-1)*100)}%</b></div><div class="xb"><i style="width:${m.lv>=10?100:m.xp/(m.lv*12)*100}%"></i></div>`:''}</div>`}).join('')}</div><p class="hint">技能每打中一次就會累積熟練度，熟練度越高傷害越高。</p>`}
+  h=sklPage()}
  else if(mTab==='req'){h=`<p>鐘繩名冊：<b class="gold">${p.roster.length} / ${REQS.length}</b>　鐘的共鳴：<b class="gold">${reso()}</b>。幫鎮民完成委託，他們就會在名冊寫下名字，一起去拉鐘繩。</p>
   <div class="skl">${REQS.map(q=>{const done=p.roster.includes(q.id),ok=!done&&reqHas(q);return `<div class="sk" style="${done?'opacity:.65':''}"><div class="skh"><strong>${q.who}</strong><span>「${q.t}」</span></div>
    <div class="row"><span>需要</span><b>${reqNeedText(q)}</b></div><div class="row"><span>報酬</span><b class="gold">${q.gold} 金幣・名冊 +1</b></div>
@@ -515,7 +515,7 @@ function renderMenu(){
   <div><h3>最近的世界頻道</h3>${CHAT.slice(-5).reverse().map(c=>`<div class="row"><span>${c.who==='系統'?'':c.who+'：'}${c.msg}</span></div>`).join('')||'<p class="hint">很安靜。</p>'}</div></div>`}
  if(window.R3&&R3.ready&&RICH[mTab])h=RICH[mTab](h);$('mBody').innerHTML=h;$('mBody').dataset.tab=mTab;$('menu').dataset.tab=mTab;$('mTitle').textContent=TABN[mTab];$('mGold').textContent=p.gold.toLocaleString();enrich();for(const [k,v] of keep){const e=document.querySelector(`#mBody [data-keep="${k}"]`);if(e)e.scrollTop=v}}
 
-$('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+$('mBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;if(d.skl){skSlot(d.skl,+d.si);renderMenu();return}
  if(richClick(d))return;
  if(d.add&&p.pts>0){p.base[d.add]++;p.pts--;recalc();sfx(700,.08,'sine',.04)}
  else if(d.eq){const it=ITEMS[d.eq];if(!canEquip(d.eq))return;p.eq[it.slot]=d.eq;recalc();sfx(520,.1,'sine',.04)}

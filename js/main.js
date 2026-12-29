@@ -1,9 +1,9 @@
 /* 百層浮城：存檔、場景切換、輸入、主迴圈 */
 const SKEY='floatingCastle.save.v1';
 const ptsDot=$('ptsDot'),potLabel=$('potLabel'),actLabel=$('actLabel');
-const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk'),sw:$('b-sw')};
+const btns={atk:$('b-atk'),s1:$('b-s1'),s2:$('b-s2'),s3:$('b-s3'),s4:$('b-s4'),dg:$('b-dg'),pot:$('b-pot'),jump:$('b-jp'),act:$('b-act'),lock:$('b-lk'),sw:$('b-sw')};
 let worldT=8;
-const SAVEKEYS=['learn','tipLn','tipFe','tipLd','tut','bond','duel','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
+const SAVEKEYS=['slots','skNew','learn','tipLn','tipFe','tipLd','tut','bond','duel','name','cls','look','lv','xp','pts','base','eq','bag','plus','mast','gold','pot','unlocked','cleared','party','story','rel','partner','gifts','pending','partyKills','kc','kcBase','side','seen','flags','seenT','stat','ach','title','daily','mats','foods','seeds','furn','home','garden','buff','pendCard','roster','reqKill'];
 
 function save(){if(!S||S.mode==='title'||!p.cls)return;try{const o={v:2,t:Date.now()};for(const k of SAVEKEYS)o[k]=p[k];localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');return s&&(s.v===1||s.v===2)?s:null}catch(e){return null}}
@@ -45,7 +45,7 @@ function goTown(){enterScene(0)}
 function goHome(){enterScene(WD?WD.home:0)}
 
 function show(id){for(const o of ['title','over'])$(o).classList.toggle('on',o===id);$('pad').classList.toggle('on',!id);$('menuBtn').classList.toggle('on',!id)}
-function setClassButtons(){const C=CLASSES[p.cls].sk;btns.s1.firstElementChild.textContent=C.s1.n.slice(0,2);btns.s2.firstElementChild.textContent=C.s2.n.slice(0,2);btns.dg.firstElementChild.textContent=C.dg.n.slice(0,2);
+function setClassButtons(){skInit();const C=CLASSES[p.cls].sk;SLOTK.forEach((a,i)=>{const k=p.slots[i],b=btns[a];b.firstElementChild.textContent=k?C[k].n.slice(0,2):'－';b.classList.toggle('no',!k);b.dataset.k=i+1});btns.dg.firstElementChild.textContent=C.dg.n.slice(0,2);
  btns.atk.firstElementChild.textContent=p.cls==='bow'?'射擊':'攻擊'}
 
 /* ---------- 輸入 ---------- */
@@ -129,7 +129,7 @@ function update(dt){
  if(PAD.x||PAD.y){mx=PAD.x;my=PAD.y}
  const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml}
  if(window.R3&&R3.active)[mx,my]=R3.rot(mx,my);
- playerUpdate(rt,mx,my,ml);jumpUpdate(rt);combatTick(rt);if(p.emote&&(ml>.1||p.act))p.emote=null;
+ playerUpdate(rt,mx,my,ml);sklTick(rt);jumpUpdate(rt);combatTick(rt);if(p.emote&&(ml>.1||p.act))p.emote=null;
  checkTriggers();if(dlg)return;liveUpdate(dt);
 
  {let best=null,bd=75;for(const a of lifeNearList()){const d=dist(p,a);if(d<bd){bd=d;best=a}}S.near=S.mode==='play'&&!S.fish?best:null}
@@ -150,7 +150,7 @@ function update(dt){
 
  for(const s of S.shots){s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.team==='e'){for(const al of allies())if(dist(s,al)<al.r+s.r){const hit=hurtAlly(al,s.dmg,s.a,{poison:s.poison,slow:s.slow});if(hit||al!==p){s.life=0;break}}}
-  else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){{HIT={po:s.po||(s.sk==='s1'?14:4),fin:s.fin||(s.sk==='s1'?1:0)};hitSk=s.sk||'atk';damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);HIT={po:4,fin:0}}if(s.src===p&&s.sk)gainMast(s.sk,1);
+  else for(const e of targets()){if(s.hits&&s.hits.has(e))continue;if(dist(s,e)<e.r+s.r){{HIT={po:s.po||(s.sk==='s1'?14:4),fin:s.fin||(s.sk==='s1'?1:0)};hitSk=s.sk||'atk';damageFoe(e,s.dmg,s.a,s.src===p?90:60,s.src);HIT={po:4,fin:0}}if(s.fz&&e.hp>0)freeze(e,s.fz);if(s.src===p&&s.sk)gainMast(s.sk,1);
    if(s.pierce){(s.hits=s.hits||new Set()).add(e)}else{s.life=0;break}}}}
  S.shots=S.shots.filter(s=>s.life>0);
  for(const r of S.rains){r.t+=dt;if(r.t>=r.n*.28){r.n++;let hit=0;for(const e of targets())if(dist(e,r)<r.r+e.r){hitSk='s2';damageFoe(e,1.1*p.atk*atkMul()*mm('s2'),angTo(r,e),60,p);hit++}if(hit)gainMast('s2',1);sfx(500,.06,'triangle',.02)}}

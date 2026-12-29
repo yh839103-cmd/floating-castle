@@ -10,7 +10,7 @@ const TUT=[
  {t:()=>`走到艾德村長旁邊，按 ${tk('act')} 說話`,when:()=>WD.fi===-1,ok:()=>p.story>0||!!(dlg&&!WD.foes),skip:()=>p.story>0},
  {t:()=>`連按 ${tk('atk')}，最後一段是重擊`,when:inFight,ok:()=>!!(p.stk&&p.stk.fin&&p.stk.done)},
  {t:()=>p.cls==='sword'?`怪物快打到你時按 ${tk('dg')} 格擋，擋得準可以彈反`:`怪物快打到你時按 ${tk('dg')} 閃避，抓得準時間會變慢`,when:inFight,ok:()=>p.act==='roll'||p.act==='block'||p.counter>0},
- {t:()=>`按 ${tk('s1')} 或 ${tk('s2')} 使用技能`,when:inFight,ok:()=>p.cd.s1>0||p.cd.s2>0},
+ {t:()=>`按 ${tk('s1')} 或 ${tk('s2')} 使用技能`,when:inFight,ok:()=>SKIDS.some(k=>p.cd[k]>0)},
  {t:()=>p.cls==='bow'?`跳起來再按 ${tk('atk')}，射出三支箭`:`跳起來再按 ${tk('atk')}，往下重擊`,when:inFight,ok:()=>p.plg>0||p.act==='plunge'||p.act==='land'},
  {t:()=>`按 ${tk('lock')} 鎖定目標，再按一次換下一個`,when:inFight,ok:()=>!!S.lock},
  {t:()=>`打出重擊後按 ${tk('sw')}，讓隊友換手接招`,when:()=>inFight()&&S.bots.some(b=>b.party&&!b.down),ok:()=>S.swn>0||S.bots.some(b=>b.asst)}];

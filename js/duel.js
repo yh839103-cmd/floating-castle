@@ -14,7 +14,7 @@ let advC=null;function duelAdv(){if(!advC||advC.at!==p.lv){const cls=pick(['swor
 function duelAsk(id,adv){const D=DUELS[id];let go=0;runDialog([D?{who:id,t:pick(D.say),ex:id==='kaz'?'angry':'smile',ch:[{t:'開始決鬥',do:()=>{go=1}},{t:'等我準備一下',do:()=>{}}]}:{who:'judge',t:adv.name+' 接受了挑戰。準備好就過去巨石陣。',ch:[{t:'開始決鬥',do:()=>{go=1}},{t:'等我準備一下',do:()=>{}}]}],()=>{if(go)duelStart(id,adv)})}
 function duelStart(id,adv){const D=DUELS[id]||{},c=COMP[id],P=PORT[id]||{},cls=adv?adv.cls:id==='kaz'?'sword':c.cls,tier=(D.tier||(adv?.85:1))+stars(id)*.1,party=[...p.party];
  enterScene(1);const A=WD.arena,look=adv?{cls,cloak:adv.cloak,hair:adv.hair,hs:adv.hs}:{cls,cloak:P.cloak,hair:P.hair,hs:P.hs>4?0:P.hs||0,eye:P.eye,skin:P.skin,scar:P.scar};
- S.foes=[];S.respawn=[];S.botRespawn=[];S.portal=null;S.toasts=[];S.gate=true;S.sealed=true;S.duel={id,adv,name:adv?adv.name:NPCS[id].n,end:0,t:0};p.hp=p.max;p.poison=p.slow=0;p.cd={s1:0,s2:0,dg:0,pot:0};
+ S.foes=[];S.respawn=[];S.botRespawn=[];S.portal=null;S.toasts=[];S.gate=true;S.sealed=true;S.duel={id,adv,name:adv?adv.name:NPCS[id].n,end:0,t:0};p.hp=p.max;p.poison=p.slow=0;p.cd={s1:0,s2:0,k3:0,k4:0,k5:0,k6:0,dg:0,pot:0};p.ward=0;S.zn=[];S.decoy=null;
  p.x=A.x;p.y=A.y+120;p.face=-Math.PI/2;cam.x=A.x;cam.y=A.y;if(window.R3&&R3.ready)R3.yaw=0;
  const hp=Math.round((p.atk*.6+(5+p.lv*2.6)*.4)*92*tier);
  S.boss={k:'boss',type:'duel',ai:'duel',duel:1,id,look,cls,sty:D.sty||DSTY[cls],n:S.duel.name,x:A.x,y:A.y-120,r:16,hp,max:hp,dmg:p.max*.2*tier,st:'intro',t:2.1,wind:2.1,face:Math.PI/2,flash:0,kx:0,ky:0,ph:1,po:0,h:0,sd:1,rx:0,sa:0,gh:0,hitset:new Set(),tgt:p,spots:[]};

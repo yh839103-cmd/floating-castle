@@ -1,6 +1,7 @@
 /* 百層浮城：3D 繪圖層（Three.js）。
    只負責畫面：讀 S、p、WD 這些遊戲狀態來畫，不改任何戰鬥、劇情或存檔資料。
    2D 的 x,y 對應 3D 地面的 x,z，25 像素 = 1 單位。目前支援晨霧村（-1）與新手原野（-2），其他場景仍走 ui.js 的 2D 繪圖。 */
+import {skillFx} from './r3d-skill.js';
 import * as T from './vendor/three.js';
 import {loadModels,Char,tint,merge} from './r3d-models.js';
 import {RU,WL} from './r3d-swamp.js';
@@ -117,6 +118,7 @@ const ACTS={
  bow:[['1H_Ranged_Shoot',.05,.5]],heal:[['Spellcast_Shoot',.15,.6]]};
 let cineK=0;
 const IDLE={great:'2H_Melee_Idle'};
+let SKF=null;
 function drawP(dt){
  const v=charView(p,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0,...gearOf()}),A=p.act,pr=A?clamp(1-p.actT/p.actD,0,1):0;let h=0,face=p.face;
  if(S.mode==='dead')v.once('Death_A');
@@ -127,6 +129,7 @@ function drawP(dt){
  else if(A==='land')v.pose(p.cls==='great'?'2H_Melee_Attack_Chop':'1H_Melee_Attack_Chop',.62+pr*.12,.03);
  else if(A==='rush')v.pose('1H_Melee_Attack_Stab',.2+.12*pr,.05);
  else if(A==='spin'){v.pose('1H_Melee_Attack_Slice_Horizontal',.3,.06);face=p.face+pr*TAU*2;v.ang=face}
+ else if(A==='skl'&&p.skd){const d=p.skd,t=p.actD-p.actT,L=d.ani;let i=0;while(i<L.length-1&&t>=L[i+1][0])i++;const e=i<L.length-1?L[i+1][0]:d.D,q=clamp((t-L[i][0])/Math.max(.05,(e-L[i][0])*.8),0,1);v.pose(L[i][1],L[i][2]+(L[i][3]-L[i][2])*(1-Math.pow(1-q,1.8)),.05);h=p.skh||0;if(d.spin){face=p.face+t*TAU*2.4;v.ang=face}}
  else if(A==='roll'){v.pose('Dodge_Forward',.05+pr*.9,.04);face=Math.atan2(p.vy,p.vx)}
  else if(A==='block')v.pose('Blocking',.3,.06);
  else if(A==='shot')v.pose('1H_Ranged_Shoot',.05+pr*.45,.04);
@@ -161,7 +164,7 @@ function mirror(){const w=world.water;if(!w){return}const on=lv>=2&&step<2&&!map
  const W2=Math.min(960,gl.width>>1),H2=Math.round(W2*gl.height/gl.width);if(!mirT){mirT=new T.WebGLRenderTarget(W2,H2,{type:T.HalfFloatType});mirC=new T.PerspectiveCamera()}if(mirT.width!==W2||mirT.height!==H2)mirT.setSize(W2,H2);
  const e=camera.matrixWorld.elements;mPos.setFromMatrixPosition(camera.matrixWorld);mTar.set(-e[8],-e[9],-e[10]).add(mPos);mUp.set(e[4],e[5],e[6]);mPos.y=2*WL-mPos.y;mTar.y=2*WL-mTar.y;mUp.y*=-1;mUp.negate();mirC.position.copy(mPos);mirC.up.copy(mUp);mirC.lookAt(mTar);mirC.projectionMatrix.copy(camera.projectionMatrix);mirC.projectionMatrixInverse.copy(camera.projectionMatrixInverse);mirC.updateMatrixWorld();
  RU.uRM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(mirC.projectionMatrix).multiply(mirC.matrixWorldInverse);
- const hid=[];for(const o of world.noMir||(world.noMir=world.root.children.filter(o=>o.isSprite||o===w||o===world.grass||o.renderOrder===2||o.userData.noMir||o.isInstancedMesh&&o.count>500)))if(o.visible){o.visible=false;hid.push(o)}for(const k in pools)for(const o of pools[k])if(o.visible){o.visible=false;hid.push(o)}
+ const hid=[];for(const o of world.noMir||(world.noMir=world.root.children.filter(o=>o.isSprite||o===w||o===world.grass||o.renderOrder===2||o.userData.noMir||o.isInstancedMesh&&o.count>500)))if(o.visible){o.visible=false;hid.push(o)}for(const k in pools)for(const o of pools[k])if(o.visible){o.visible=false;hid.push(o)}if(SKF)hid.push(...SKF.hide());
  const pd=U.uPd.value,ck2=U.uCutK.value,au=rd.shadowMap.autoUpdate,nu=rd.shadowMap.needsUpdate;U.uPd.value=-99;U.uCutK.value=0;rd.shadowMap.autoUpdate=false;rd.shadowMap.needsUpdate=false;RU.tRef.value=null;rd.setRenderTarget(mirT);rd.clear();rd.render(scene,mirC);rd.setRenderTarget(null);rd.shadowMap.autoUpdate=au;rd.shadowMap.needsUpdate=nu;U.uPd.value=pd;U.uCutK.value=ck2;for(const o of hid)o.visible=true;RU.tRef.value=mirT.texture}
 /* 鎮民：依照 townlife.js 的狀態擺動作；打鐵的人手上有鎚子 */
 const lookAt=(v,x,y,tx,ty)=>{const r=adiff(v.ang,Math.atan2(ty-y,tx-x));v.look=Math.abs(r)<2.3?[clamp(-r,-1.1,1.1),0]:null};
@@ -308,14 +311,15 @@ function effects(dt){let n=0;
   else if(f.k==='lv')for(let i=0;i<3;i++)dec(p.x,p.y,24+pr*60,{c:'#7dffe0',edge:1-pr,th:.2,h:.1+i*pr*1.3,add:true});
   else if(f.k==='heal')for(let i=0;i<2;i++)dec(f.x,f.y,16+pr*22,{c:'#7dff9b',edge:1-pr,th:.25,h:.1+(i+1)*pr*1.4,add:true})}
  for(const r of S.rains)for(let i=0;i<12;i++){const a=i*2.4+r.n,rr=(i*37)%r.r,f=(r.t*3+i*.13)%1,m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff')));m.geometry=arrowG;m.scale.setScalar(1);m.material.color.copy(GL('#fff3c8'));m.position.set((r.x+Math.cos(a)*rr)*K,(1-f)*6,(r.y+Math.sin(a)*rr)*K);m.rotation.set(Math.PI/2,0,0,'YXZ')}
- for(const s of S.shots){const m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff'))),ar=s.k==='arrow';m.geometry=ar?arrowG:orbG;m.material.color.copy(GL(s.c));m.position.set(s.x*K,1.1,s.y*K);m.rotation.set(0,Math.PI/2-s.a,0,'YXZ');m.scale.setScalar(ar?(s.pierce?1.6:1):s.r*K*1.2);
+ for(const s of S.shots){if(s.k==='cres')continue;const m=take('shot',()=>new T.Mesh(arrowG,shotMat('#fff'))),ar=s.k==='arrow'||s.k==='knife';m.geometry=ar?arrowG:orbG;m.material.color.copy(GL(s.c));m.position.set(s.x*K,1.1,s.y*K);m.rotation.set(0,Math.PI/2-s.a,0,'YXZ');m.scale.setScalar(ar?(s.k==='knife'?.6:s.fz?2.1:s.pierce?1.6:1):s.r*K*1.2);
   dec(s.x,s.y,s.r*4.5,{m:3,c:s.c,pa:.7,h:1.05,add:true});if(s.pierce)dec(s.x-Math.cos(s.a)*50,s.y-Math.sin(s.a)*50,54,{m:1,c:s.c,ry:4,a:s.a,fill:.5,h:1.1,add:true})}
  for(const o of S.orbs){const g=o.k==='gold',m=take('orb',()=>new T.Mesh(coinG,new T.MeshStandardMaterial({metalness:.7,roughness:.3})));m.geometry=g?coinG:orbG;m.scale.setScalar(g?1:.2);m.material.color.set(g?'#ffcf5a':'#6dff95');m.material.emissive.set(g?'#6a4408':'#1f7a3a');
   m.position.set(o.x*K,.45+Math.sin(S.t*4+o.x)*.1,o.y*K);m.rotation.y=S.t*4+o.x;m.visible=o.t<=22||Math.floor(S.t*8)%2===0;dec(o.x,o.y,14,{m:3,c:g?'#ffcf5a':'#7dff9b',pa:.5,add:true})}
  if(p.poison>0&&S.mode==='play')for(let i=0;i<3;i++)part(p.x-8+i*8,2.1+((S.t*1.2+i*.3)%.7),p.y,.12,'#c58cff',S.t);
  if(p.venom>0)for(let i=0;i<2;i++){const a=p.face+(i?1.2:-1.2)+S.t*3;part(p.x+Math.cos(a)*20,.9,p.y+Math.sin(a)*20,.14,'#b46cff',S.t*3)}
  parts.count=n;parts.instanceMatrix.needsUpdate=true;if(parts.instanceColor)parts.instanceColor.needsUpdate=true;
- world.fish(S.fish,p,S.t)}
+ if(S.decoy){const D=S.decoy,v=charView(D,{cls:p.cls,cloak:p.look.cloak,hair:p.look.hc,hs:p.look.hs,eye:p.look.eye||EYE0});v.base('Idle',1);place(v,D.x,D.y,D.face,dt);v.update(dt);flash(v,false,D.t%.3<.15?'#5a30c0':'#2a1470')}
+ if(!SKF)SKF=skillFx({K,scene,dec,GL,low:LOW});SKF.draw(S.t);world.fish(S.fish,p,S.t)}
 
 /* ---------- 疊在 3D 上的 2D 文字 ---------- */
 function txt(s,a,px,c,lw){ctx.font=`${px>=16?900:700} ${px}px ${FONT}`;ctx.lineWidth=lw||3;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(s,a.x,a.y);ctx.fillStyle=c;ctx.fillText(s,a.x,a.y)}
